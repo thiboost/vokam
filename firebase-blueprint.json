@@ -1,0 +1,823 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "Profil utilisateur public",
+      "description": "Informations publiques minimales sans données personnelles sensibles (PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["student", "teacher"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "Informations privées utilisateur",
+      "description": "Données personnelles isolées (email).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "updatedAt"]
+    },
+    "UserRegistration": {
+      "title": "Dossier d'inscription étudiant",
+      "description": "Informations personnelles isolées d'inscription étudiant (mot de passe haché PBKDF2-SHA256 uniquement).",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "age": { "type": "integer", "minimum": 10, "maximum": 120 },
+        "maritalStatus": { "type": "string", "enum": ["celibataire", "marie", "divorce", "veuf", "autre"] },
+        "whatsapp": { "type": "string", "minLength": 6, "maxLength": 25, "pattern": "^[+0-9\\s\\-()]+$" },
+        "employmentStatus": { "type": "string", "enum": ["en_emploi", "sans_emploi", "etudiant", "independant"] },
+        "jobTitle": { "type": "string", "maxLength": 80 },
+        "selectedDomains": { "type": "array" },
+        "selectedCourseIds": { "type": "array" },
+        "passwordHash": { "type": "string", "maxLength": 128 },
+        "passwordSalt": { "type": "string", "maxLength": 64 },
+        "hasPassword": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fullName", "age", "maritalStatus", "whatsapp", "employmentStatus",
+        "jobTitle", "selectedDomains", "selectedCourseIds",
+        "passwordHash", "passwordSalt", "hasPassword", "updatedAt"
+      ]
+    },
+    "UserSecurityPattern": {
+      "title": "Verrouillage par schéma de dessin",
+      "description": "Empreinte PBKDF2-SHA256 salée du schéma de dessin 3x3 (aucun motif en clair).",
+      "type": "object",
+      "properties": {
+        "patternHash": { "type": "string", "maxLength": 128 },
+        "patternSalt": { "type": "string", "maxLength": 64 },
+        "hasPattern": { "type": "boolean" },
+        "patternEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patternHash", "patternSalt", "hasPattern", "patternEnabled", "updatedAt"]
+    },
+    "TeacherRecord": {
+      "title": "Enregistrement enseignant",
+      "description": "Registre des enseignants autorisés.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "grantedBy", "createdAt"]
+    },
+    "Course": {
+      "title": "Cours interactif",
+      "description": "Cours créé par un enseignant avec salle vidéo embarquée et atelier pratique.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "level": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "summary": { "type": "string", "minLength": 4, "maxLength": 500 },
+        "roomCode": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[A-Z0-9\\-]+$" },
+        "simulationType": { "type": "string", "enum": ["quadratic", "circuit", "steps", "cyber", "pentesting", "coding", "ai", "editing"] },
+        "imageKey": { "type": "string", "enum": ["math", "physics", "literature", "studio", "cyber", "pentesting", "coding", "network", "ai", "editing"] },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "meetUri": { "type": "string", "maxLength": 300 },
+        "meetCode": { "type": "string", "maxLength": 40 },
+        "isCommonCore": { "type": "boolean" },
+        "commonCoreGroup": { "type": "string", "maxLength": 80 },
+        "sharedRoomCode": { "type": "string", "maxLength": 20 },
+        "aiAutoReplyEnabled": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subject", "level", "summary", "roomCode", "simulationType", "imageKey", "teacherId", "teacherName", "isPublished", "createdAt", "updatedAt"]
+    },
+    "Lesson": {
+      "title": "Chapitre de cours",
+      "description": "Étape progressive avec objectif et mini-quiz.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "orderIndex": { "type": "integer" },
+        "objective": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "content": { "type": "string", "minLength": 2, "maxLength": 4000 },
+        "quizQuestion": { "type": "string", "maxLength": 400 },
+        "quizOptions": { "type": "array" },
+        "quizCorrectIndex": { "type": "integer" },
+        "isVisible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "teacherId", "title", "orderIndex", "objective", "content", "quizQuestion", "quizOptions", "quizCorrectIndex", "isVisible", "createdAt", "updatedAt"]
+    },
+    "Enrollment": {
+      "title": "Inscription étudiant",
+      "description": "Suivi de progression d'un étudiant.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "completedLessonIds": { "type": "array" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "studentId", "studentName", "teacherId", "completedLessonIds", "joinedAt", "updatedAt"]
+    },
+    "LevelTestResult": {
+      "title": "Résultat du test de niveau",
+      "description": "Score diagnostique d'un étudiant à son entrée dans une classe (visible par l'étudiant, l'enseignant du cours et l'admin).",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "score": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "total": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "levelBadge": { "type": "string", "enum": ["debutant", "intermediaire", "avance"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "studentId", "studentName", "teacherId", "score", "total", "levelBadge", "updatedAt"]
+    },
+    "Assignment": {
+      "title": "Devoir ou exercice",
+      "description": "Exercice à rendre ou devoir en live.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "instructions": { "type": "string", "minLength": 4, "maxLength": 3000 },
+        "kind": { "type": "string", "enum": ["exercise", "live"] },
+        "status": { "type": "string", "enum": ["draft", "open", "live", "closed"] },
+        "dueLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "durationMinutes": { "type": "integer" },
+        "maxScore": { "type": "integer" },
+        "questions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "teacherId", "title", "instructions", "kind", "status", "dueLabel", "durationMinutes", "maxScore", "questions", "createdAt", "updatedAt"]
+    },
+    "Submission": {
+      "title": "Remise d'exercice",
+      "description": "Copie étudiant (avec lien Google Drive optionnel) et correction enseignant.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "answerText": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "reasoningSteps": { "type": "string", "maxLength": 4000 },
+        "attachmentUrl": { "type": "string", "maxLength": 500 },
+        "liveAnswers": { "type": "array" },
+        "status": { "type": "string", "enum": ["submitted", "revision_requested", "graded"] },
+        "score": { "type": "number" },
+        "maxScore": { "type": "integer" },
+        "rubricUnderstanding": { "type": "integer" },
+        "rubricMethod": { "type": "integer" },
+        "rubricPresentation": { "type": "integer" },
+        "teacherFeedback": { "type": "string", "maxLength": 4000 },
+        "isGraded": { "type": "boolean" },
+        "gradedBy": { "type": "string", "maxLength": 128 },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "courseId", "assignmentId", "studentId", "studentName", "teacherId",
+        "answerText", "reasoningSteps", "attachmentUrl", "liveAnswers",
+        "status", "score", "maxScore", "rubricUnderstanding", "rubricMethod",
+        "rubricPresentation", "teacherFeedback", "isGraded", "gradedBy",
+        "submittedAt", "updatedAt"
+      ]
+    },
+    "CourseMessage": {
+      "title": "Message interactif persistant",
+      "description": "Message, question, annonce épinglée ou sondage persisté dans Firestore.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["teacher", "student"] },
+        "kind": { "type": "string", "enum": ["text", "question", "announcement", "poll"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "pinned": { "type": "boolean" },
+        "answered": { "type": "boolean" },
+        "replyToId": { "type": "string", "maxLength": 128 },
+        "reactions": { "type": "object" },
+        "pollQuestion": { "type": "string", "maxLength": 240 },
+        "pollOptions": { "type": "array" },
+        "pollVotes": { "type": "object" },
+        "pollClosed": { "type": "boolean" },
+        "isAiGenerated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "senderId", "senderName", "role", "kind", "text", "pinned", "answered", "replyToId", "reactions", "pollQuestion", "pollOptions", "pollVotes", "pollClosed", "createdAt", "updatedAt"]
+    },
+    "ScheduledSession": {
+      "title": "Séance planifiée Google Calendar",
+      "description": "Séance de cours synchronisée avec Google Calendar et Google Meet.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "startIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "endIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "meetUri": { "type": "string", "maxLength": 300 },
+        "calendarEventId": { "type": "string", "maxLength": 200 },
+        "calendarHtmlLink": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "teacherId", "title", "startIso", "endIso", "meetUri", "calendarEventId", "calendarHtmlLink", "createdAt", "updatedAt"]
+    },
+    "AttendanceSession": {
+      "title": "Feuille de présence",
+      "description": "Appel de présence enregistré par l'enseignant.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "dateLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "records": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "teacherId", "title", "dateLabel", "records", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "Notification",
+      "description": "Alerte in-app pour devoir publié, correction disponible, annonce ou séance planifiée.",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "kind": { "type": "string", "enum": ["assignment", "graded", "submission", "announcement", "session", "invite"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "body": { "type": "string", "maxLength": 300 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "courseId", "actorId", "actorName", "kind", "title", "body", "isRead", "createdAt"]
+    },
+    "BillingPlan": {
+      "title": "Offre tarifaire",
+      "description": "Offre gratuite, par cours ou abonnement gérée par l'administration.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "tier": { "type": "string", "enum": ["free", "course", "monthly", "quarterly", "annual"] },
+        "priceXaf": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+        "currency": { "type": "string", "enum": ["XAF"] },
+        "description": { "type": "string", "maxLength": 400 },
+        "features": { "type": "array" },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "tier", "priceXaf", "currency", "description", "features", "courseId", "isActive", "createdAt", "updatedAt"]
+    },
+    "PromoCode": {
+      "title": "Code promotionnel",
+      "description": "Code de réduction en pourcentage validé à la commande.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "discountPercent": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "maxUses": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "usedCount": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "isActive": { "type": "boolean" },
+        "expiresLabel": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "discountPercent", "maxUses", "usedCount", "isActive", "expiresLabel", "createdAt", "updatedAt"]
+    },
+    "PaymentTransaction": {
+      "title": "Transaction de paiement",
+      "description": "Suivi de paiement MTN MoMo, Orange Money ou carte bancaire.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "planId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "method": { "type": "string", "enum": ["mtn_momo", "orange_money", "card"] },
+        "originalAmountXaf": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+        "discountPercent": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "amountXaf": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+        "promoCode": { "type": "string", "maxLength": 32 },
+        "phoneOrRef": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "studentId", "studentName", "planId", "planName", "courseId",
+        "method", "originalAmountXaf", "discountPercent", "amountXaf",
+        "promoCode", "phoneOrRef", "status", "adminNote", "createdAt", "updatedAt"
+      ]
+    },
+    "GamificationEntry": {
+      "title": "Profil de gamification & progression",
+      "description": "XP, niveau, série quotidienne, badges et temps d'étude sans données PII sensibles.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "xp": { "type": "integer", "minimum": 0, "maximum": 1000000 },
+        "level": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "streakDays": { "type": "integer", "minimum": 0, "maximum": 3650 },
+        "badges": { "type": "array" },
+        "lastActiveDate": { "type": "string", "maxLength": 20 },
+        "studyMinutesTotal": { "type": "integer", "minimum": 0, "maximum": 500000 },
+        "weeklyGoalMinutes": { "type": "integer", "minimum": 30, "maximum": 2400 },
+        "weeklyMinutes": { "type": "integer", "minimum": 0, "maximum": 10080 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "courseId", "studentId", "studentName", "teacherId",
+        "xp", "level", "streakDays", "badges", "lastActiveDate",
+        "studyMinutesTotal", "weeklyGoalMinutes", "weeklyMinutes", "updatedAt"
+      ]
+    },
+    "FlashcardDeck": {
+      "title": "Paquet de flashcards IA",
+      "description": "Cartes mémoire recto/verso privées avec état de révision espacée.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 140 },
+        "lessonId": { "type": "string", "maxLength": 128 },
+        "lessonTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "cards": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "courseId", "courseTitle", "lessonId", "lessonTitle", "cards", "createdAt", "updatedAt"]
+    },
+    "TeacherInvite": {
+      "title": "Invitation enseignant",
+      "description": "Code d'invitation à usage unique permettant l'activation d'un compte enseignant.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 6, "maxLength": 24, "pattern": "^[A-Z0-9-]+$" },
+        "intendedName": { "type": "string", "maxLength": 80 },
+        "assignedSubject": { "type": "string", "maxLength": 100 },
+        "assignedCourseId": { "type": "string", "maxLength": 128 },
+        "assignedCourseTitle": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["pending", "used", "revoked"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "usedByUid": { "type": "string", "maxLength": 128 },
+        "usedByName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "intendedName", "assignedSubject", "assignedCourseId", "assignedCourseTitle", "status", "createdBy", "usedByUid", "usedByName", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "Administrateur délégué",
+      "description": "Rôle administrateur géré exclusivement par un admin existant (jamais auto-attribué).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "promotedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "promotedBy", "updatedAt"]
+    },
+    "VerificationDoc": {
+      "title": "Dossier de vérification enseignant",
+      "description": "Pièces privées (CNI, diplôme, selfie) lisibles uniquement par le propriétaire et les administrateurs.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "idCardUrl": { "type": "string" },
+        "diplomaUrl": { "type": "string" },
+        "selfieUrl": { "type": "string" },
+        "note": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["unsubmitted", "pending", "approved", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 500 },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "status"]
+    },
+    "TutorProfile": {
+      "title": "Profil tuteur Vokam",
+      "description": "Fiche publique de découverte enseignant avec badge vérifié et moyenne des avis protégés.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "subjects": { "type": "array" },
+        "hourlyRateXaf": { "type": "number", "minimum": 0 },
+        "city": { "type": "string", "maxLength": 80 },
+        "avgRating": { "type": "number", "minimum": 0, "maximum": 5 },
+        "reviewCount": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "isVerified": { "type": "boolean" },
+        "verificationStatus": { "type": "string", "enum": ["unsubmitted", "pending", "approved", "rejected"] },
+        "isSuspended": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "avgRating", "reviewCount", "isVerified", "verificationStatus", "updatedAt"]
+    },
+    "TutorReview": {
+      "title": "Avis sur un tuteur",
+      "description": "Évaluation étoilée (1 à 5) déposée par un utilisateur vérifié.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "stars": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "isHidden": { "type": "boolean" },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "teacherId", "authorId", "stars", "createdAtMs"]
+    },
+    "VokamSession": {
+      "title": "Session Vokam",
+      "description": "Journal réel de session (durée, continuité appel, déconnexions, fiche IA et récap audio) réservé aux participants et admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "roomCode": { "type": "string", "maxLength": 40 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "studentIds": { "type": "array", "maxItems": 50 },
+        "realMinutes": { "type": "number", "minimum": 0 },
+        "amountProratedXaf": { "type": "number", "minimum": 0 },
+        "aiSummarySheet": { "type": "string" },
+        "aiAudioScript": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "paused", "ended", "absent"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "teacherId", "studentIds", "status", "updatedAt"]
+    },
+    "ParentTrackingLink": {
+      "title": "Lien de suivi parent",
+      "description": "Synthèse accessible sans compte uniquement via son jeton exact.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "isActive": { "type": "boolean" },
+        "summarySheet": { "type": "string" },
+        "audioScript": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token", "teacherId", "isActive"]
+    },
+    "WhatsAppQueue": {
+      "title": "File d'envoi WhatsApp",
+      "description": "File manuelle gratuite d'envoi des bilans aux parents.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "kind": { "type": "string" },
+        "recipients": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "completed"] }
+      },
+      "required": ["id", "teacherId", "kind", "recipients", "status"]
+    },
+    "EscrowPayment": {
+      "title": "Paiement séquestre Vokam",
+      "description": "Montant bloqué puis libéré ou remboursé au prorata des minutes réelles.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "amountBlockedXaf": { "type": "number", "minimum": 0 },
+        "amountReleasedXaf": { "type": "number", "minimum": 0 },
+        "amountRefundXaf": { "type": "number", "minimum": 0 },
+        "status": { "type": "string", "enum": ["pending", "held", "released", "refunded", "disputed"] },
+        "parentConfirmed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentId", "teacherId", "status"]
+    },
+    "StudyGroup": {
+      "title": "Groupe de répétition",
+      "description": "Classe en petit groupe (max 10 élèves) avec liste d'attente bornée.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "maxStudents": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "enrolledStudentIds": { "type": "array", "maxItems": 10 },
+        "enrolledStudentNames": { "type": "array", "maxItems": 10 },
+        "waitlistStudentIds": { "type": "array", "maxItems": 50 },
+        "parentWhatsappMap": { "type": "object" },
+        "isOpen": { "type": "boolean" }
+      },
+      "required": ["id", "teacherId", "maxStudents", "enrolledStudentIds", "enrolledStudentNames", "waitlistStudentIds", "parentWhatsappMap"]
+    },
+    "BookingRequest": {
+      "title": "Demande de réservation",
+      "description": "Réservation d'un cours individuel entre élève/parent et enseignant.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "subject": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined", "absent", "completed"] }
+      },
+      "required": ["id", "studentId", "teacherId", "status"]
+    },
+    "PracticalTraining": {
+      "title": "Formation pratique",
+      "description": "Parcours métier modulaire créé par un enseignant.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "enrolledCount": { "type": "integer", "minimum": 0 },
+        "isHidden": { "type": "boolean" }
+      },
+      "required": ["id", "teacherId", "title"]
+    },
+    "WorkshopEvent": {
+      "title": "Atelier en groupe",
+      "description": "Atelier live limité en places avec auto-inscription/désinscription sécurisée.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "maxSeats": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "registeredIds": { "type": "array", "maxItems": 100 }
+      },
+      "required": ["id", "teacherId", "maxSeats", "registeredIds"]
+    },
+    "StudentProject": {
+      "title": "Projet portfolio élève",
+      "description": "Réalisation pratique modifiable par l'élève et notée uniquement par un enseignant/admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "trainingId": { "type": "string", "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["code", "video", "image", "music", "text"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "linkOrContent": { "type": "string", "maxLength": 2000 },
+        "teacherComment": { "type": "string", "maxLength": 2000 },
+        "gradeOutOf20": { "type": ["number", "null"], "minimum": 0, "maximum": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentId", "title", "description", "linkOrContent", "teacherComment", "gradeOutOf20", "createdAt"]
+    },
+    "VokamCertificate": {
+      "title": "Certificat Vokam",
+      "description": "Attestation vérifiable publiquement par son code unique exact.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "trainingId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["valid", "revoked"] }
+      },
+      "required": ["code", "studentId", "trainingId", "status"]
+    },
+    "ConcoursRecord": {
+      "title": "Fiche concours",
+      "description": "Concours préparé sur Vokam (ENAM, Polytechnique, FMSB, ENS, etc.).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 40 },
+        "nameFr": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "isHidden": { "type": "boolean" }
+      },
+      "required": ["id", "code", "nameFr", "nameEn"]
+    },
+    "MockExamAttempt": {
+      "title": "Tentative examen blanc",
+      "description": "Score anonyme d'entraînement pour le classement des concours.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "concoursId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "score": { "type": "number", "minimum": 0 },
+        "total": { "type": "number", "minimum": 1 }
+      },
+      "required": ["id", "concoursId", "userId", "score", "total"]
+    },
+    "VokamHomework": {
+      "title": "Devoir Vokam",
+      "description": "Travail à faire assigné par un enseignant.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string" },
+        "subject": { "type": "string" }
+      },
+      "required": ["id", "teacherId", "title"]
+    },
+    "VokamHomeworkSubmission": {
+      "title": "Rendu devoir Vokam",
+      "description": "Copie d'un élève accessible à l'élève, aux enseignants et aux admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "homeworkId": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["pending", "submitted", "graded"] }
+      },
+      "required": ["id", "homeworkId", "studentId", "status"]
+    },
+    "VokamFinalExam": {
+      "title": "Examen final",
+      "description": "Évaluation certifiante d'une formation pratique.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "trainingId": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string" }
+      },
+      "required": ["id", "trainingId", "teacherId", "title"]
+    },
+    "VokamFinalExamAttempt": {
+      "title": "Copie d'examen final",
+      "description": "Tentative d'un élève à un examen final certifiant.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "examId": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["in_progress", "submitted", "passed", "remedial", "invalidated"] }
+      },
+      "required": ["id", "examId", "studentId", "status"]
+    },
+    "ChildProfile": {
+      "title": "Profil enfant famille",
+      "description": "Sous-profil privé géré exclusivement par le compte parent propriétaire.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "parentUid": { "type": "string", "maxLength": 128 },
+        "firstName": { "type": "string", "maxLength": 80 },
+        "classLevel": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "parentUid", "firstName"]
+    },
+    "VokamReport": {
+      "title": "Signalement modération",
+      "description": "Alerte utilisateur lisible et traitée uniquement par les administrateurs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "reporterUid": { "type": "string", "maxLength": 128 },
+        "targetType": { "type": "string", "enum": ["teacher", "student", "session", "review", "training"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["open", "warned", "suspended", "hidden", "resolved"] }
+      },
+      "required": ["id", "reporterUid", "targetType", "targetId", "status"]
+    },
+    "VokamAnnouncement": {
+      "title": "Annonce plateforme",
+      "description": "Message d'information géré par l'administration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "audience": { "type": "string", "enum": ["all", "teachers", "students", "parents"] },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "audience", "isActive"]
+    },
+    "VokamPlatformSettings": {
+      "title": "Paramètres plateforme",
+      "description": "Configuration globale lisible publiquement (lecture seule hors admin).",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string" },
+        "commissionPercent": { "type": "number" },
+        "aiEnabled": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" }
+      },
+      "required": ["appName"]
+    },
+    "AdminAuditLog": {
+      "title": "Journal d'audit admin",
+      "description": "Historique immuable (append-only) des actions administrateur.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string" },
+        "target": { "type": "string" },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "actorUid", "action", "target", "createdAtMs"]
+    },
+    "UserLocation": {
+      "title": "Localisation utilisateur opt-in",
+      "description": "Position partagée volontairement par l'utilisateur, visible uniquement par lui-même, les enseignants (élèves) et les administrateurs.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["student", "teacher"] },
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+        "accuracyMeters": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "city": { "type": "string", "maxLength": 80 },
+        "neighborhood": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "source": { "type": "string", "enum": ["gps", "manual"] },
+        "sharingEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "displayName", "role", "lat", "lng", "accuracyMeters",
+        "city", "neighborhood", "country", "source", "sharingEnabled", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserPublicProfile" }, "description": "Profils publics." },
+    "/users/{userId}/private/{docId}": { "schema": { "$ref": "#/entities/UserPrivateInfo" }, "description": "PII isolées." },
+    "/users/{userId}/flashcards/{deckId}": { "schema": { "$ref": "#/entities/FlashcardDeck" }, "description": "Paquets de flashcards privés." },
+    "/teachers/{userId}": { "schema": { "$ref": "#/entities/TeacherRecord" }, "description": "Enseignants autorisés." },
+    "/courses/{courseId}": { "schema": { "$ref": "#/entities/Course" }, "description": "Cours interactifs." },
+    "/courses/{courseId}/lessons/{lessonId}": { "schema": { "$ref": "#/entities/Lesson" }, "description": "Chapitres." },
+    "/courses/{courseId}/enrollments/{studentId}": { "schema": { "$ref": "#/entities/Enrollment" }, "description": "Inscriptions." },
+    "/courses/{courseId}/levelTests/{studentId}": { "schema": { "$ref": "#/entities/LevelTestResult" }, "description": "Tests de niveau diagnostiques." },
+    "/courses/{courseId}/leaderboard/{studentId}": { "schema": { "$ref": "#/entities/GamificationEntry" }, "description": "Classement XP, badges et temps d'étude." },
+    "/courses/{courseId}/assignments/{assignmentId}": { "schema": { "$ref": "#/entities/Assignment" }, "description": "Devoirs." },
+    "/courses/{courseId}/assignments/{assignmentId}/submissions/{submissionId}": { "schema": { "$ref": "#/entities/Submission" }, "description": "Remises et corrections." },
+    "/courses/{courseId}/messages/{messageId}": { "schema": { "$ref": "#/entities/CourseMessage" }, "description": "Messages et sondages persistants." },
+    "/courses/{courseId}/sessions/{sessionId}": { "schema": { "$ref": "#/entities/ScheduledSession" }, "description": "Séances planifiées Google Calendar." },
+    "/courses/{courseId}/attendance/{sessionId}": { "schema": { "$ref": "#/entities/AttendanceSession" }, "description": "Feuilles d'appel et présence." },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/NotificationItem" }, "description": "Notifications en direct." },
+    "/billingPlans/{planId}": { "schema": { "$ref": "#/entities/BillingPlan" }, "description": "Offres tarifaires et abonnements." },
+    "/promoCodes/{codeId}": { "schema": { "$ref": "#/entities/PromoCode" }, "description": "Codes promo gérés par l'admin." },
+    "/payments/{paymentId}": { "schema": { "$ref": "#/entities/PaymentTransaction" }, "description": "Transactions MTN MoMo, Orange Money et carte." },
+    "/teacherInvites/{codeId}": { "schema": { "$ref": "#/entities/TeacherInvite" }, "description": "Codes d'invitation enseignants." },
+    "/admins/{userId}": { "schema": { "$ref": "#/entities/AdminRecord" }, "description": "Administrateurs délégués (RBAC)." },
+    "/verificationDocs/{userId}": { "schema": { "$ref": "#/entities/VerificationDoc" }, "description": "Pièces privées de vérification tuteur." },
+    "/tutorProfiles/{userId}": { "schema": { "$ref": "#/entities/TutorProfile" }, "description": "Profils publics des enseignants vérifiés." },
+    "/tutorReviews/{reviewId}": { "schema": { "$ref": "#/entities/TutorReview" }, "description": "Avis étoilés sur les enseignants." },
+    "/vokamSessions/{sessionId}": { "schema": { "$ref": "#/entities/VokamSession" }, "description": "Sessions Vokam (participants et admins uniquement)." },
+    "/parentLinks/{token}": { "schema": { "$ref": "#/entities/ParentTrackingLink" }, "description": "Liens de suivi parent par jeton exact." },
+    "/whatsappQueues/{queueId}": { "schema": { "$ref": "#/entities/WhatsAppQueue" }, "description": "Files d'envoi manuel WhatsApp." },
+    "/escrowPayments/{paymentId}": { "schema": { "$ref": "#/entities/EscrowPayment" }, "description": "Paiements séquestre au prorata." },
+    "/studyGroups/{groupId}": { "schema": { "$ref": "#/entities/StudyGroup" }, "description": "Groupes de répétition bornés." },
+    "/bookings/{bookingId}": { "schema": { "$ref": "#/entities/BookingRequest" }, "description": "Demandes de réservation de cours." },
+    "/practicalTrainings/{trainingId}": { "schema": { "$ref": "#/entities/PracticalTraining" }, "description": "Formations pratiques." },
+    "/workshops/{workshopId}": { "schema": { "$ref": "#/entities/WorkshopEvent" }, "description": "Ateliers en groupe avec contrôle d'inscription." },
+    "/studentProjects/{projectId}": { "schema": { "$ref": "#/entities/StudentProject" }, "description": "Projets portfolio et notations." },
+    "/certificates/{certCode}": { "schema": { "$ref": "#/entities/VokamCertificate" }, "description": "Certificats vérifiables par code exact." },
+    "/concoursItems/{concoursId}": { "schema": { "$ref": "#/entities/ConcoursRecord" }, "description": "Fiches concours." },
+    "/mockAttempts/{attemptId}": { "schema": { "$ref": "#/entities/MockExamAttempt" }, "description": "Scores anonymes d'examens blancs." },
+    "/homeworkItems/{homeworkId}": { "schema": { "$ref": "#/entities/VokamHomework" }, "description": "Devoirs Vokam." },
+    "/homeworkSubmissions/{subId}": { "schema": { "$ref": "#/entities/VokamHomeworkSubmission" }, "description": "Rendus de devoirs." },
+    "/finalExams/{examId}": { "schema": { "$ref": "#/entities/VokamFinalExam" }, "description": "Examens finaux certifiants." },
+    "/finalExamAttempts/{attemptId}": { "schema": { "$ref": "#/entities/VokamFinalExamAttempt" }, "description": "Copies d'examens finaux." },
+    "/childProfiles/{childId}": { "schema": { "$ref": "#/entities/ChildProfile" }, "description": "Profils enfants famille (parent uniquement)." },
+    "/vokamReports/{reportId}": { "schema": { "$ref": "#/entities/VokamReport" }, "description": "Signalements de modération (admin uniquement)." },
+    "/vokamAnnouncements/{annId}": { "schema": { "$ref": "#/entities/VokamAnnouncement" }, "description": "Annonces plateforme." },
+    "/platformSettings/{settingId}": { "schema": { "$ref": "#/entities/VokamPlatformSettings" }, "description": "Paramètres globaux." },
+    "/adminLogs/{logId}": { "schema": { "$ref": "#/entities/AdminAuditLog" }, "description": "Journal d'audit admin immuable." },
+    "/userLocations/{userId}": { "schema": { "$ref": "#/entities/UserLocation" }, "description": "Localisations utilisateurs opt-in (propriétaire, enseignants pour élèves, admin)." }
+  }
+}

@@ -1,0 +1,294 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --vokam-canvas: #F6F7FB;
+  --vokam-surface: #FFFFFF;
+  --vokam-surface-subtle: #EFF1F8;
+  --vokam-border: #E3E6F0;
+  --vokam-ink: #0E1325;
+  --vokam-ink-muted: #525B75;
+  --vokam-blue: #1D4ED8;
+  --vokam-violet: #6D28D9;
+}
+
+html.dark {
+  --vokam-canvas: #090C16;
+  --vokam-surface: #111626;
+  --vokam-surface-subtle: #182036;
+  --vokam-border: #222B45;
+  --vokam-ink: #F1F4FA;
+  --vokam-ink-muted: #9AA5C1;
+  --vokam-blue: #60A5FA;
+  --vokam-violet: #A78BFA;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--vokam-canvas);
+    color: var(--vokam-ink);
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--vokam-canvas);
+    color: var(--vokam-ink);
+    overflow-x: clip;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button, a, input, textarea, select {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 dark:focus-visible:ring-violet-400 dark:focus-visible:ring-offset-slate-950;
+  }
+}
+
+/* Gentle dark-mode defaults strictly via low-specificity :where() so explicit Tailwind dark:* classes always win */
+:where(html.dark) .bg-white:not([class*="dark:bg-"]) {
+  background-color: #111626;
+}
+
+:where(html.dark) .bg-slate-50:not([class*="dark:bg-"]),
+:where(html.dark) .bg-slate-50\/70:not([class*="dark:bg-"]) {
+  background-color: #161D31;
+}
+
+:where(html.dark) .bg-slate-100:not([class*="dark:bg-"]),
+:where(html.dark) .bg-slate-200\/70:not([class*="dark:bg-"]) {
+  background-color: #1C253D;
+}
+
+:where(html.dark) .bg-\[\#F4F6F9\]:not([class*="dark:bg-"]),
+:where(html.dark) .bg-\[\#F7F8FA\]:not([class*="dark:bg-"]) {
+  background-color: #090C16;
+}
+
+:where(html.dark) .border-slate-200:not([class*="dark:border-"]),
+:where(html.dark) .border-slate-100:not([class*="dark:border-"]) {
+  border-color: #222B45;
+}
+
+:where(html.dark) .text-slate-900:not([class*="dark:text-"]),
+:where(html.dark) .text-slate-800:not([class*="dark:text-"]) {
+  color: #F1F4FA;
+}
+
+:where(html.dark) .text-slate-700:not([class*="dark:text-"]) {
+  color: #CBD5E1;
+}
+
+:where(html.dark) .text-slate-600:not([class*="dark:text-"]) {
+  color: #9AA5C1;
+}
+
+:where(html.dark) .text-slate-500:not([class*="dark:text-"]),
+:where(html.dark) .text-slate-400:not([class*="dark:text-"]) {
+  color: #828EAD;
+}
+
+:where(html.dark) .bg-blue-50:not([class*="dark:bg-"]) {
+  background-color: rgba(29, 78, 216, 0.2);
+}
+
+:where(html.dark) .text-blue-800:not([class*="dark:text-"]),
+:where(html.dark) .text-blue-700:not([class*="dark:text-"]) {
+  color: #93C5FD;
+}
+
+:where(html.dark) .bg-emerald-50:not([class*="dark:bg-"]) {
+  background-color: rgba(5, 150, 105, 0.2);
+}
+
+:where(html.dark) .text-emerald-900:not([class*="dark:text-"]),
+:where(html.dark) .text-emerald-800:not([class*="dark:text-"]),
+:where(html.dark) .text-emerald-700:not([class*="dark:text-"]) {
+  color: #6EE7B7;
+}
+
+:where(html.dark) .bg-amber-50:not([class*="dark:bg-"]) {
+  background-color: rgba(217, 119, 6, 0.2);
+}
+
+:where(html.dark) .text-amber-900:not([class*="dark:text-"]),
+:where(html.dark) .text-amber-800:not([class*="dark:text-"]) {
+  color: #FCD34D;
+}
+
+:where(html.dark) .bg-red-50:not([class*="dark:bg-"]) {
+  background-color: rgba(220, 38, 38, 0.2);
+}
+
+:where(html.dark) .text-red-900:not([class*="dark:text-"]),
+:where(html.dark) .text-red-800:not([class*="dark:text-"]) {
+  color: #FCA5A5;
+}
+
+:where(html.dark) input:not([class*="dark:bg-"]),
+:where(html.dark) textarea:not([class*="dark:bg-"]),
+:where(html.dark) select:not([class*="dark:bg-"]) {
+  background-color: #0E1324;
+  color: #F1F4FA;
+  border-color: #2A3554;
+}
+
+/* Official-style Google Sign-In button */
+.gsi-material-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background-color: #FFFFFF;
+  color: #1F1F1F;
+  border: 1px solid #D5DAE6;
+  border-radius: 12px;
+  padding: 0 20px;
+  height: 46px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease, box-shadow 150ms ease;
+  white-space: nowrap;
+}
+
+.gsi-material-button:hover {
+  background-color: #F8FAFC;
+  box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.28);
+  transform: translateY(-1px);
+}
+
+.gsi-material-button:active {
+  transform: translateY(0);
+}
+
+html.dark .gsi-material-button {
+  background-color: #FFFFFF;
+  color: #0E1325;
+  border-color: #E2E8F0;
+}
+
+html.dark .gsi-material-button:hover {
+  background-color: #F1F5F9;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Subtle, crisp editorial motion (compositor-only) */
+@keyframes vokam-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vokam-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vokam-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vokam-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-fade-in-up {
+  animation: vokam-rise 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-in {
+  animation: vokam-fade 0.18s ease-out both;
+}
+
+.animate-modal-pop {
+  animation: vokam-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, rgba(226, 232, 240, 0.7) 25%, rgba(241, 245, 249, 0.95) 50%, rgba(226, 232, 240, 0.7) 75%);
+  background-size: 200% 100%;
+  animation: vokam-shimmer 1.5s ease-in-out infinite;
+}
+
+html.dark .animate-shimmer {
+  background: linear-gradient(90deg, rgba(28, 37, 61, 0.75) 25%, rgba(42, 53, 84, 0.9) 50%, rgba(28, 37, 61, 0.75) 75%);
+  background-size: 200% 100%;
+}
+
+.vokam-surface {
+  background-color: var(--vokam-surface);
+  border: 1px solid var(--vokam-border);
+}
+
+.vokam-card-lift {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease;
+}
+
+.vokam-card-lift:hover {
+  transform: translateY(-2px);
+}
+
+.savoir-card-hover {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease;
+}
+
+.savoir-card-hover:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in-up,
+  .animate-fade-in,
+  .animate-modal-pop,
+  .animate-shimmer {
+    animation: none !important;
+  }
+  .vokam-card-lift,
+  .vokam-card-lift:hover,
+  .savoir-card-hover,
+  .savoir-card-hover:hover {
+    transform: none !important;
+    transition: none !important;
+  }
+}

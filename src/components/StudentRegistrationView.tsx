@@ -1,0 +1,564 @@
+import React, { useEffect, useState } from 'react';
+import {
+  BookOpen,
+  Briefcase,
+  Check,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  Phone,
+  ShieldCheck,
+  Sparkles,
+  User,
+} from 'lucide-react';
+import { ResilientImage } from './ResilientImage';
+import {
+  EMPLOYMENT_STATUS_OPTIONS,
+  MARITAL_STATUS_OPTIONS,
+  TEACHING_DOMAINS,
+  saveStudentRegistration,
+} from '../lib/registrationService';
+import { getCourseImageUrl, getReadableError } from '../lib/validation';
+import type {
+  Course,
+  EmploymentStatus,
+  MaritalStatus,
+  StudentRegistration,
+} from '../types';
+
+interface StudentRegistrationViewProps {
+  userId: string;
+  defaultDisplayName: string;
+  userEmail: string;
+  existingRegistration: StudentRegistration | null;
+  availableCourses: Course[];
+  enrolledCourseIds: string[];
+  preselectedCourseId?: string | null;
+  notice?: string | null;
+  onSaved: (reg: StudentRegistration, nextEnrolledIds: string[]) => void;
+  onGoToCourses: () => void;
+  onSeedCourses?: () => Promise<void>;
+}
+
+export function StudentRegistrationView({
+  userId,
+  defaultDisplayName,
+  userEmail,
+  existingRegistration,
+  availableCourses,
+  enrolledCourseIds,
+  preselectedCourseId,
+  notice,
+  onSaved,
+  onGoToCourses,
+}: StudentRegistrationViewProps) {
+  const [fullName, setFullName] = useState(
+    existingRegistration?.fullName || defaultDisplayName || ''
+  );
+  const [age, setAge] = useState<string>(
+    existingRegistration?.age ? String(existingRegistration.age) : ''
+  );
+  const [maritalStatus, setMaritalStatus] = useState<MaritalStatus>(
+    existingRegistration?.maritalStatus || 'celibataire'
+  );
+  const [whatsapp, setWhatsapp] = useState(existingRegistration?.whatsapp || '');
+  const [employmentStatus, setEmploymentStatus] = useState<EmploymentStatus>(
+    existingRegistration?.employmentStatus || 'etudiant'
+  );
+  const [jobTitle, setJobTitle] = useState(existingRegistration?.jobTitle || '');
+  const [selectedDomains, setSelectedDomains] = useState<string[]>(
+    existingRegistration?.selectedDomains?.length
+      ? existingRegistration.selectedDomains
+      : ['Intelligence Artificielle']
+  );
+  const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>(() => {
+    const base = new Set(
+      existingRegistration?.selectedCourseIds?.length
+        ? existingRegistration.selectedCourseIds
+        : enrolledCourseIds
+    );
+    if (preselectedCourseId) base.add(preselectedCourseId);
+    return Array.from(base);
+  });
+  const [plainPassword, setPlainPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [savedSuccess, setSavedSuccess] = useState(false);
+
+  useEffect(() => {
+    if (existingRegistration) {
+      setFullName(existingRegistration.fullName || defaultDisplayName);
+      setAge(String(existingRegistration.age || ''));
+      setMaritalStatus(existingRegistration.maritalStatus || 'celibataire');
+      setWhatsapp(existingRegistration.whatsapp || '');
+      setEmploymentStatus(existingRegistration.employmentStatus || 'etudiant');
+      setJobTitle(existingRegistration.jobTitle || '');
+      setSelectedDomains(existingRegistration.selectedDomains || []);
+      const nextSet = new Set(
+        existingRegistration.selectedCourseIds?.length
+          ? existingRegistration.selectedCourseIds
+          : enrolledCourseIds
+      );
+      if (preselectedCourseId) nextSet.add(preselectedCourseId);
+      setSelectedCourseIds(Array.from(nextSet));
+    } else if (preselectedCourseId) {
+      setSelectedCourseIds((prev) =>
+        prev.includes(preselectedCourseId) ? prev : [...prev, preselectedCourseId]
+      );
+    }
+  }, [existingRegistration, enrolledCourseIds, preselectedCourseId, defaultDisplayName]);
+
+  const toggleDomain = (domain: string) => {
+    setSelectedDomains((prev) =>
+      prev.includes(domain) ? prev.filter((d) => d !== domain) : [...prev, domain]
+    );
+  };
+
+  const toggleCourse = (courseId: string) => {
+    setSelectedCourseIds((prev) =>
+      prev.includes(courseId) ? prev.filter((id) => id !== courseId) : [...prev, courseId]
+    );
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSavedSuccess(false);
+
+    if (plainPassword.trim().length > 0 && plainPassword !== confirmPassword) {
+      setError('Les deux mots de passe ne correspondent pas.');
+      return;
+    }
+
+    if (!existingRegistration?.hasPassword && plainPassword.trim().length < 6) {
+      setError('Veuillez choisir un mot de passe d’au moins 6 caractères.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const result = await saveStudentRegistration({
+        uid: userId,
+        fullName,
+        age: Number(age),
+        maritalStatus,
+        whatsapp,
+        employmentStatus,
+        jobTitle,
+        selectedDomains,
+        selectedCourseIds,
+        plainPassword,
+        existingRegistration,
+        availableCourses,
+        previousEnrolledCourseIds: enrolledCourseIds,
+      });
+      setPlainPassword('');
+      setConfirmPassword('');
+      setSavedSuccess(true);
+      onSaved(result.registration, result.enrolledCourseIds);
+    } catch (err) {
+      setError(getReadableError(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const publishedCourses = availableCourses.filter((c) => c.isPublished);
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-blue-400 mb-2">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Inscription Vokam · Accès personnalisé aux cours</span>
+            </div>
+            <h2 className="font-display text-2xl sm:text-[26px] font-semibold text-slate-900 dark:text-slate-100 leading-tight">
+              {existingRegistration ? 'Mon dossier d’inscription' : 'Finalisez votre inscription'}
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+              Renseignez vos informations et choisissez vos cours (Intelligence Artificielle, Programmation, Montage vidéo, Cybersécurité, Pentesting…). Juste après validation, vous serez orienté(e) vers votre classe avec un petit test de niveau.
+            </p>
+          </div>
+          {existingRegistration && (
+            <button
+              type="button"
+              onClick={onGoToCourses}
+              className="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-blue-700 text-white text-sm font-medium hover:bg-slate-800 dark:hover:bg-blue-600 transition-colors whitespace-nowrap shrink-0"
+            >
+              Accéder à mes cours ({enrolledCourseIds.length})
+            </button>
+          )}
+        </div>
+
+        {notice && (
+          <div className="mt-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+            {notice}
+          </div>
+        )}
+
+        {!notice && !existingRegistration && (
+          <div
+            role="status"
+            className="mt-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800/70 px-4 py-3 text-sm text-amber-950 dark:text-amber-200"
+          >
+            <p className="font-semibold">Inscription en attente de finalisation</p>
+            <p className="text-xs mt-0.5 leading-relaxed opacity-90">
+              Remplissez vos informations personnelles, votre numéro WhatsApp, votre mot de passe et sélectionnez au moins un cours puis cliquez sur « Enregistrer » pour activer pleinement votre compte.
+            </p>
+          </div>
+        )}
+
+        {!notice && existingRegistration && enrolledCourseIds.length === 0 && (
+          <div
+            role="status"
+            className="mt-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800/70 px-4 py-3 text-sm text-amber-950 dark:text-amber-200"
+          >
+            <p className="font-semibold">Dernière étape : choisissez vos cours</p>
+            <p className="text-xs mt-0.5 leading-relaxed opacity-90">
+              Votre dossier est bien enregistré, mais vous n’êtes inscrit(e) à aucun cours pour le moment. Sélectionnez au moins un cours ci-dessous pour débloquer les classes, visioconférences et devoirs.
+            </p>
+          </div>
+        )}
+
+        {savedSuccess && (
+          <div className="mt-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm text-emerald-900 dark:text-emerald-200">
+            <span className="inline-flex items-center gap-2 font-medium">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              Votre inscription et vos cours sélectionnés ont été enregistrés.
+            </span>
+            <button
+              type="button"
+              onClick={onGoToCourses}
+              className="text-xs font-semibold underline hover:no-underline"
+            >
+              Ouvrir mes cours
+            </button>
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 px-4 py-3 text-sm text-rose-800 dark:text-rose-200">
+            {error}
+          </div>
+        )}
+      </div>
+
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left column: personal info + password */}
+        <div className="lg:col-span-6 space-y-6">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <User className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+              <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                Informations personnelles
+              </h3>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                Nom complet *
+              </label>
+              <input
+                type="text"
+                required
+                minLength={2}
+                maxLength={80}
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Ex. Kouassi Jean-Marc"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-600 focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  Âge *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={10}
+                  max={120}
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  placeholder="Ex. 22"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  Situation matrimoniale *
+                </label>
+                <select
+                  value={maritalStatus}
+                  onChange={(e) => setMaritalStatus(e.target.value as MaritalStatus)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-600 focus:outline-none"
+                >
+                  {MARITAL_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                Numéro WhatsApp *
+              </label>
+              <div className="relative">
+                <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="tel"
+                  required
+                  minLength={6}
+                  maxLength={25}
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
+                  placeholder="Ex. +225 07 00 00 00 00"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                Visible uniquement par vous et l’administrateur Vokam.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Briefcase className="w-3.5 h-3.5 text-slate-500" />
+                    Situation professionnelle *
+                  </span>
+                </label>
+                <select
+                  value={employmentStatus}
+                  onChange={(e) => setEmploymentStatus(e.target.value as EmploymentStatus)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-600 focus:outline-none"
+                >
+                  {EMPLOYMENT_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  Métier / domaine (optionnel)
+                </label>
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={jobTitle}
+                  onChange={(e) => setJobTitle(e.target.value)}
+                  placeholder="Ex. Technicien réseau, étudiant…"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {userEmail && (
+              <p className="text-xs text-slate-500 dark:text-slate-400 pt-1">
+                Compte connecté : <span className="font-medium text-slate-700 dark:text-slate-300">{userEmail}</span>
+              </p>
+            )}
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <Lock className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                  Mot de passe personnel
+                </h3>
+              </div>
+              {existingRegistration?.hasPassword && (
+                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Défini & chiffré
+                </span>
+              )}
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              Votre mot de passe est immédiatement chiffré (PBKDF2-SHA256) avant enregistrement : il n’est jamais conservé en clair.{' '}
+              {existingRegistration?.hasPassword
+                ? 'Laissez vide pour conserver votre mot de passe actuel.'
+                : 'Minimum 6 caractères.'}
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  {existingRegistration?.hasPassword ? 'Nouveau mot de passe' : 'Mot de passe *'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required={!existingRegistration?.hasPassword}
+                    minLength={existingRegistration?.hasPassword ? 0 : 6}
+                    value={plainPassword}
+                    onChange={(e) => setPlainPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-3.5 pr-10 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-600 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  Confirmer {existingRegistration?.hasPassword ? '(si modifié)' : '*'}
+                </label>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required={!existingRegistration?.hasPassword || plainPassword.length > 0}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right column: domains + course/lesson selection */}
+        <div className="lg:col-span-6 space-y-6">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <Sparkles className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+              <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                Domaines choisis
+              </h3>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {TEACHING_DOMAINS.map((domain) => {
+                const active = selectedDomains.includes(domain);
+                return (
+                  <button
+                    key={domain}
+                    type="button"
+                    onClick={() => toggleDomain(domain)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors inline-flex items-center gap-1.5 ${
+                      active
+                        ? 'bg-blue-700 text-white border-blue-700'
+                        : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-blue-400'
+                    }`}
+                  >
+                    {active && <Check className="w-3.5 h-3.5" />}
+                    <span>{domain}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                  Leçons & cours sélectionnés
+                </h3>
+              </div>
+              <span className="text-xs font-mono font-medium text-blue-700 dark:text-blue-400">
+                {selectedCourseIds.length} choisi{selectedCourseIds.length > 1 ? 's' : ''}
+              </span>
+            </div>
+
+            {publishedCourses.length === 0 ? (
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 p-5 text-sm text-slate-600 dark:text-slate-400">
+                Aucun cours n’est encore publié. Enregistrez déjà votre dossier : dès qu’un enseignant publiera un cours, vous pourrez l’ajouter ici.
+              </div>
+            ) : (
+              <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+                {publishedCourses.map((course) => {
+                  const checked = selectedCourseIds.includes(course.id);
+                  return (
+                    <button
+                      key={course.id}
+                      type="button"
+                      onClick={() => toggleCourse(course.id)}
+                      className={`w-full text-left flex items-center gap-3.5 p-3 rounded-xl border transition-all ${
+                        checked
+                          ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="w-16 h-12 rounded-lg overflow-hidden shrink-0 bg-slate-100 dark:bg-slate-800">
+                        <ResilientImage
+                          src={getCourseImageUrl(course.imageKey)}
+                          alt={course.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+                            {course.subject}
+                          </span>
+                          <span className="text-[11px] text-slate-400">·</span>
+                          <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                            {course.roomCode}
+                          </span>
+                        </div>
+                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate mt-0.5">
+                          {course.title}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                          {course.level} · {course.teacherName}
+                        </p>
+                      </div>
+                      <div
+                        className={`w-6 h-6 rounded-lg flex items-center justify-center border shrink-0 transition-colors ${
+                          checked
+                            ? 'bg-blue-700 border-blue-700 text-white'
+                            : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800'
+                        }`}
+                      >
+                        {checked && <Check className="w-4 h-4" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="w-full mt-2 px-5 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors disabled:opacity-50"
+            >
+              {saving
+                ? 'Enregistrement sécurisé…'
+                : existingRegistration
+                  ? 'Mettre à jour mon inscription et mes cours'
+                  : 'Valider mon inscription et rejoindre mes cours'}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}

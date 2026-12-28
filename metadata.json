@@ -1,0 +1,11 @@
+{
+  "name": "Remix ClasseLive",
+  "description": "Plateforme de cours en ligne avec visioconférence, tableau blanc partagé, devoirs en direct, remise d\u0027exercices et correction par l\u0027enseignant.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
