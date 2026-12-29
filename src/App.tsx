@@ -78,7 +78,7 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { fetchCourses, seedSampleCurriculum } from './lib/classroomService';
 import { fetchMyWhatsAppQueues, loadQueueSnapshotLocally } from './lib/whatsappQueueService';
 import { DEFAULT_PLATFORM_SETTINGS, fetchPlatformSettings } from './lib/vokamService';
-import type { VokamPlatformSettings, WhatsAppQueue } from './types/vokam';
+import type { ChildProfile, VokamPlatformSettings, WhatsAppQueue } from './types/vokam';
 import {
   fetchMyEnrolledCourseIds,
   fetchMyRegistration,
@@ -88,6 +88,11 @@ import {
   shouldShowEnrollmentBanner,
 } from './lib/registrationStatus';
 import {
+  formatChildSummary,
+  resolveActorContext,
+  shouldClearActiveChild,
+} from './lib/roleLogic';
+import {
   clearPatternUnlockedInSession,
   fetchMySecurityPattern,
   isPatternUnlockedInSession,
@@ -96,6 +101,12 @@ import {
 } from './lib/securityPatternService';
 import { fetchMyLevelTest } from './lib/levelTestService';
 import { fetchMyTeacherRecord, normalizeInviteCode } from './lib/teacherInviteService';
+import {
+  consumePostLoginIntent,
+  readLastActiveTab,
+  saveLastActiveTab,
+  savePostLoginIntent,
+} from './lib/authPreferences';
 import { isSafeHttpsPhotoUrl } from './lib/dashboardMetrics';
 import { getInitials, getReadableError } from './lib/validation';
 import type {
@@ -208,10 +219,13 @@ function ClassroomShell() {
   const [examActive, setExamActive] = useState(false);
   const [activeQueue, setActiveQueue] = useState<WhatsAppQueue | null>(null);
   const [myQueues, setMyQueues] = useState<WhatsAppQueue[]>([]);
+  const [activeChild, setActiveChild] = useState<ChildProfile | null>(null);
   const [platformSettings, setPlatformSettings] = useState<VokamPlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [adminSubView, setAdminSubView] = useState<'vokam' | 'legacy'>('vokam');
 
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const pendingCategoryRef = React.useRef<string | undefined>(undefined);
+  const restoredTabForUidRef = React.useRef<string | null>(null);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
@@ -219,6 +233,12 @@ function ClassroomShell() {
   const [appError, setAppError] = useState<string | null>(null);
   const [inviteNotice, setInviteNotice] = useState<string | null>(null);
   const [pendingSpotlightLesson, setPendingSpotlightLesson] = useState<SpotlightLesson | null>(null);
+  const [activeStudyRoom, setActiveStudyRoom] = useState<{
+    code: string;
+    title: string;
+    subject: string;
+    isPeerLed?: boolean;
+  } | null>(null);
   const [registration, setRegistration] = useState<StudentRegistration | null>(null);
   const [registrationLoaded, setRegistrationLoaded] = useState(false);
   const [enrolledCourseIds, setEnrolledCourseIds] = useState<string[]>([]);
@@ -264,6 +284,9 @@ function ClassroomShell() {
   const prevUidRef = React.useRef<string | null>(null);
   useEffect(() => {
     const nextUid = user?.uid ?? null;
+    if (shouldClearActiveChild(prevUidRef.current, nextUid)) {
+      setActiveChild(null);
+    }
     if (prevUidRef.current !== null && prevUidRef.current !== nextUid) {
       setCourses([]);
       setEnrolledCourseIds([]);
@@ -289,9 +312,35 @@ function ClassroomShell() {
       setLevelTestCourse(null);
       setPendingFlashcardLessonId(null);
       setShowTeacherInviteForm(false);
+      restoredTabForUidRef.current = null;
     }
     prevUidRef.current = nextUid;
   }, [user?.uid]);
+
+  // Restore last active tab or consume post-login "Explorer le parcours" intent once per signed-in user
+  useEffect(() => {
+    if (!authReady || !user) return;
+    if (restoredTabForUidRef.current === user.uid) return;
+    restoredTabForUidRef.current = user.uid;
+
+    const intent = consumePostLoginIntent();
+    if (intent && ALL_NAV_ITEMS.some((i) => i.id === intent.tab)) {
+      if (intent.category) setSelectedTrainingCategory(intent.category);
+      setActiveTab(intent.tab as NavTab);
+      return;
+    }
+    const savedTab = readLastActiveTab(user.uid);
+    if (savedTab && ALL_NAV_ITEMS.some((i) => i.id === savedTab)) {
+      setActiveTab(savedTab as NavTab);
+    }
+  }, [authReady, user]);
+
+  // Persist active tab per user so refreshing the page or tab stays on the same screen
+  useEffect(() => {
+    if (!authReady || !user) return;
+    if (restoredTabForUidRef.current !== user.uid) return;
+    saveLastActiveTab(user.uid, activeTab);
+  }, [authReady, user, activeTab]);
 
   useEffect(() => {
     void fetchPlatformSettings().then(setPlatformSettings);
@@ -336,7 +385,14 @@ function ClassroomShell() {
   };
 
   const displayName = registration?.fullName || profile?.displayName || user?.displayName || 'Participant';
-  const effectiveIsAdmin = isAdmin && !previewAsStudent;
+  const actor = resolveActorContext({
+    isAdmin,
+    isTeacherAccount,
+    previewAsStudent,
+    activeChild,
+  });
+  const effectiveIsAdmin = actor.effectiveIsAdmin;
+  const scopedActiveChild = actor.activeChild;
 
   const visibleNavItems = ALL_NAV_ITEMS.filter((item) => {
     if (item.adminOnly && !effectiveIsAdmin) return false;
@@ -603,6 +659,8 @@ function ClassroomShell() {
 
   const handleNavigate = (tab: NavTab, courseId?: string) => {
     if (tab !== 'overview' && !user) {
+      savePostLoginIntent({ tab, category: pendingCategoryRef.current });
+      pendingCategoryRef.current = undefined;
       void loginWithGoogle();
       return;
     }
@@ -720,7 +778,10 @@ function ClassroomShell() {
             effectiveRole="student"
             courses={[]}
             onNavigate={handleNavigate}
-            onSelectCategory={(cat) => setSelectedTrainingCategory(cat)}
+            onSelectCategory={(cat) => {
+              pendingCategoryRef.current = cat;
+              setSelectedTrainingCategory(cat);
+            }}
             onSelectCourseAndOpen={handleSelectCourseAndOpen}
             onLogin={() => void loginWithGoogle()}
             rememberSession={rememberSession}
@@ -1039,15 +1100,16 @@ function ClassroomShell() {
               </button>
               <button
                 type="button"
-                title={t('Déconnexion', 'Sign out')}
-                aria-label={t('Déconnexion', 'Sign out')}
-                onClick={() => {
-                  clearPatternUnlockedInSession(user.uid);
-                  void logout();
-                }}
-                className="w-7 h-7 inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-slate-200/60 dark:hover:bg-[#182036] rounded-lg cursor-pointer"
+                title={t('Paramètres', 'Settings')}
+                aria-label={t('Paramètres', 'Settings')}
+                onClick={() => handleNavigate('settings')}
+                className={`w-7 h-7 inline-flex items-center justify-center rounded-lg cursor-pointer ${
+                  activeTab === 'settings'
+                    ? 'text-blue-700 dark:text-violet-300 bg-blue-50 dark:bg-violet-950/60'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#182036]'
+                }`}
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <Settings className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -1088,6 +1150,19 @@ function ClassroomShell() {
                 <Search className="w-4 h-4" />
               </button>
               <ThemeToggleButton compact />
+              <button
+                type="button"
+                onClick={() => handleNavigate('settings')}
+                aria-label={t('Paramètres', 'Settings')}
+                title={t('Paramètres', 'Settings')}
+                className={`w-9 h-9 flex items-center justify-center rounded-lg border cursor-pointer shrink-0 transition-colors ${
+                  activeTab === 'settings'
+                    ? 'border-blue-600 dark:border-violet-500 bg-blue-50 dark:bg-violet-950/60 text-blue-700 dark:text-violet-300'
+                    : 'border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#182036] text-slate-600 dark:text-slate-300 hover:border-blue-500'
+                }`}
+              >
+                <Settings className="w-4 h-4" />
+              </button>
             </div>
             <NotificationsPanel
               userId={user.uid}
@@ -1172,6 +1247,40 @@ function ClassroomShell() {
             </div>
           )}
 
+          {scopedActiveChild && (
+            <div
+              role="status"
+              data-testid="active-child-banner"
+              className="rounded-2xl border border-blue-200 dark:border-violet-800/70 bg-blue-50/90 dark:bg-violet-950/40 px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Users className="w-4 h-4 text-blue-700 dark:text-violet-300 shrink-0" />
+                <p className="text-xs sm:text-sm font-semibold text-blue-950 dark:text-violet-100 truncate">
+                  {t(
+                    `Mode enfant actif : ${formatChildSummary(scopedActiveChild)}`,
+                    `Active child mode: ${formatChildSummary(scopedActiveChild)}`
+                  )}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('family')}
+                  className="px-3 h-8 rounded-lg border border-blue-300 dark:border-violet-700 bg-white dark:bg-[#111626] text-xs font-semibold text-blue-800 dark:text-violet-200 cursor-pointer"
+                >
+                  {t('Changer', 'Switch')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveChild(null)}
+                  className="px-3 h-8 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                >
+                  {t('Revenir au parent', 'Exit to parent')}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div key={activeTab} className="animate-fade-in-up space-y-6">
           {activeTab === 'overview' ? (
             <UserDashboardView
@@ -1184,6 +1293,7 @@ function ClassroomShell() {
               isAdmin={effectiveIsAdmin}
               isTeacherAccount={isTeacherAccount}
               isRegistered={Boolean(registration)}
+              activeChild={scopedActiveChild}
               courses={isStaffView ? courses : courses.filter((c) => c.isPublished)}
               enrolledCourseIds={enrolledCourseIds}
               myQueues={myQueues}
@@ -1207,8 +1317,12 @@ function ClassroomShell() {
               userName={displayName}
               effectiveRole={effectiveRole}
               isAdmin={effectiveIsAdmin}
+              activeChild={scopedActiveChild}
               onQueueCreated={handleOpenQueue}
-              onStartVideo={() => setActiveTab('video')}
+              onStartVideo={(room) => {
+                setActiveStudyRoom(room || null);
+                setActiveTab('video');
+              }}
             />
           ) : activeTab === 'trainings' ? (
             <PracticalCoursesView
@@ -1230,16 +1344,23 @@ function ClassroomShell() {
               userId={user.uid}
               userName={displayName}
               effectiveRole={effectiveRole}
+              isAdmin={effectiveIsAdmin}
             />
           ) : activeTab === 'homework' ? (
             <HomeworkAndExamsView
               onOpenQueue={handleOpenQueue}
               onExamActiveChange={setExamActive}
+              activeChild={scopedActiveChild}
             />
           ) : activeTab === 'escrow' ? (
-            <EscrowPaymentsView />
+            <EscrowPaymentsView activeChild={scopedActiveChild} />
           ) : activeTab === 'family' ? (
-            <FamilyProfilesView />
+            <FamilyProfilesView
+              activeChild={scopedActiveChild}
+              isStaffView={actor.isStaffView}
+              onSelectActiveChild={(child) => setActiveChild(child)}
+              onExitChildMode={() => setActiveChild(null)}
+            />
           ) : activeTab === 'queue' ? (
             activeQueue ? (
               <WhatsAppQueueView
@@ -1355,7 +1476,10 @@ function ClassroomShell() {
             <VideoConferenceView
               courses={accessibleCourses}
               activeCourse={activeCourse}
-              onSelectCourse={setSelectedCourseId}
+              onSelectCourse={(id) => {
+                setActiveStudyRoom(null);
+                setSelectedCourseId(id);
+              }}
               userId={user.uid}
               userName={displayName}
               effectiveRole={effectiveRole}
@@ -1363,6 +1487,11 @@ function ClassroomShell() {
               pendingSpotlightLesson={pendingSpotlightLesson}
               onSpotlightSent={() => setPendingSpotlightLesson(null)}
               onQueueCreated={handleOpenQueue}
+              studyRoom={activeStudyRoom}
+              onExitStudyRoom={() => {
+                setActiveStudyRoom(null);
+                setActiveTab('tutoring');
+              }}
             />
           ) : activeTab === 'ai' ? (
             <SavoirIAPanel
@@ -1638,17 +1767,6 @@ function ClassroomShell() {
                 {t('Autres espaces', 'More spaces')}
               </h2>
               <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearPatternUnlockedInSession(user.uid);
-                    void logout();
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E3E6F0] dark:border-[#222B45] text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  {t('Quitter', 'Sign out')}
-                </button>
                 <button
                   type="button"
                   aria-label={t('Fermer', 'Close')}

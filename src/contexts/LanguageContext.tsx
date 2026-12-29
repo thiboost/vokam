@@ -45,10 +45,10 @@ function shouldSkipElement(el: Element | null): boolean {
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<AppLanguage>(detectInitialLanguage);
 
-  const origTextMap = useRef<WeakMap<Text, string>>(new WeakMap());
-  const origAttrMap = useRef<WeakMap<Element, Partial<Record<(typeof TRANSLATED_ATTRS)[number], string>>>>(
-    new WeakMap()
-  );
+  const origTextMap = useRef<WeakMap<Text, { source: string; translated: string }>>(new WeakMap());
+  const origAttrMap = useRef<
+    WeakMap<Element, Partial<Record<(typeof TRANSLATED_ATTRS)[number], { source: string; translated: string }>>>
+  >(new WeakMap());
 
   const applyTranslationToElement = useCallback((el: Element, targetLang: AppLanguage) => {
     if (shouldSkipElement(el)) return;
@@ -57,22 +57,27 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       const current = el.getAttribute(attr);
       if (current === null) continue;
       if (targetLang === 'en') {
-        if (!stored) {
-          stored = {};
-          origAttrMap.current.set(el, stored);
-        }
-        if (stored[attr] === undefined) {
-          stored[attr] = current;
-        }
-        const source = stored[attr]!;
+        const prev = stored?.[attr];
+        const source = prev && prev.translated === current ? prev.source : current;
         const translated = translateFrenchToEnglish(source);
-        if (translated !== current) {
-          el.setAttribute(attr, translated);
+        if (translated !== source) {
+          if (!stored) {
+            stored = {};
+            origAttrMap.current.set(el, stored);
+          }
+          stored[attr] = { source, translated };
+          if (translated !== current) {
+            el.setAttribute(attr, translated);
+          }
+        } else if (prev) {
+          delete stored![attr];
         }
-      } else if (stored && stored[attr] !== undefined) {
-        if (current !== stored[attr]) {
-          el.setAttribute(attr, stored[attr]!);
+      } else if (stored?.[attr]) {
+        const entry = stored[attr]!;
+        if (current === entry.translated) {
+          el.setAttribute(attr, entry.source);
         }
+        delete stored[attr];
       }
     }
   }, []);
@@ -84,19 +89,23 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     if (!current.trim()) return;
 
     if (targetLang === 'en') {
-      if (!origTextMap.current.has(node)) {
-        origTextMap.current.set(node, current);
-      }
-      const source = origTextMap.current.get(node) ?? current;
+      const prev = origTextMap.current.get(node);
+      const source = prev && prev.translated === current ? prev.source : current;
       const translated = translateFrenchToEnglish(source);
-      if (translated !== current) {
-        node.nodeValue = translated;
+      if (translated !== source) {
+        origTextMap.current.set(node, { source, translated });
+        if (translated !== current) {
+          node.nodeValue = translated;
+        }
+      } else if (prev) {
+        origTextMap.current.delete(node);
       }
     } else if (origTextMap.current.has(node)) {
-      const original = origTextMap.current.get(node)!;
-      if (current !== original) {
-        node.nodeValue = original;
+      const entry = origTextMap.current.get(node)!;
+      if (current === entry.translated) {
+        node.nodeValue = entry.source;
       }
+      origTextMap.current.delete(node);
     }
   }, []);
 
@@ -168,9 +177,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
           const textNode = m.target as Text;
           if (!shouldSkipElement(textNode.parentElement)) {
             const val = textNode.nodeValue || '';
-            const prevSource = origTextMap.current.get(textNode);
-            if (prevSource && translateFrenchToEnglish(prevSource) !== val) {
-              origTextMap.current.set(textNode, val);
+            const prev = origTextMap.current.get(textNode);
+            if (prev && prev.translated !== val) {
+              origTextMap.current.delete(textNode);
             }
             pendingRoots.add(textNode);
           }

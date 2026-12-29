@@ -49,7 +49,7 @@ export function LiveContinuityBar({
   onQueueCreated,
 }: LiveContinuityBarProps) {
   const { lang, t } = useLanguage();
-  const [hourlyRateXaf, setHourlyRateXaf] = useState(2500);
+  const hourlyRateXaf = 2500;
   const [otherPhone, setOtherPhone] = useState('');
   const [parentWhatsapp, setParentWhatsapp] = useState('');
   const [studentName, setStudentName] = useState('');

@@ -11,7 +11,7 @@ import {
   Edit3,
   Flame,
   GraduationCap,
-  LogOut,
+  Heart,
   MessageSquare,
   MessageSquareShare,
   RefreshCw,
@@ -48,9 +48,13 @@ import {
   fetchHomeworkSubmissions,
 } from '../lib/vokamService';
 import { getInitials, getReadableError } from '../lib/validation';
+import { formatChildSummary } from '../lib/roleLogic';
+import { fetchUserOwnSocialStats } from '../lib/socialService';
+import type { SocialStats } from '../lib/socialLogic';
 import type { Course, GamificationEntry, NavTab, ScheduledSession, UserRole } from '../types';
 import type {
   BookingRequest,
+  ChildProfile,
   EscrowPayment,
   VokamHomework,
   VokamHomeworkSubmission,
@@ -67,6 +71,7 @@ interface UserDashboardViewProps {
   isAdmin: boolean;
   isTeacherAccount: boolean;
   isRegistered: boolean;
+  activeChild?: ChildProfile | null;
   courses: Course[];
   enrolledCourseIds: string[];
   myQueues: WhatsAppQueue[];
@@ -77,7 +82,7 @@ interface UserDashboardViewProps {
   ) => void;
   onUpdateDisplayName: (nextName: string) => Promise<void>;
   onSwitchAccount: () => void;
-  onLogout: () => void;
+  onLogout?: () => void;
   onSeedSample: () => Promise<void>;
   seeding: boolean;
 }
@@ -99,6 +104,7 @@ export function UserDashboardView({
   isAdmin,
   isTeacherAccount,
   isRegistered,
+  activeChild = null,
   courses,
   enrolledCourseIds,
   myQueues,
@@ -106,7 +112,6 @@ export function UserDashboardView({
   onSelectCourseAndOpen,
   onUpdateDisplayName,
   onSwitchAccount,
-  onLogout,
   onSeedSample,
   seeding,
 }: UserDashboardViewProps) {
@@ -122,6 +127,13 @@ export function UserDashboardView({
   const [bookings, setBookings] = useState<BookingRequest[]>([]);
   const [escrowPayments, setEscrowPayments] = useState<EscrowPayment[]>([]);
   const [adminSummary, setAdminSummary] = useState<AdminSummaryState | null>(null);
+  const [socialStats, setSocialStats] = useState<SocialStats>({
+    followersCount: 0,
+    followingCount: 0,
+    likesCount: 0,
+    isFollowing: false,
+    isLiked: false,
+  });
 
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState(userName);
@@ -156,6 +168,7 @@ export function UserDashboardView({
         escrowResult,
         gamificationSettled,
         adminResult,
+        socialResult,
       ] = await Promise.all([
         Promise.allSettled(coursesToQuery.map((c) => fetchScheduledSessions(c.id))),
         fetchHomeworkItems().catch(() => [] as VokamHomework[]),
@@ -172,9 +185,17 @@ export function UserDashboardView({
               fetchPayments(),
             ])
           : Promise.resolve(null),
+        fetchUserOwnSocialStats(userId).catch(() => ({
+          followersCount: 0,
+          followingCount: 0,
+          likesCount: 0,
+          isFollowing: false,
+          isLiked: false,
+        })),
       ]);
 
       if (cancelled) return;
+      setSocialStats(socialResult);
 
       const flatSessions: ScheduledSession[] = [];
       for (const r of sessionsSettled) {
@@ -425,6 +446,35 @@ export function UserDashboardView({
                 {nameFeedback.text}
               </p>
             )}
+            {activeChild && !isStaff && (
+              <p className="text-xs font-semibold text-blue-700 dark:text-violet-300 flex items-center gap-1.5 pt-0.5">
+                <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                {t(`Profil enfant actif : ${formatChildSummary(activeChild)}`, `Active child profile: ${formatChildSummary(activeChild)}`)}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+              <button
+                type="button"
+                onClick={() => onNavigate('teachers')}
+                className="hover:text-blue-700 dark:hover:text-violet-300 cursor-pointer"
+              >
+                <span className="font-bold text-slate-900 dark:text-white">{socialStats.followersCount}</span>{' '}
+                {t('abonnés', 'followers')}
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('teachers')}
+                className="hover:text-blue-700 dark:hover:text-violet-300 cursor-pointer"
+              >
+                <span className="font-bold text-slate-900 dark:text-white">{socialStats.followingCount}</span>{' '}
+                {t('suivis', 'following')}
+              </button>
+              <span className="inline-flex items-center gap-1">
+                <Heart className="w-3.5 h-3.5 text-rose-500" />
+                <span className="font-bold text-slate-900 dark:text-white">{socialStats.likesCount}</span>{' '}
+                {t('j’aime', 'likes')}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -475,16 +525,6 @@ export function UserDashboardView({
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{t('Changer de compte', 'Switch account')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onLogout}
-            aria-label={t('Déconnexion', 'Sign out')}
-            title={t('Déconnexion', 'Sign out')}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-500 hover:text-red-700 dark:text-slate-400 dark:hover:text-red-300 transition-colors cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
           </button>
         </div>
       </section>

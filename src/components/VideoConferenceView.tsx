@@ -36,6 +36,8 @@ interface VideoConferenceViewProps {
   pendingSpotlightLesson?: SpotlightLesson | null;
   onSpotlightSent?: () => void;
   onQueueCreated?: (queue: WhatsAppQueue) => void;
+  studyRoom?: { code: string; title: string; subject: string; isPeerLed?: boolean } | null;
+  onExitStudyRoom?: () => void;
 }
 
 export function VideoConferenceView({
@@ -49,6 +51,8 @@ export function VideoConferenceView({
   pendingSpotlightLesson = null,
   onSpotlightSent,
   onQueueCreated,
+  studyRoom = null,
+  onExitStudyRoom,
 }: VideoConferenceViewProps) {
   const isTeacher = effectiveRole === 'teacher';
   const [stageTab, setStageTab] = useState<'room' | 'board'>('room');
@@ -57,7 +61,7 @@ export function VideoConferenceView({
   const [inviteOpen, setInviteOpen] = useState(false);
   const [confirmEndAll, setConfirmEndAll] = useState(false);
 
-  const roomCode = activeCourse?.roomCode || 'GENERAL';
+  const roomCode = studyRoom?.code || activeCourse?.roomCode || 'GENERAL';
 
   const socket = useClassroomSocket({
     roomCode,
@@ -87,11 +91,13 @@ export function VideoConferenceView({
   });
 
   const persisted = usePersistedMessages({
-    courseId: activeCourse?.id || null,
+    courseId: studyRoom ? `study-room-${studyRoom.code}` : activeCourse?.id || null,
+    courseTitle: studyRoom?.title || activeCourse?.title || '',
+    courseSubject: studyRoom?.subject || activeCourse?.subject || '',
     userId,
     userName,
     role: effectiveRole,
-    enabled: Boolean(activeCourse),
+    enabled: Boolean(studyRoom || activeCourse),
   });
 
   const runMessageAction = (action: () => Promise<void>) => {
@@ -116,31 +122,46 @@ export function VideoConferenceView({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            Visioconférence intégrée · Tableau blanc partagé
+            {studyRoom
+              ? studyRoom.isPeerLed
+                ? `Cercle d’entraide entre élèves · Gratuit · Code ${studyRoom.code}`
+                : `Groupe d’étude · Code ${studyRoom.code}`
+              : 'Visioconférence intégrée · Tableau blanc partagé'}
             {socket.videoLocked ? ' · Salle verrouillée' : ''}
           </p>
           <h2 className="text-2xl sm:text-3xl font-semibold font-display text-slate-900 tracking-tight mt-1">
-            {activeCourse ? activeCourse.title : 'Salle de cours en direct'}
+            {studyRoom ? studyRoom.title : activeCourse ? activeCourse.title : 'Salle de cours en direct'}
           </h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {courses.length > 0 && (
-            <select
-              aria-label="Choisir un cours"
-              value={activeCourse?.id || ''}
-              onChange={(e) => onSelectCourse(e.target.value)}
-              className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-800"
+          {studyRoom && onExitStudyRoom ? (
+            <button
+              type="button"
+              onClick={onExitStudyRoom}
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 whitespace-nowrap cursor-pointer"
             >
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.subject} · {c.roomCode}
-                </option>
-              ))}
-            </select>
+              <X className="w-4 h-4" />
+              Quitter la salle d’étude
+            </button>
+          ) : (
+            courses.length > 0 && (
+              <select
+                aria-label="Choisir un cours"
+                value={activeCourse?.id || ''}
+                onChange={(e) => onSelectCourse(e.target.value)}
+                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-800"
+              >
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.subject} · {c.roomCode}
+                  </option>
+                ))}
+              </select>
+            )
           )}
 
-          {activeCourse && (
+          {!studyRoom && activeCourse && (
             <button
               type="button"
               onClick={() => setInviteOpen(true)}
@@ -310,15 +331,17 @@ export function VideoConferenceView({
         </div>
       )}
 
-      {/* Vokam Real-Time Minute Counter & Phone Call Continuity Bar */}
-      <LiveContinuityBar
-        course={activeCourse}
-        userId={userId}
-        userName={userName}
-        effectiveRole={effectiveRole}
-        isOnlineConnected={socket.connected}
-        onQueueCreated={(q) => onQueueCreated?.(q)}
-      />
+      {/* Vokam Real-Time Minute Counter & Phone Call Continuity Bar (hidden in free peer study rooms) */}
+      {!studyRoom?.isPeerLed && (
+        <LiveContinuityBar
+          course={activeCourse}
+          userId={userId}
+          userName={userName}
+          effectiveRole={effectiveRole}
+          isOnlineConnected={socket.connected}
+          onQueueCreated={(q) => onQueueCreated?.(q)}
+        />
+      )}
 
       {/* Main Responsive 2-column Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -327,8 +350,8 @@ export function VideoConferenceView({
           <div className={stageTab === 'room' ? 'block' : 'hidden'}>
             <EmbeddedVideoStage
               roomCode={roomCode}
-              courseTitle={activeCourse?.title || 'Salle de cours'}
-              courseSubject={activeCourse?.subject || 'Vokam'}
+              courseTitle={studyRoom?.title || activeCourse?.title || 'Salle de cours'}
+              courseSubject={studyRoom?.subject || activeCourse?.subject || 'Vokam'}
               selfClientId={socket.clientId}
               selfName={userName}
               selfRole={effectiveRole}

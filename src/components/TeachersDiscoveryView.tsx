@@ -2,10 +2,16 @@ import React, { useEffect, useMemo, useState } from 'react';
 import teachersImg from '../assets/images/vokam_teachers_1798350721099.jpg';
 import {
   BadgeCheck,
+  Heart,
   MapPin,
+  MessageSquare,
   Search,
   ShieldCheck,
   Star,
+  Trash2,
+  UserCheck,
+  UserPlus,
+  Users,
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import {
@@ -18,21 +24,49 @@ import {
   submitVerificationDoc,
   upsertTutorProfile,
 } from '../lib/vokamService';
-import type { TutorProfile } from '../types/vokam';
+import {
+  deleteTutorReview,
+  fetchSocialSnapshot,
+  toggleFollowUser,
+  toggleLikeUser,
+} from '../lib/socialService';
+import {
+  computeSocialStats,
+  sanitizeCommentText,
+  sortCommentsNewest,
+} from '../lib/socialLogic';
+import { getInitials } from '../lib/validation';
+import type {
+  SocialProfileSummary,
+  TutorProfile,
+  TutorReview,
+  UserFollow,
+  UserLike,
+} from '../types/vokam';
 
 interface TeachersDiscoveryViewProps {
   userId: string;
   userName: string;
   effectiveRole: 'teacher' | 'student';
+  isAdmin?: boolean;
 }
 
 export function TeachersDiscoveryView({
   userId,
   userName,
   effectiveRole,
+  isAdmin = false,
 }: TeachersDiscoveryViewProps) {
   const { lang, t } = useLanguage();
+  const [directoryTab, setDirectoryTab] = useState<'teachers' | 'students'>('teachers');
   const [tutors, setTutors] = useState<TutorProfile[]>([]);
+  const [directory, setDirectory] = useState<SocialProfileSummary[]>([]);
+  const [follows, setFollows] = useState<UserFollow[]>([]);
+  const [likes, setLikes] = useState<UserLike[]>([]);
+  const [reviews, setReviews] = useState<TutorReview[]>([]);
+  const [expandedCommentsUid, setExpandedCommentsUid] = useState<string | null>(null);
+  const [busySocialKey, setBusySocialKey] = useState<string | null>(null);
+
   const [search, setSearch] = useState('');
   const [cityFilter, setCityFilter] = useState('all');
   const [maxPrice, setMaxPrice] = useState(10000);
@@ -50,27 +84,34 @@ export function TeachersDiscoveryView({
   const [idCardUrl, setIdCardUrl] = useState('');
   const [diplomaUrl, setDiplomaUrl] = useState('');
 
-  // Quick rating modal
+  // Quick rating & comment modal
   const [ratingTarget, setRatingTarget] = useState<TutorProfile | null>(null);
   const [stars, setStars] = useState(5);
   const [reviewText, setReviewText] = useState('');
 
-  const loadTutors = async () => {
+  const loadAll = async () => {
     try {
-      const list = await fetchTutorProfiles();
-      setTutors(list.filter((x) => !x.isSuspended));
+      const [tutorList, social] = await Promise.all([
+        fetchTutorProfiles(),
+        fetchSocialSnapshot(),
+      ]);
+      setTutors(tutorList.filter((x) => !x.isSuspended));
+      setFollows(social.follows);
+      setLikes(social.likes);
+      setReviews(social.reviews);
+      setDirectory(social.directory);
     } catch {
       setNotice(
         t(
-          'Impossible de charger la liste des enseignants pour le moment.',
-          'Unable to load teachers right now.'
+          'Impossible de charger la communauté pour le moment.',
+          'Unable to load the community directory right now.'
         )
       );
     }
   };
 
   useEffect(() => {
-    void loadTutors();
+    void loadAll();
   }, []);
 
   useEffect(() => {
@@ -82,7 +123,18 @@ export function TeachersDiscoveryView({
     return () => window.removeEventListener('keydown', onKey);
   }, [ratingTarget]);
 
-  const filtered = useMemo(() => {
+  const myStats = useMemo(
+    () =>
+      computeSocialStats({
+        targetUid: userId,
+        viewerUid: userId,
+        follows,
+        likes,
+      }),
+    [userId, follows, likes]
+  );
+
+  const filteredTeachers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tutors.filter((tu) => {
       if (verifiedOnly && !tu.isVerified) return false;
@@ -96,6 +148,82 @@ export function TeachersDiscoveryView({
       );
     });
   }, [tutors, search, cityFilter, maxPrice, verifiedOnly]);
+
+  const studentMembers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const tutorIds = new Set(tutors.map((tu) => tu.uid));
+    return directory.filter((member) => {
+      if (member.role !== 'student') return false;
+      if (tutorIds.has(member.uid)) return false;
+      if (!q) return true;
+      return member.displayName.toLowerCase().includes(q);
+    });
+  }, [directory, tutors, search]);
+
+  const handleToggleFollow = async (target: {
+    uid: string;
+    name: string;
+    role: 'teacher' | 'student';
+  }) => {
+    if (!userId || target.uid === userId) return;
+    const key = `follow_${target.uid}`;
+    setBusySocialKey(key);
+    try {
+      const current = computeSocialStats({
+        targetUid: target.uid,
+        viewerUid: userId,
+        follows,
+        likes,
+      });
+      await toggleFollowUser({
+        followerUid: userId,
+        followerName: userName,
+        targetUid: target.uid,
+        targetName: target.name,
+        targetRole: target.role,
+        currentlyFollowing: current.isFollowing,
+      });
+      const social = await fetchSocialSnapshot();
+      setFollows(social.follows);
+      setLikes(social.likes);
+    } catch {
+      setNotice(
+        t('Impossible de mettre à jour l’abonnement.', 'Could not update follow status.')
+      );
+    } finally {
+      setBusySocialKey(null);
+    }
+  };
+
+  const handleToggleLike = async (target: {
+    uid: string;
+    role: 'teacher' | 'student';
+  }) => {
+    if (!userId || target.uid === userId) return;
+    const key = `like_${target.uid}`;
+    setBusySocialKey(key);
+    try {
+      const current = computeSocialStats({
+        targetUid: target.uid,
+        viewerUid: userId,
+        follows,
+        likes,
+      });
+      await toggleLikeUser({
+        likerUid: userId,
+        targetUid: target.uid,
+        targetRole: target.role,
+        currentlyLiked: current.isLiked,
+      });
+      const social = await fetchSocialSnapshot();
+      setFollows(social.follows);
+      setLikes(social.likes);
+    } catch {
+      setNotice(t('Impossible d’enregistrer votre J’aime.', 'Could not update like.'));
+    } finally {
+      setBusySocialKey(null);
+    }
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,11 +263,19 @@ export function TeachersDiscoveryView({
       }
 
       setShowEditor(false);
-      setNotice(t('Profil enregistré. Documents transmis uniquement à l’admin.', 'Profile saved. Documents sent privately to admin only.'));
-      await loadTutors();
+      setNotice(
+        t(
+          'Profil enregistré. Documents transmis uniquement à l’admin.',
+          'Profile saved. Documents sent privately to admin only.'
+        )
+      );
+      await loadAll();
     } catch {
       setNotice(
-        t('Impossible d’enregistrer votre profil pour le moment.', 'Could not save your profile right now.')
+        t(
+          'Impossible d’enregistrer votre profil pour le moment.',
+          'Could not save your profile right now.'
+        )
       );
     }
   };
@@ -147,21 +283,49 @@ export function TeachersDiscoveryView({
   const handleSendReview = async () => {
     if (!ratingTarget) return;
     try {
+      const cleanComment = sanitizeCommentText(reviewText, 600);
       await submitTutorReview({
         teacherId: ratingTarget.uid,
         authorId: userId,
         authorName: userName,
         stars,
-        comment: reviewText.trim(),
+        comment: cleanComment,
       });
+      setExpandedCommentsUid(ratingTarget.uid);
       setRatingTarget(null);
       setReviewText('');
-      setNotice(t('Merci pour votre avis !', 'Thank you for your review!'));
-      await loadTutors();
+      setNotice(t('Merci pour votre avis et commentaire !', 'Thank you for your review and comment!'));
+      await loadAll();
     } catch {
       setNotice(
-        t('Impossible d’envoyer votre avis pour le moment.', 'Could not submit your review right now.')
+        t(
+          'Impossible d’envoyer votre avis pour le moment.',
+          'Could not submit your review right now.'
+        )
       );
+    }
+  };
+
+  const handleDeleteComment = async (reviewId: string) => {
+    try {
+      await deleteTutorReview(reviewId);
+      setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      setNotice(t('Commentaire supprimé.', 'Comment deleted.'));
+    } catch {
+      setNotice(t('Impossible de supprimer ce commentaire.', 'Could not delete this comment.'));
+    }
+  };
+
+  const formatDateShort = (ms: number) => {
+    if (!ms) return '';
+    try {
+      return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-FR', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }).format(new Date(ms));
+    } catch {
+      return '';
     }
   };
 
@@ -170,17 +334,32 @@ export function TeachersDiscoveryView({
       <div className="rounded-3xl overflow-hidden border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] grid grid-cols-1 md:grid-cols-12 items-stretch">
         <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center gap-3">
           <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
-            {t('Profils & Confiance', 'Profiles & Trust')}
+            {t('Profils & Communauté', 'Profiles & Community')}
           </p>
           <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight text-slate-900 dark:text-white">
-            {t('Trouver un enseignant vérifié', 'Find a verified teacher')}
+            {t('Enseignants vérifiés & élèves', 'Verified teachers & students')}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
             {t(
-              'Des enseignants identifiés et validés en privé par l’équipe Vokam pour accompagner chaque élève en toute confiance.',
-              'Identified teachers privately vetted by the Vokam team to support every learner with confidence.'
+              'Suivez vos enseignants et camarades, laissez des J’aime et des commentaires réels. Tous les compteurs d’abonnés et de suivis sont calculés en direct.',
+              'Follow teachers and peers, leave real likes and comments. All follower and following counts update live from real records.'
             )}
           </p>
+          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+            <span>
+              <strong className="text-slate-900 dark:text-white">{myStats.followersCount}</strong>{' '}
+              {t('abonnés', 'followers')}
+            </span>
+            <span>
+              <strong className="text-slate-900 dark:text-white">{myStats.followingCount}</strong>{' '}
+              {t('suivis', 'following')}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Heart className="w-3.5 h-3.5 text-rose-500" />
+              <strong className="text-slate-900 dark:text-white">{myStats.likesCount}</strong>{' '}
+              {t('j’aime', 'likes')}
+            </span>
+          </div>
           {effectiveRole === 'teacher' && (
             <div className="pt-1">
               <button
@@ -200,6 +379,34 @@ export function TeachersDiscoveryView({
             className="w-full h-full object-cover object-top"
           />
         </div>
+      </div>
+
+      {/* Directory Switcher */}
+      <div className="flex gap-1 p-1 bg-[#EFF1F8] dark:bg-[#182036] border border-[#E3E6F0] dark:border-[#222B45] rounded-xl w-fit">
+        <button
+          type="button"
+          onClick={() => setDirectoryTab('teachers')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+            directoryTab === 'teachers'
+              ? 'bg-white dark:bg-[#0E1325] text-slate-900 dark:text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          <BadgeCheck className="w-3.5 h-3.5" />
+          {t(`Enseignants (${tutors.length})`, `Teachers (${tutors.length})`)}
+        </button>
+        <button
+          type="button"
+          onClick={() => setDirectoryTab('students')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+            directoryTab === 'students'
+              ? 'bg-white dark:bg-[#0E1325] text-slate-900 dark:text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" />
+          {t(`Élèves (${studentMembers.length})`, `Students (${studentMembers.length})`)}
+        </button>
       </div>
 
       {notice && (
@@ -237,77 +444,334 @@ export function TeachersDiscoveryView({
       )}
 
       {/* Search & Filters */}
-      <div className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className={`bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-4 grid grid-cols-1 gap-3 ${directoryTab === 'teachers' ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-1'}`}>
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('Matière, nom, ville…', 'Subject, name, city…')}
+            placeholder={
+              directoryTab === 'teachers'
+                ? t('Matière, nom, ville…', 'Subject, name, city…')
+                : t('Rechercher un élève par nom…', 'Search a student by name…')
+            }
             className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] text-sm text-slate-900 dark:text-white"
           />
         </div>
-        <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] px-3 py-2.5 text-sm text-slate-900 dark:text-white">
-          <option value="all">{t('Toutes les villes', 'All cities')}</option>
-          {CAMEROON_CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 tabular-nums">
-          <span className="whitespace-nowrap">{t('Max', 'Max')}: {formatFcfa(maxPrice, lang)}/h</span>
-          <input type="range" min={1000} max={15000} step={500} value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} className="flex-1 accent-blue-700 dark:accent-violet-500" />
-        </label>
-        <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
-          <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} className="accent-blue-700 dark:accent-violet-500" />
-          {t('Vérifiés uniquement', 'Verified only')}
-        </label>
-      </div>
-
-      {/* Results */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filtered.length === 0 ? (
-          <div className="col-span-full rounded-2xl border border-dashed border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-            {t('Aucun profil enseignant trouvé.', 'No tutor profiles found.')}
-          </div>
-        ) : (
-          filtered.map((tu) => (
-            <div key={tu.uid} className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-5 flex flex-col justify-between gap-4 vokam-card-lift">
-              <div className="space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-base font-display font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <span className="truncate">{tu.displayName}</span>
-                      {tu.isVerified && <BadgeCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
-                      <MapPin className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{tu.city}{tu.neighborhood ? ` · ${tu.neighborhood}` : ''}</span>
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
-                    <Star className="w-3.5 h-3.5 fill-amber-500" />
-                    {tu.avgRating || '—'}
-                  </span>
-                </div>
-                <p className="text-xs text-violet-700 dark:text-violet-400 font-medium">
-                  {tu.subjects.join(' · ')}
-                </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">{tu.bio}</p>
-              </div>
-              <div className="flex items-center justify-between pt-3 border-t border-[#E3E6F0] dark:border-[#222B45]">
-                <span className="text-sm font-display font-extrabold text-blue-700 dark:text-violet-300 tabular-nums">
-                  {formatFcfa(tu.hourlyRateXaf, lang)}/h
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setRatingTarget(tu)}
-                  className="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-violet-400 cursor-pointer"
-                >
-                  {t('Noter (1–5★)', 'Rate (1–5★)')}
-                </button>
-              </div>
-            </div>
-          ))
+        {directoryTab === 'teachers' && (
+          <>
+            <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] px-3 py-2.5 text-sm text-slate-900 dark:text-white">
+              <option value="all">{t('Toutes les villes', 'All cities')}</option>
+              {CAMEROON_CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 tabular-nums">
+              <span className="whitespace-nowrap">{t('Max', 'Max')}: {formatFcfa(maxPrice, lang)}/h</span>
+              <input type="range" min={1000} max={15000} step={500} value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} className="flex-1 accent-blue-700 dark:accent-violet-500" />
+            </label>
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} className="accent-blue-700 dark:accent-violet-500" />
+              {t('Vérifiés uniquement', 'Verified only')}
+            </label>
+          </>
         )}
       </div>
+
+      {/* Teachers Grid */}
+      {directoryTab === 'teachers' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredTeachers.length === 0 ? (
+            <div className="col-span-full rounded-2xl border border-dashed border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+              {t('Aucun profil enseignant trouvé.', 'No tutor profiles found.')}
+            </div>
+          ) : (
+            filteredTeachers.map((tu) => {
+              const stats = computeSocialStats({
+                targetUid: tu.uid,
+                viewerUid: userId,
+                follows,
+                likes,
+              });
+              const teacherComments = sortCommentsNewest(
+                reviews.filter((r) => r.teacherId === tu.uid)
+              );
+              const isSelf = tu.uid === userId;
+              const isExpanded = expandedCommentsUid === tu.uid;
+
+              return (
+                <div
+                  key={tu.uid}
+                  className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-5 flex flex-col justify-between gap-4 vokam-card-lift"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-base font-display font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <span className="truncate">{tu.displayName}</span>
+                          {tu.isVerified && <BadgeCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
+                          <MapPin className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{tu.city}{tu.neighborhood ? ` · ${tu.neighborhood}` : ''}</span>
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
+                        <Star className="w-3.5 h-3.5 fill-amber-500" />
+                        {tu.avgRating || '—'}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-violet-700 dark:text-violet-400 font-medium">
+                      {tu.subjects.join(' · ')}
+                    </p>
+                    {tu.bio && (
+                      <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                        {tu.bio}
+                      </p>
+                    )}
+
+                    {/* Real counters */}
+                    <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      <span>
+                        <strong className="text-slate-800 dark:text-slate-100">{stats.followersCount}</strong>{' '}
+                        {t('abonnés', 'followers')}
+                      </span>
+                      <span>
+                        <strong className="text-slate-800 dark:text-slate-100">{stats.followingCount}</strong>{' '}
+                        {t('suivis', 'following')}
+                      </span>
+                      <span>
+                        <strong className="text-slate-800 dark:text-slate-100">{stats.likesCount}</strong>{' '}
+                        {t('j’aime', 'likes')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 pt-3 border-t border-[#E3E6F0] dark:border-[#222B45]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-display font-extrabold text-blue-700 dark:text-violet-300 tabular-nums">
+                        {formatFcfa(tu.hourlyRateXaf, lang)}/h
+                      </span>
+                      {!isSelf && (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={busySocialKey === `follow_${tu.uid}`}
+                            onClick={() =>
+                              void handleToggleFollow({
+                                uid: tu.uid,
+                                name: tu.displayName,
+                                role: 'teacher',
+                              })
+                            }
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-50 ${
+                              stats.isFollowing
+                                ? 'bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200'
+                                : 'bg-blue-700 border-blue-700 text-white hover:bg-blue-800 dark:bg-violet-600 dark:border-violet-600 dark:hover:bg-violet-500'
+                            }`}
+                          >
+                            {stats.isFollowing ? (
+                              <>
+                                <UserCheck className="w-3.5 h-3.5" />
+                                {t('Abonné', 'Following')}
+                              </>
+                            ) : (
+                              <>
+                                <UserPlus className="w-3.5 h-3.5" />
+                                {t('S’abonner', 'Follow')}
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={busySocialKey === `like_${tu.uid}`}
+                            onClick={() =>
+                              void handleToggleLike({
+                                uid: tu.uid,
+                                role: 'teacher',
+                              })
+                            }
+                            aria-label={t('Aimer ce profil', 'Like this profile')}
+                            className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-50 ${
+                              stats.isLiked
+                                ? 'bg-rose-50 border-rose-300 text-rose-700 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-300'
+                                : 'bg-white border-slate-200 text-slate-600 hover:border-rose-300 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300'
+                            }`}
+                          >
+                            <Heart className={`w-3.5 h-3.5 ${stats.isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
+                            <span className="tabular-nums">{stats.likesCount}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedCommentsUid(isExpanded ? null : tu.uid)}
+                        className="inline-flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-violet-400 cursor-pointer"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        {t(
+                          `Commentaires (${teacherComments.length})`,
+                          `Comments (${teacherComments.length})`
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setRatingTarget(tu)}
+                        className="font-semibold text-blue-700 dark:text-violet-400 hover:underline cursor-pointer"
+                      >
+                        {t('Noter & commenter', 'Rate & comment')}
+                      </button>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        {teacherComments.length === 0 ? (
+                          <p className="text-xs text-slate-400">
+                            {t('Aucun commentaire pour le moment.', 'No comments yet.')}
+                          </p>
+                        ) : (
+                          teacherComments.slice(0, 8).map((c) => (
+                            <div
+                              key={c.id}
+                              className="rounded-xl bg-[#F6F7FB] dark:bg-[#0E1325] p-2.5 text-xs space-y-1"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                                  {c.authorName}
+                                </span>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400 tabular-nums">
+                                    <Star className="w-3 h-3 fill-amber-500" />
+                                    {c.stars}
+                                  </span>
+                                  {(isAdmin || c.authorId === userId) && (
+                                    <button
+                                      type="button"
+                                      aria-label={t('Supprimer', 'Delete')}
+                                      onClick={() => void handleDeleteComment(c.id)}
+                                      className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                              {c.comment && (
+                                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                                  {c.comment}
+                                </p>
+                              )}
+                              <p className="text-[10px] text-slate-400">{formatDateShort(c.createdAtMs)}</p>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* Students Community Grid */}
+      {directoryTab === 'students' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {studentMembers.length === 0 ? (
+            <div className="col-span-full rounded-2xl border border-dashed border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+              {t('Aucun élève trouvé dans la communauté.', 'No students found in the community yet.')}
+            </div>
+          ) : (
+            studentMembers.map((member) => {
+              const stats = computeSocialStats({
+                targetUid: member.uid,
+                viewerUid: userId,
+                follows,
+                likes,
+              });
+              const isSelf = member.uid === userId;
+              return (
+                <div
+                  key={member.uid}
+                  className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-4 flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-violet-950/60 text-blue-800 dark:text-violet-200 font-bold text-xs flex items-center justify-center shrink-0">
+                      {getInitials(member.displayName)}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                        {member.displayName} {isSelf ? t('(Vous)', '(You)') : ''}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                        {stats.followersCount} {t('abonnés', 'followers')} · {stats.followingCount} {t('suivis', 'following')}
+                      </p>
+                    </div>
+                  </div>
+
+                  {!isSelf && (
+                    <div className="flex items-center gap-2 pt-2 border-t border-[#E3E6F0] dark:border-[#222B45]">
+                      <button
+                        type="button"
+                        disabled={busySocialKey === `follow_${member.uid}`}
+                        onClick={() =>
+                          void handleToggleFollow({
+                            uid: member.uid,
+                            name: member.displayName,
+                            role: 'student',
+                          })
+                        }
+                        className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-50 ${
+                          stats.isFollowing
+                            ? 'bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200'
+                            : 'bg-blue-700 border-blue-700 text-white hover:bg-blue-800 dark:bg-violet-600 dark:border-violet-600 dark:hover:bg-violet-500'
+                        }`}
+                      >
+                        {stats.isFollowing ? (
+                          <>
+                            <UserCheck className="w-3.5 h-3.5" />
+                            {t('Abonné', 'Following')}
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus className="w-3.5 h-3.5" />
+                            {t('Suivre', 'Follow')}
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={busySocialKey === `like_${member.uid}`}
+                        onClick={() =>
+                          void handleToggleLike({
+                            uid: member.uid,
+                            role: 'student',
+                          })
+                        }
+                        aria-label={t('Aimer ce profil', 'Like this profile')}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-50 ${
+                          stats.isLiked
+                            ? 'bg-rose-50 border-rose-300 text-rose-700 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-300'
+                            : 'bg-white border-slate-200 text-slate-600 hover:border-rose-300 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <Heart className={`w-3.5 h-3.5 ${stats.isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
+                        <span className="tabular-nums">{stats.likesCount}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
 
       {ratingTarget && (
         <div
@@ -317,7 +781,9 @@ export function TeachersDiscoveryView({
           }}
         >
           <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl p-5 space-y-4">
-            <h3 className="text-base font-bold">{t('Noter', 'Rate')} {ratingTarget.displayName}</h3>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              {t('Noter & commenter', 'Rate & comment')} — {ratingTarget.displayName}
+            </h3>
             <div className="flex justify-center gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
@@ -330,10 +796,21 @@ export function TeachersDiscoveryView({
                 </button>
               ))}
             </div>
-            <textarea rows={2} value={reviewText} onChange={(e) => setReviewText(e.target.value)} placeholder={t('Votre avis…', 'Your review…')} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm" />
+            <textarea
+              rows={3}
+              maxLength={600}
+              value={reviewText}
+              onChange={(e) => setReviewText(e.target.value)}
+              placeholder={t('Votre commentaire sur cet enseignant…', 'Your comment on this teacher…')}
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
+            />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setRatingTarget(null)} className="px-3 py-2 text-xs font-medium cursor-pointer">{t('Annuler', 'Cancel')}</button>
-              <button type="button" onClick={() => void handleSendReview()} className="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold cursor-pointer">{t('Publier', 'Submit')}</button>
+              <button type="button" onClick={() => setRatingTarget(null)} className="px-3 py-2 text-xs font-medium cursor-pointer text-slate-600 dark:text-slate-300">
+                {t('Annuler', 'Cancel')}
+              </button>
+              <button type="button" onClick={() => void handleSendReview()} className="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold cursor-pointer">
+                {t('Publier', 'Submit')}
+              </button>
             </div>
           </div>
         </div>

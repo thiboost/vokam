@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   REMEMBER_SESSION_KEY,
+  clearLastActiveTab,
+  consumePostLoginIntent,
+  readLastActiveTab,
   readRememberSession,
+  saveLastActiveTab,
+  savePostLoginIntent,
   shouldAutoAcceptCachedSession,
   writeRememberSession,
   type MinimalStorage,
@@ -15,32 +20,34 @@ function createMemoryStorage(initial: Record<string, string> = {}): MinimalStora
     setItem: (key, value) => {
       store.set(key, value);
     },
+    removeItem: (key) => {
+      store.delete(key);
+    },
   };
 }
 
-test('rememberSession defaults to false when unset', () => {
+test('rememberSession defaults to true when unset so reloads stay connected', () => {
   const storage = createMemoryStorage();
-  assert.equal(readRememberSession(storage), false);
+  assert.equal(readRememberSession(storage), true);
+  assert.equal(readRememberSession(null), true);
 });
 
-test('writeRememberSession persists explicit opt-in and opt-out', () => {
+test('writeRememberSession persists explicit opt-out and opt-in', () => {
   const storage = createMemoryStorage();
-  writeRememberSession(true, storage);
-  assert.equal(storage.getItem(REMEMBER_SESSION_KEY), 'true');
-  assert.equal(readRememberSession(storage), true);
-
   writeRememberSession(false, storage);
   assert.equal(storage.getItem(REMEMBER_SESSION_KEY), 'false');
   assert.equal(readRememberSession(storage), false);
+
+  writeRememberSession(true, storage);
+  assert.equal(storage.getItem(REMEMBER_SESSION_KEY), 'true');
+  assert.equal(readRememberSession(storage), true);
 });
 
-test('readRememberSession returns false for unexpected values', () => {
-  assert.equal(readRememberSession(createMemoryStorage({ [REMEMBER_SESSION_KEY]: 'yes' })), false);
-  assert.equal(readRememberSession(createMemoryStorage({ [REMEMBER_SESSION_KEY]: '1' })), false);
-  assert.equal(readRememberSession(null), false);
-});
-
-test('shouldAutoAcceptCachedSession blocks cached sessions by default', () => {
+test('shouldAutoAcceptCachedSession accepts cached sessions when rememberSession is true', () => {
+  assert.equal(
+    shouldAutoAcceptCachedSession({ rememberSession: true, hasExplicitSignIn: false }),
+    true
+  );
   assert.equal(
     shouldAutoAcceptCachedSession({ rememberSession: false, hasExplicitSignIn: false }),
     false
@@ -49,8 +56,22 @@ test('shouldAutoAcceptCachedSession blocks cached sessions by default', () => {
     shouldAutoAcceptCachedSession({ rememberSession: false, hasExplicitSignIn: true }),
     true
   );
-  assert.equal(
-    shouldAutoAcceptCachedSession({ rememberSession: true, hasExplicitSignIn: false }),
-    true
-  );
+});
+
+test('post-login intent is saved and consumed once', () => {
+  const storage = createMemoryStorage();
+  savePostLoginIntent({ tab: 'trainings', category: 'coding' }, storage);
+  assert.deepEqual(consumePostLoginIntent(storage), { tab: 'trainings', category: 'coding' });
+  assert.equal(consumePostLoginIntent(storage), null);
+});
+
+test('last active tab persists per user and can be cleared', () => {
+  const storage = createMemoryStorage();
+  saveLastActiveTab('u1', 'trainings', storage);
+  saveLastActiveTab('u2', 'tutoring', storage);
+  assert.equal(readLastActiveTab('u1', storage), 'trainings');
+  assert.equal(readLastActiveTab('u2', storage), 'tutoring');
+  clearLastActiveTab('u1', storage);
+  assert.equal(readLastActiveTab('u1', storage), null);
+  assert.equal(readLastActiveTab('u2', storage), 'tutoring');
 });

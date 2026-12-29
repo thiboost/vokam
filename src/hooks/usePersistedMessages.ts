@@ -1,35 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
-import { OperationType, db, handleFirestoreError } from '../lib/firebase';
 import {
-  createNotification,
-  createPersistedMessage,
-  toggleMessageReaction,
-  updateMessageFlags,
-  votePersistedPoll,
-} from '../lib/extendedService';
-import type {
-  ChatMessage,
-  MessageKind,
-  PersistedCourseMessage,
-  ReactionKey,
-  UserRole,
-} from '../types';
+  appendLocalMessage,
+  readLocalCourseMessages,
+  toChatMessages,
+  toggleLocalReaction,
+  updateLocalMessageFlags,
+  voteLocalPoll,
+  type StoredLocalMessage,
+} from '../lib/localChatStore';
+import type { ChatMessage, MessageKind, ReactionKey, UserRole } from '../types';
 
-function toMillis(ts?: unknown): number {
-  if (!ts) return Date.now();
-  if (typeof ts === 'number') return ts;
-  if (
-    typeof ts === 'object' &&
-    ts !== null &&
-    'toMillis' in ts &&
-    typeof (ts as { toMillis: () => number }).toMillis === 'function'
-  ) {
-    return (ts as { toMillis: () => number }).toMillis();
-  }
-  return Date.now();
-}
-
+/**
+ * Local-only discussion hook: keeps all course discussions and AI replies
+ * strictly on the user's device (localStorage), isolated per userId + courseId.
+ */
 export function usePersistedMessages(options: {
   courseId: string | null;
   courseTitle?: string;
@@ -50,78 +34,23 @@ export function usePersistedMessages(options: {
     role,
     enabled,
   } = options;
-  const [rawMessages, setRawMessages] = useState<PersistedCourseMessage[]>([]);
+  const [rawMessages, setRawMessages] = useState<StoredLocalMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [aiReplyingId, setAiReplyingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!enabled || !courseId || !userId) {
       setRawMessages([]);
+      setLoading(false);
       return;
     }
-
     setLoading(true);
-    const path = `courses/${courseId}/messages`;
-    const q = query(collection(db, path), where('courseId', '==', courseId), limit(100));
-
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const docs = snapshot.docs
-          .map((d) => ({ id: d.id, ...(d.data() as Omit<PersistedCourseMessage, 'id'>) }))
-          .sort((a, b) => toMillis(a.createdAt) - toMillis(b.createdAt));
-        setRawMessages(docs);
-        setLoading(false);
-      },
-      (error) => {
-        setLoading(false);
-        handleFirestoreError(error, OperationType.LIST, path);
-      }
-    );
-
-    return unsubscribe;
+    const local = readLocalCourseMessages(userId, courseId);
+    setRawMessages(local);
+    setLoading(false);
   }, [enabled, courseId, userId]);
 
-  const messages: ChatMessage[] = useMemo(
-    () =>
-      rawMessages.map((m) => {
-        const pollOptions =
-          m.kind === 'poll'
-            ? m.pollOptions.map((optText, idx) => ({
-                id: `opt-${idx}`,
-                text: optText,
-                voterIds: Object.entries(m.pollVotes || {})
-                  .filter(([, voteIdx]) => voteIdx === idx)
-                  .map(([uid]) => uid),
-              }))
-            : [];
-
-        return {
-          id: m.id,
-          clientId: m.senderId,
-          userId: m.senderId,
-          senderName: m.senderName,
-          role: m.role,
-          kind: m.kind,
-          text: m.text,
-          pinned: m.pinned,
-          answered: m.answered,
-          replyToId: m.replyToId || null,
-          isAiGenerated: Boolean(m.isAiGenerated),
-          reactions: m.reactions || {},
-          poll:
-            m.kind === 'poll'
-              ? {
-                  question: m.pollQuestion || m.text,
-                  options: pollOptions,
-                  closed: m.pollClosed,
-                }
-              : null,
-          createdAt: toMillis(m.createdAt),
-        };
-      }),
-    [rawMessages]
-  );
+  const messages: ChatMessage[] = useMemo(() => toChatMessages(rawMessages), [rawMessages]);
 
   const replyWithAI = useCallback(
     async (questionMessageId: string, questionText: string) => {
@@ -142,8 +71,7 @@ export function usePersistedMessages(options: {
         const data = (await res.json()) as { reply?: string };
         if (!res.ok || !data.reply) return;
 
-        await createPersistedMessage({
-          courseId,
+        const { messages: next } = appendLocalMessage(userId, courseId, {
           senderId: userId,
           senderName: 'Assistant IA Vokam',
           role,
@@ -152,6 +80,7 @@ export function usePersistedMessages(options: {
           replyToId: questionMessageId,
           isAiGenerated: true,
         });
+        setRawMessages(next);
       } catch (err) {
         console.warn('Vokam AI reply skipped:', err);
       } finally {
@@ -170,8 +99,7 @@ export function usePersistedMessages(options: {
     }) => {
       if (!courseId) return;
       const kind = payload.kind || 'text';
-      const createdId = await createPersistedMessage({
-        courseId,
+      const { messages: next, created } = appendLocalMessage(userId, courseId, {
         senderId: userId,
         senderName: userName,
         role,
@@ -180,21 +108,10 @@ export function usePersistedMessages(options: {
         replyToId: payload.replyToId,
         poll: payload.poll,
       });
+      setRawMessages(next);
 
-      if (kind === 'announcement' && role === 'teacher') {
-        void createNotification({
-          recipientId: 'all',
-          courseId,
-          actorId: userId,
-          actorName: userName,
-          kind: 'announcement',
-          title: 'Nouvelle annonce épinglée',
-          body: payload.text.slice(0, 180),
-        });
-      }
-
-      if (kind === 'question' && aiAutoReplyEnabled && createdId) {
-        void replyWithAI(createdId, payload.text);
+      if (kind === 'question' && aiAutoReplyEnabled && created.id) {
+        void replyWithAI(created.id, payload.text);
       }
     },
     [courseId, userId, userName, role, aiAutoReplyEnabled, replyWithAI]
@@ -203,11 +120,9 @@ export function usePersistedMessages(options: {
   const react = useCallback(
     async (messageId: string, reaction: ReactionKey) => {
       if (!courseId) return;
-      const target = rawMessages.find((m) => m.id === messageId);
-      if (!target) return;
-      await toggleMessageReaction(courseId, target, userId, reaction);
+      setRawMessages(toggleLocalReaction(userId, courseId, messageId, userId, reaction));
     },
-    [courseId, rawMessages, userId]
+    [courseId, userId]
   );
 
   const pin = useCallback(
@@ -215,9 +130,9 @@ export function usePersistedMessages(options: {
       if (!courseId) return;
       const target = rawMessages.find((m) => m.id === messageId);
       if (!target) return;
-      await updateMessageFlags(courseId, messageId, { pinned: !target.pinned });
+      setRawMessages(updateLocalMessageFlags(userId, courseId, messageId, { pinned: !target.pinned }));
     },
-    [courseId, rawMessages]
+    [courseId, userId, rawMessages]
   );
 
   const toggleAnswered = useCallback(
@@ -225,29 +140,27 @@ export function usePersistedMessages(options: {
       if (!courseId) return;
       const target = rawMessages.find((m) => m.id === messageId);
       if (!target) return;
-      await updateMessageFlags(courseId, messageId, { answered: !target.answered });
+      setRawMessages(updateLocalMessageFlags(userId, courseId, messageId, { answered: !target.answered }));
     },
-    [courseId, rawMessages]
+    [courseId, userId, rawMessages]
   );
 
   const vote = useCallback(
     async (messageId: string, optionId: string) => {
       if (!courseId) return;
-      const target = rawMessages.find((m) => m.id === messageId);
-      if (!target) return;
       const idx = Number(optionId.replace('opt-', ''));
       if (!Number.isFinite(idx)) return;
-      await votePersistedPoll(courseId, target, userId, idx);
+      setRawMessages(voteLocalPoll(userId, courseId, messageId, userId, idx));
     },
-    [courseId, rawMessages, userId]
+    [courseId, userId]
   );
 
   const closePoll = useCallback(
     async (messageId: string) => {
       if (!courseId) return;
-      await updateMessageFlags(courseId, messageId, { pollClosed: true });
+      setRawMessages(updateLocalMessageFlags(userId, courseId, messageId, { pollClosed: true }));
     },
-    [courseId]
+    [courseId, userId]
   );
 
   return {

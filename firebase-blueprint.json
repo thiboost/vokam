@@ -284,7 +284,7 @@
       "type": "object",
       "properties": {
         "name": { "type": "string", "minLength": 2, "maxLength": 100 },
-        "tier": { "type": "string", "enum": ["free", "course", "monthly", "quarterly", "annual"] },
+        "tier": { "type": "string", "enum": ["free", "hourly", "daily", "weekly", "course", "monthly", "quarterly", "annual"] },
         "priceXaf": { "type": "integer", "minimum": 0, "maximum": 10000000 },
         "currency": { "type": "string", "enum": ["XAF"] },
         "description": { "type": "string", "maxLength": 400 },
@@ -529,13 +529,19 @@
       "required": ["id", "studentId", "teacherId", "status"]
     },
     "StudyGroup": {
-      "title": "Groupe de répétition",
-      "description": "Classe en petit groupe (max 10 élèves) avec liste d'attente bornée.",
+      "title": "Groupe de répétition ou d'entraide entre élèves",
+      "description": "Classe en petit groupe (max 10 élèves) encadrée par un enseignant ou cercle gratuit créé entre élèves, avec liste d'attente bornée.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "teacherId": { "type": "string", "maxLength": 128 },
+        "isPeerLed": { "type": "boolean" },
+        "creatorId": { "type": "string", "maxLength": 128 },
+        "creatorName": { "type": "string", "maxLength": 80 },
+        "objective": { "type": "string", "maxLength": 240 },
+        "roomCode": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[A-Z0-9\\-]+$" },
         "title": { "type": "string", "maxLength": 140 },
+        "pricePerStudentXaf": { "type": "integer", "minimum": 0 },
         "maxStudents": { "type": "integer", "minimum": 1, "maximum": 10 },
         "enrolledStudentIds": { "type": "array", "maxItems": 10 },
         "enrolledStudentNames": { "type": "array", "maxItems": 10 },
@@ -690,15 +696,20 @@
     },
     "ChildProfile": {
       "title": "Profil enfant famille",
-      "description": "Sous-profil privé géré exclusivement par le compte parent propriétaire.",
+      "description": "Sous-profil privé géré exclusivement par le compte parent propriétaire et modérable par l'administrateur.",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "maxLength": 128 },
-        "parentUid": { "type": "string", "maxLength": 128 },
-        "firstName": { "type": "string", "maxLength": 80 },
-        "classLevel": { "type": "string", "maxLength": 40 }
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "parentUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "classLevel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "system": { "type": "string", "enum": ["francophone", "anglophone"] },
+        "pinHash": { "type": "string", "minLength": 16, "maxLength": 200 },
+        "parentWhatsapp": { "type": "string", "maxLength": 25 },
+        "preferredLang": { "type": "string", "enum": ["fr", "en"] },
+        "createdAtMs": { "type": "number" }
       },
-      "required": ["id", "parentUid", "firstName"]
+      "required": ["id", "parentUid", "firstName", "classLevel", "system", "pinHash", "parentWhatsapp", "preferredLang", "createdAtMs"]
     },
     "VokamReport": {
       "title": "Signalement modération",
@@ -771,6 +782,34 @@
         "uid", "displayName", "role", "lat", "lng", "accuracyMeters",
         "city", "neighborhood", "country", "source", "sharingEnabled", "updatedAt"
       ]
+    },
+    "UserFollow": {
+      "title": "Abonnement utilisateur",
+      "description": "Relation d'abonnement entre un utilisateur et un enseignant ou élève.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 260 },
+        "followerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "followerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetRole": { "type": "string", "enum": ["teacher", "student"] },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "followerUid", "followerName", "targetUid", "targetName", "targetRole", "createdAtMs"]
+    },
+    "UserLike": {
+      "title": "J'aime profil",
+      "description": "Mention J'aime attribuée à un profil enseignant ou élève.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 260 },
+        "likerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetRole": { "type": "string", "enum": ["teacher", "student"] },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "likerUid", "targetUid", "targetRole", "createdAtMs"]
     }
   },
   "firestore": {
@@ -797,6 +836,8 @@
     "/verificationDocs/{userId}": { "schema": { "$ref": "#/entities/VerificationDoc" }, "description": "Pièces privées de vérification tuteur." },
     "/tutorProfiles/{userId}": { "schema": { "$ref": "#/entities/TutorProfile" }, "description": "Profils publics des enseignants vérifiés." },
     "/tutorReviews/{reviewId}": { "schema": { "$ref": "#/entities/TutorReview" }, "description": "Avis étoilés sur les enseignants." },
+    "/userFollows/{followId}": { "schema": { "$ref": "#/entities/UserFollow" }, "description": "Abonnements réels entre élèves et enseignants." },
+    "/userLikes/{likeId}": { "schema": { "$ref": "#/entities/UserLike" }, "description": "Mentions J'aime réelles sur les profils." },
     "/vokamSessions/{sessionId}": { "schema": { "$ref": "#/entities/VokamSession" }, "description": "Sessions Vokam (participants et admins uniquement)." },
     "/parentLinks/{token}": { "schema": { "$ref": "#/entities/ParentTrackingLink" }, "description": "Liens de suivi parent par jeton exact." },
     "/whatsappQueues/{queueId}": { "schema": { "$ref": "#/entities/WhatsAppQueue" }, "description": "Files d'envoi manuel WhatsApp." },

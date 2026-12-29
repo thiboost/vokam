@@ -75,7 +75,7 @@ export function MessagesView({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
         <div>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Historique sauvegardé · Sondages · Questions &amp; réponses Assistant IA Vokam
+            Conversations enregistrées localement sur cet appareil · Sondages · Réponses Assistant IA Vokam
           </p>
           <h2 className="text-2xl sm:text-3xl font-semibold font-display text-slate-900 dark:text-white tracking-tight mt-1">
             Messages interactifs

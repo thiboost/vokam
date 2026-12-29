@@ -372,7 +372,15 @@ export interface ActiveRoomSummary {
   activeLesson: SpotlightLesson | null;
 }
 
-export type BillingTier = 'free' | 'course' | 'monthly' | 'quarterly' | 'annual';
+export type BillingTier =
+  | 'free'
+  | 'hourly'
+  | 'daily'
+  | 'weekly'
+  | 'course'
+  | 'monthly'
+  | 'quarterly'
+  | 'annual';
 export type PaymentMethod = 'mtn_momo' | 'orange_money' | 'card';
 export type PaymentStatus = 'pending' | 'approved' | 'rejected';
 

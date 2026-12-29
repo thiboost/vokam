@@ -6,7 +6,6 @@ import {
   Plus,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Tag,
   Trash2,
   Wallet,
@@ -29,6 +28,15 @@ import {
   seedDefaultBillingOffers,
   submitPaymentTransaction,
 } from '../lib/billingService';
+import {
+  clampPlanQuantity,
+  computePlanTotal,
+  formatPlanDurationLabel,
+  formatPlanUnitSuffix,
+  getMaxQuantityForTier,
+  isDurationTier,
+  resolveEffectivePlans,
+} from '../lib/billingPricing';
 import { getReadableError } from '../lib/validation';
 import type {
   BillingPlan,
@@ -58,6 +66,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
 
   // Checkout state
   const [checkoutPlan, setCheckoutPlan] = useState<BillingPlan | null>(null);
+  const [checkoutQty, setCheckoutQty] = useState(1);
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
   const [method, setMethod] = useState<PaymentMethod>('mtn_momo');
   const [promoInput, setPromoInput] = useState('');
@@ -69,7 +78,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
   // Admin plan form
   const [planName, setPlanName] = useState('');
   const [planTier, setPlanTier] = useState<BillingTier>('monthly');
-  const [planPrice, setPlanPrice] = useState('15000');
+  const [planPrice, setPlanPrice] = useState('4000');
   const [planDesc, setPlanDesc] = useState('');
   const [planFeatures, setPlanFeatures] = useState('');
 
@@ -131,20 +140,23 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
     setSubmitting(true);
     setError(null);
     setNotice(null);
+    const safeQty = clampPlanQuantity(checkoutPlan.tier, checkoutQty);
     try {
       await submitPaymentTransaction({
         studentId: userId,
         studentName: userName,
         plan: checkoutPlan,
+        quantity: safeQty,
         courseId: checkoutPlan.tier === 'course' ? selectedCourseId : '',
         method,
         promo: appliedPromo,
         phoneOrRef,
       });
       setNotice(
-        `Votre demande de paiement pour « ${checkoutPlan.name} » a été enregistrée. Elle sera validée rapidement après vérification.`
+        `Votre demande de paiement pour « ${checkoutPlan.name} (${formatPlanDurationLabel(checkoutPlan.tier, safeQty)}) » a été enregistrée. Elle sera validée rapidement après vérification.`
       );
       setCheckoutPlan(null);
+      setCheckoutQty(1);
       setPhoneOrRef('');
       setPromoInput('');
       setAppliedPromo(null);
@@ -163,7 +175,9 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
     setError(null);
     try {
       await seedDefaultBillingOffers();
-      setNotice('4 offres par défaut (Gratuit, Par cours, Mensuel, Annuel) et le code promo VOKAM20 ont été créés.');
+      setNotice(
+        'Les 4 formules officielles (200 FCFA/h, 500 FCFA/jour, 1 500 FCFA/semaine, 4 000 FCFA/mois) et le code promo VOKAM20 ont été enregistrés.'
+      );
       await loadData();
     } catch (err) {
       setError(getReadableError(err));
@@ -247,11 +261,16 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
     .reduce((sum, p) => sum + p.amountXaf, 0);
   const pendingCount = payments.filter((p) => p.status === 'pending').length;
 
+  const displayedPlans = resolveEffectivePlans(plans);
+  const usingDefaultPlans = plans.filter((p) => p.isActive).length === 0;
+
   const finalCheckoutAmount = checkoutPlan
-    ? Math.max(
-        0,
-        Math.round(checkoutPlan.priceXaf * (1 - (appliedPromo?.discountPercent || 0) / 100))
-      )
+    ? computePlanTotal({
+        unitPriceXaf: checkoutPlan.priceXaf,
+        tier: checkoutPlan.tier,
+        quantity: checkoutQty,
+        discountPercent: appliedPromo?.discountPercent || 0,
+      }).amountXaf
     : 0;
 
   return (
@@ -332,98 +351,105 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
         <div className="space-y-5">
           {loading ? (
             <p className="text-sm text-slate-500 dark:text-slate-400">Chargement des offres…</p>
-          ) : plans.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center space-y-4">
-              <Sparkles className="w-8 h-8 text-blue-700 dark:text-blue-400 mx-auto" />
-              <div className="space-y-1">
-                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                  Aucune offre tarifaire configurée pour le moment
-                </h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  {isAdmin
-                    ? 'Créez vos offres personnalisées ou chargez en un clic les 4 formules recommandées Vokam.'
-                    : 'L’équipe Vokam publiera bientôt les formules d’accès.'}
-                </p>
-              </div>
-              {isAdmin && (
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => void handleSeedOffers()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-medium cursor-pointer disabled:opacity-50"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Charger les offres par défaut (+ VOKAM20)</span>
-                </button>
-              )}
-            </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-              {plans.map((plan) => {
-                const isRecommended = plan.tier === 'monthly';
-                return (
-                  <div
-                    key={plan.id}
-                    className={`rounded-2xl border p-5 flex flex-col justify-between gap-5 bg-white dark:bg-slate-900 ${
-                      isRecommended
-                        ? 'border-blue-600 dark:border-blue-500 ring-1 ring-blue-600/20'
-                        : 'border-slate-200 dark:border-slate-800'
-                    }`}
+            <div className="space-y-4">
+              {usingDefaultPlans && isAdmin && (
+                <div className="rounded-xl border border-blue-200 dark:border-blue-800/70 bg-blue-50/70 dark:bg-blue-950/30 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-blue-900 dark:text-blue-200">
+                    Affichage des 4 tarifs officiels par défaut (200 FCFA/h · 500 FCFA/j · 1 500 FCFA/sem · 4 000 FCFA/mois). Cliquez pour les enregistrer en base afin de les personnaliser.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleSeedOffers()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
-                          {getTierLabel(plan.tier)}
-                        </span>
-                        {isRecommended && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-700 text-white">
-                            Populaire
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="text-lg font-semibold font-display text-slate-900 dark:text-white">
-                        {plan.name}
-                      </h3>
-                      <p className="text-2xl font-bold font-display text-slate-900 dark:text-white tabular-nums">
-                        {plan.priceXaf === 0 ? 'Gratuit' : formatXaf(plan.priceXaf)}
-                      </p>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {plan.description}
-                      </p>
-                      <ul className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                        {plan.features.map((feat) => (
-                          <li
-                            key={feat}
-                            className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                            <span>{feat}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Publier en base (+ VOKAM20)</span>
+                  </button>
+                </div>
+              )}
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCheckoutPlan(plan);
-                        setSelectedCourseId(courses[0]?.id || '');
-                        setAppliedPromo(null);
-                        setPromoFeedback(null);
-                        setPromoInput('');
-                        setPhoneOrRef('');
-                      }}
-                      className={`w-full min-h-[42px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                {displayedPlans.map((plan) => {
+                  const isRecommended = plan.tier === 'monthly';
+                  const unitSuffix = formatPlanUnitSuffix(plan.tier);
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`rounded-2xl border p-5 flex flex-col justify-between gap-5 bg-white dark:bg-slate-900 ${
                         isRecommended
-                          ? 'bg-blue-700 hover:bg-blue-800 text-white'
-                          : 'bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900'
+                          ? 'border-blue-600 dark:border-blue-500 ring-1 ring-blue-600/20'
+                          : 'border-slate-200 dark:border-slate-800'
                       }`}
                     >
-                      {plan.priceXaf === 0 ? 'Choisir cette offre' : 'Payer / Souscrire'}
-                    </button>
-                  </div>
-                );
-              })}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
+                            {getTierLabel(plan.tier)}
+                          </span>
+                          {isRecommended && (
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-700 text-white">
+                              Recommandé
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="text-lg font-semibold font-display text-slate-900 dark:text-white">
+                          {plan.name}
+                        </h3>
+                        <p className="text-2xl font-bold font-display text-slate-900 dark:text-white tabular-nums">
+                          {plan.priceXaf === 0 ? (
+                            'Gratuit'
+                          ) : (
+                            <>
+                              {formatXaf(plan.priceXaf)}
+                              {unitSuffix && (
+                                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">
+                                  {unitSuffix}
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                          {plan.description}
+                        </p>
+                        <ul className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                          {plan.features.map((feat) => (
+                            <li
+                              key={feat}
+                              className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCheckoutPlan(plan);
+                          setCheckoutQty(1);
+                          setSelectedCourseId(courses[0]?.id || '');
+                          setAppliedPromo(null);
+                          setPromoFeedback(null);
+                          setPromoInput('');
+                          setPhoneOrRef('');
+                        }}
+                        className={`w-full min-h-[42px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                          isRecommended
+                            ? 'bg-blue-700 hover:bg-blue-800 text-white'
+                            : 'bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900'
+                        }`}
+                      >
+                        {plan.priceXaf === 0 ? 'Choisir cette offre' : 'Payer / Souscrire'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
@@ -460,6 +486,45 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
                 Fermer
               </button>
             </div>
+
+            {isDurationTier(checkoutPlan.tier) && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                  <span>Durée souhaitée</span>
+                  <span className="font-semibold text-blue-700 dark:text-blue-300 tabular-nums">
+                    {formatPlanDurationLabel(checkoutPlan.tier, checkoutQty)}
+                  </span>
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    min={1}
+                    max={getMaxQuantityForTier(checkoutPlan.tier)}
+                    value={checkoutQty}
+                    onChange={(e) =>
+                      setCheckoutQty(clampPlanQuantity(checkoutPlan.tier, Number(e.target.value)))
+                    }
+                    className="flex-1 accent-blue-700"
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    max={getMaxQuantityForTier(checkoutPlan.tier)}
+                    value={checkoutQty}
+                    onChange={(e) =>
+                      setCheckoutQty(clampPlanQuantity(checkoutPlan.tier, Number(e.target.value)))
+                    }
+                    className="w-16 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-sm text-center tabular-nums text-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {formatXaf(checkoutPlan.priceXaf)} {formatPlanUnitSuffix(checkoutPlan.tier)} × {checkoutQty} ={' '}
+                  <strong className="text-slate-900 dark:text-white">
+                    {formatXaf(checkoutPlan.priceXaf * checkoutQty)}
+                  </strong>
+                </p>
+              </div>
+            )}
 
             {checkoutPlan.tier === 'course' && courses.length > 0 && (
               <div className="space-y-1">
@@ -714,11 +779,14 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
                 onChange={(e) => setPlanTier(e.target.value as BillingTier)}
                 className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
               >
-                <option value="free">Gratuit</option>
-                <option value="course">Par cours</option>
-                <option value="monthly">Mensuel</option>
+                <option value="hourly">Par heure (200 FCFA)</option>
+                <option value="daily">Par jour</option>
+                <option value="weekly">Par semaine</option>
+                <option value="monthly">Mensuel (4 000 FCFA)</option>
                 <option value="quarterly">Trimestriel</option>
                 <option value="annual">Annuel</option>
+                <option value="course">Par cours</option>
+                <option value="free">Gratuit</option>
               </select>
             </div>
             <input
@@ -757,7 +825,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
                 onClick={() => void handleSeedOffers()}
                 className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium cursor-pointer"
               >
-                Charger les 4 offres recommandées
+                Charger les 4 tarifs officiels (200 FCFA/h à 4 000 FCFA/mois)
               </button>
             </div>
 

@@ -468,7 +468,7 @@ service cloud.firestore {
           'features', 'courseId', 'isActive', 'createdAt', 'updatedAt'
         ])
         && isValidString(data.name, 2, 100)
-        && (data.tier == 'free' || data.tier == 'course' || data.tier == 'monthly' || data.tier == 'quarterly' || data.tier == 'annual')
+        && (data.tier == 'free' || data.tier == 'hourly' || data.tier == 'daily' || data.tier == 'weekly' || data.tier == 'course' || data.tier == 'monthly' || data.tier == 'quarterly' || data.tier == 'annual')
         && data.priceXaf is int && data.priceXaf >= 0 && data.priceXaf <= 10000000
         && data.currency == 'XAF'
         && isValidString(data.description, 0, 400)
@@ -600,12 +600,64 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidChildProfile(data, childId) {
+      return data.keys().hasAll([
+          'id', 'parentUid', 'firstName', 'classLevel', 'system',
+          'pinHash', 'parentWhatsapp', 'preferredLang', 'createdAtMs'
+        ])
+        && data.keys().hasOnly([
+          'id', 'parentUid', 'firstName', 'classLevel', 'system',
+          'pinHash', 'parentWhatsapp', 'preferredLang', 'createdAtMs'
+        ])
+        && isValidId(data.id)
+        && data.id == childId
+        && isValidId(data.parentUid)
+        && isValidString(data.firstName, 1, 60)
+        && isValidString(data.classLevel, 1, 40)
+        && (data.system == 'francophone' || data.system == 'anglophone')
+        && isValidString(data.pinHash, 16, 200)
+        && isValidString(data.parentWhatsapp, 0, 25)
+        && (data.preferredLang == 'fr' || data.preferredLang == 'en')
+        && (data.createdAtMs is int || data.createdAtMs is float)
+        && data.createdAtMs > 0;
+    }
+
+    function isValidUserFollow(data, followId) {
+      return data.keys().hasAll([
+          'id', 'followerUid', 'followerName', 'targetUid', 'targetName', 'targetRole', 'createdAtMs'
+        ])
+        && data.keys().hasOnly([
+          'id', 'followerUid', 'followerName', 'targetUid', 'targetName', 'targetRole', 'createdAtMs'
+        ])
+        && data.id == followId
+        && isValidId(data.followerUid)
+        && isValidId(data.targetUid)
+        && data.followerUid != data.targetUid
+        && isValidString(data.followerName, 1, 80)
+        && isValidString(data.targetName, 1, 80)
+        && (data.targetRole == 'teacher' || data.targetRole == 'student')
+        && (data.createdAtMs is int || data.createdAtMs is float)
+        && data.createdAtMs > 0;
+    }
+
+    function isValidUserLike(data, likeId) {
+      return data.keys().hasAll(['id', 'likerUid', 'targetUid', 'targetRole', 'createdAtMs'])
+        && data.keys().hasOnly(['id', 'likerUid', 'targetUid', 'targetRole', 'createdAtMs'])
+        && data.id == likeId
+        && isValidId(data.likerUid)
+        && isValidId(data.targetUid)
+        && data.likerUid != data.targetUid
+        && (data.targetRole == 'teacher' || data.targetRole == 'student')
+        && (data.createdAtMs is int || data.createdAtMs is float)
+        && data.createdAtMs > 0;
+    }
+
     // -------------------------------------------------------------------------
     // /users/{userId}
     // -------------------------------------------------------------------------
     match /users/{userId} {
-      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || canTeach());
-      allow list: if isAdmin() || (isTeacherRecord() && resource.data.role == 'student');
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
 
       allow create: if isVerifiedUser()
         && isValidId(userId)
@@ -1357,7 +1409,9 @@ service cloud.firestore {
           || (isVerifiedUser()
             && isOwner(userId)
             && incoming().uid == userId
-            && incoming().status == 'pending')
+            && incoming().status == 'pending'
+            && incoming().reviewedBy == ''
+            && incoming().rejectionReason == '')
         );
       allow delete: if isAdmin() && isValidId(userId);
     }
@@ -1410,7 +1464,34 @@ service cloud.firestore {
         && isValidId(reviewId)
         && incoming().authorId == request.auth.uid
         && incoming().stars is int && incoming().stars >= 1 && incoming().stars <= 5;
-      allow update, delete: if isAdmin() && isValidId(reviewId);
+      allow update: if isAdmin() && isValidId(reviewId);
+      allow delete: if isSignedIn() && isValidId(reviewId)
+        && (isAdmin() || existing().authorId == request.auth.uid);
+    }
+
+    // -------------------------------------------------------------------------
+    // VOKAM: /userFollows/{followId} & /userLikes/{likeId} (real social graph)
+    // -------------------------------------------------------------------------
+    match /userFollows/{followId} {
+      allow get, list: if isSignedIn();
+      allow create: if isVerifiedUser()
+        && isValidId(followId)
+        && isValidUserFollow(incoming(), followId)
+        && incoming().followerUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(followId)
+        && (isAdmin() || existing().followerUid == request.auth.uid);
+    }
+
+    match /userLikes/{likeId} {
+      allow get, list: if isSignedIn();
+      allow create: if isVerifiedUser()
+        && isValidId(likeId)
+        && isValidUserLike(incoming(), likeId)
+        && incoming().likerUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(likeId)
+        && (isAdmin() || existing().likerUid == request.auth.uid);
     }
 
     // -------------------------------------------------------------------------
@@ -1425,11 +1506,13 @@ service cloud.firestore {
         || (isSignedIn() && resource.data.teacherId == request.auth.uid)
         || (isSignedIn() && request.auth.uid in resource.data.studentIds);
       allow create: if isVerifiedUser() && isValidId(sessionId)
+        && canTeach()
         && (isAdmin() || incoming().teacherId == request.auth.uid)
         && isValidId(incoming().teacherId)
         && incoming().studentIds is list && incoming().studentIds.size() <= 50
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(sessionId)
+        && canTeach()
         && (isAdmin() || existing().teacherId == request.auth.uid)
         && incoming().teacherId == existing().teacherId
         && incoming().studentIds is list && incoming().studentIds.size() <= 50
@@ -1444,6 +1527,7 @@ service cloud.firestore {
       allow get: if isValidId(token);
       allow list: if isAdmin() || (isSignedIn() && resource.data.teacherId == request.auth.uid);
       allow create, update: if isVerifiedUser() && isValidId(token)
+        && canTeach()
         && (isAdmin() || incoming().teacherId == request.auth.uid);
       allow delete: if isAdmin() && isValidId(token);
     }
@@ -1456,8 +1540,10 @@ service cloud.firestore {
         && (isAdmin() || existing().teacherId == request.auth.uid);
       allow list: if isAdmin() || (isSignedIn() && resource.data.teacherId == request.auth.uid);
       allow create: if isVerifiedUser() && isValidId(queueId)
+        && canTeach()
         && (isAdmin() || incoming().teacherId == request.auth.uid);
       allow update: if isVerifiedUser() && isValidId(queueId)
+        && canTeach()
         && (isAdmin() || existing().teacherId == request.auth.uid);
       allow delete: if isAdmin() && isValidId(queueId);
     }
@@ -1472,14 +1558,36 @@ service cloud.firestore {
         || (isSignedIn() && resource.data.studentId == request.auth.uid)
         || (isSignedIn() && resource.data.teacherId == request.auth.uid);
       allow create: if isVerifiedUser() && isValidId(paymentId)
-        && (incoming().studentId == request.auth.uid || isAdmin());
+        && (
+          isAdmin()
+          || (incoming().studentId == request.auth.uid
+            && incoming().status == 'held'
+            && incoming().parentConfirmed == false
+            && incoming().amountBlockedXaf is number && incoming().amountBlockedXaf >= 500
+            && incoming().amountReleasedXaf == 0
+            && incoming().amountRefundXaf == 0
+            && incoming().realMinutes == 0)
+        );
       allow update: if isVerifiedUser() && isValidId(paymentId)
         && (
           isAdmin()
           || (existing().studentId == request.auth.uid
-            && incoming().diff(existing()).affectedKeys().hasOnly(['parentConfirmed', 'status', 'disputeReason', 'updatedAt']))
+            && incoming().studentId == existing().studentId
+            && incoming().teacherId == existing().teacherId
+            && incoming().amountBlockedXaf == existing().amountBlockedXaf
+            && incoming().diff(existing()).affectedKeys().hasOnly(['parentConfirmed', 'status', 'disputeReason', 'updatedAt'])
+            && incoming().status in ['held', 'disputed', 'released'])
           || (existing().teacherId == request.auth.uid
-            && incoming().diff(existing()).affectedKeys().hasOnly(['realMinutes', 'amountReleasedXaf', 'amountRefundXaf', 'status', 'updatedAt']))
+            && canTeach()
+            && !(existing().status in ['disputed', 'refunded'])
+            && incoming().studentId == existing().studentId
+            && incoming().teacherId == existing().teacherId
+            && incoming().amountBlockedXaf == existing().amountBlockedXaf
+            && incoming().diff(existing()).affectedKeys().hasOnly(['realMinutes', 'amountReleasedXaf', 'amountRefundXaf', 'status', 'updatedAt'])
+            && incoming().realMinutes is number && incoming().realMinutes >= 0
+            && incoming().amountReleasedXaf is number && incoming().amountReleasedXaf >= 0 && incoming().amountReleasedXaf <= existing().amountBlockedXaf
+            && incoming().amountRefundXaf is number && incoming().amountRefundXaf >= 0 && incoming().amountRefundXaf <= existing().amountBlockedXaf
+            && incoming().status in ['held', 'released', 'refunded'])
         );
       allow delete: if isAdmin() && isValidId(paymentId);
     }
@@ -1490,49 +1598,103 @@ service cloud.firestore {
     match /studyGroups/{groupId} {
       allow get, list: if isSignedIn();
       allow create: if isVerifiedUser() && isValidId(groupId)
-        && canTeach()
-        && incoming().teacherId == request.auth.uid
-        && incoming().maxStudents is int && incoming().maxStudents >= 1 && incoming().maxStudents <= 10
+        && isValidString(incoming().title, 2, 140)
+        && isValidString(incoming().roomCode, 4, 20)
+        && incoming().roomCode.matches('^[A-Z0-9\\-]+$')
         && incoming().enrolledStudentIds is list && incoming().enrolledStudentIds.size() <= 10
         && incoming().enrolledStudentNames is list && incoming().enrolledStudentNames.size() <= 10
         && incoming().waitlistStudentIds is list && incoming().waitlistStudentIds.size() <= 50
-        && incoming().parentWhatsappMap is map && incoming().parentWhatsappMap.size() <= 60;
+        && incoming().parentWhatsappMap is map && incoming().parentWhatsappMap.size() <= 60
+        && (
+          (canTeach()
+            && incoming().get('isPeerLed', false) == false
+            && incoming().teacherId == request.auth.uid
+            && incoming().maxStudents is int && incoming().maxStudents >= 1 && incoming().maxStudents <= 10)
+          || (incoming().isPeerLed == true
+            && incoming().teacherId == ''
+            && incoming().creatorId == request.auth.uid
+            && isValidString(incoming().creatorName, 1, 80)
+            && (!('objective' in incoming()) || isValidString(incoming().objective, 0, 240))
+            && incoming().pricePerStudentXaf == 0
+            && incoming().maxStudents is int && incoming().maxStudents >= 2 && incoming().maxStudents <= 10
+            && incoming().enrolledStudentIds.size() <= 1
+            && incoming().enrolledStudentNames.size() == incoming().enrolledStudentIds.size()
+            && (incoming().enrolledStudentIds.size() == 0 || incoming().enrolledStudentIds[0] == request.auth.uid)
+            && incoming().waitlistStudentIds.size() == 0
+            && incoming().parentWhatsappMap.size() == 0)
+        );
       allow update: if isVerifiedUser() && isValidId(groupId)
         && (
           isAdmin()
           || (existing().teacherId == request.auth.uid
+            && existing().teacherId != ''
             && incoming().teacherId == existing().teacherId
             && incoming().enrolledStudentIds is list && incoming().enrolledStudentIds.size() <= 10
             && incoming().enrolledStudentNames is list && incoming().enrolledStudentNames.size() <= 10
             && incoming().waitlistStudentIds is list && incoming().waitlistStudentIds.size() <= 50
             && incoming().parentWhatsappMap is map && incoming().parentWhatsappMap.size() <= 60)
+          || (existing().get('isPeerLed', false) == true
+            && existing().creatorId == request.auth.uid
+            && incoming().isPeerLed == true
+            && incoming().teacherId == ''
+            && incoming().creatorId == existing().creatorId
+            && incoming().pricePerStudentXaf == 0
+            && incoming().maxStudents is int && incoming().maxStudents >= 2 && incoming().maxStudents <= 10
+            && (!('objective' in incoming()) || isValidString(incoming().objective, 0, 240))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'objective', 'scheduleLabel', 'isOpen', 'maxStudents', 'enrolledStudentIds', 'enrolledStudentNames', 'waitlistStudentIds'])
+            && incoming().enrolledStudentIds is list && incoming().enrolledStudentIds.size() <= 10
+            && incoming().enrolledStudentNames is list && incoming().enrolledStudentNames.size() <= 10
+            && incoming().waitlistStudentIds is list && incoming().waitlistStudentIds.size() <= 50)
           || (
             incoming().diff(existing()).affectedKeys().hasOnly(['enrolledStudentIds', 'enrolledStudentNames', 'waitlistStudentIds', 'parentWhatsappMap'])
             && incoming().enrolledStudentIds is list && incoming().enrolledStudentIds.size() <= 10
             && incoming().enrolledStudentNames is list && incoming().enrolledStudentNames.size() <= 10
             && incoming().waitlistStudentIds is list && incoming().waitlistStudentIds.size() <= 50
             && incoming().parentWhatsappMap is map && incoming().parentWhatsappMap.size() <= 60
-            && incoming().enrolledStudentIds.hasAll(existing().enrolledStudentIds)
-            && incoming().waitlistStudentIds.hasAll(existing().waitlistStudentIds)
-            && incoming().enrolledStudentIds.size() <= existing().enrolledStudentIds.size() + 1
-            && incoming().enrolledStudentNames.size() <= existing().enrolledStudentNames.size() + 1
-            && incoming().waitlistStudentIds.size() <= existing().waitlistStudentIds.size() + 1
-            && incoming().parentWhatsappMap.diff(existing().parentWhatsappMap).affectedKeys().hasOnly([request.auth.uid])
             && (
-              (incoming().enrolledStudentIds.size() == existing().enrolledStudentIds.size() + 1
-                && incoming().enrolledStudentNames.size() == existing().enrolledStudentNames.size() + 1
-                && request.auth.uid in incoming().enrolledStudentIds
-                && incoming().enrolledStudentIds.size() <= existing().maxStudents
-                && incoming().waitlistStudentIds == existing().waitlistStudentIds)
-              || (incoming().waitlistStudentIds.size() == existing().waitlistStudentIds.size() + 1
-                && request.auth.uid in incoming().waitlistStudentIds
+              (incoming().enrolledStudentIds.hasAll(existing().enrolledStudentIds)
+                && incoming().waitlistStudentIds.hasAll(existing().waitlistStudentIds)
+                && incoming().enrolledStudentIds.size() <= existing().enrolledStudentIds.size() + 1
+                && incoming().enrolledStudentNames.size() <= existing().enrolledStudentNames.size() + 1
+                && incoming().waitlistStudentIds.size() <= existing().waitlistStudentIds.size() + 1
+                && (incoming().parentWhatsappMap == existing().parentWhatsappMap
+                  || (existing().get('isPeerLed', false) == false
+                    && incoming().parentWhatsappMap.diff(existing().parentWhatsappMap).affectedKeys().hasOnly([request.auth.uid])))
+                && (
+                  (incoming().enrolledStudentIds.size() == existing().enrolledStudentIds.size() + 1
+                    && incoming().enrolledStudentNames.size() == existing().enrolledStudentNames.size() + 1
+                    && request.auth.uid in incoming().enrolledStudentIds
+                    && incoming().enrolledStudentIds.size() <= existing().maxStudents
+                    && incoming().waitlistStudentIds == existing().waitlistStudentIds)
+                  || (incoming().waitlistStudentIds.size() == existing().waitlistStudentIds.size() + 1
+                    && request.auth.uid in incoming().waitlistStudentIds
+                    && incoming().enrolledStudentIds == existing().enrolledStudentIds
+                    && incoming().enrolledStudentNames == existing().enrolledStudentNames
+                    && incoming().parentWhatsappMap == existing().parentWhatsappMap)
+                ))
+              || (request.auth.uid in existing().enrolledStudentIds
+                && !(request.auth.uid in incoming().enrolledStudentIds)
+                && existing().enrolledStudentIds.hasAll(incoming().enrolledStudentIds)
+                && incoming().enrolledStudentIds.size() == existing().enrolledStudentIds.size() - 1
+                && incoming().enrolledStudentNames.size() == existing().enrolledStudentNames.size() - 1
+                && incoming().waitlistStudentIds == existing().waitlistStudentIds
+                && incoming().parentWhatsappMap == existing().parentWhatsappMap)
+              || (request.auth.uid in existing().waitlistStudentIds
+                && !(request.auth.uid in incoming().waitlistStudentIds)
+                && existing().waitlistStudentIds.hasAll(incoming().waitlistStudentIds)
+                && incoming().waitlistStudentIds.size() == existing().waitlistStudentIds.size() - 1
                 && incoming().enrolledStudentIds == existing().enrolledStudentIds
                 && incoming().enrolledStudentNames == existing().enrolledStudentNames
                 && incoming().parentWhatsappMap == existing().parentWhatsappMap)
             )
           )
         );
-      allow delete: if isAdmin() || (isSignedIn() && isValidId(groupId) && existing().teacherId == request.auth.uid);
+      allow delete: if isAdmin()
+        || (isSignedIn() && isValidId(groupId)
+          && (
+            (existing().teacherId != '' && existing().teacherId == request.auth.uid)
+            || (existing().get('isPeerLed', false) == true && existing().creatorId == request.auth.uid)
+          ));
     }
 
     match /bookings/{bookingId} {
@@ -1541,9 +1703,19 @@ service cloud.firestore {
       allow list: if isAdmin()
         || (isSignedIn() && resource.data.studentId == request.auth.uid)
         || (isSignedIn() && resource.data.teacherId == request.auth.uid);
-      allow create: if isVerifiedUser() && isValidId(bookingId) && incoming().studentId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(bookingId)
+        && incoming().studentId == request.auth.uid
+        && incoming().status == 'pending';
       allow update: if isVerifiedUser() && isValidId(bookingId)
-        && (isAdmin() || existing().teacherId == request.auth.uid || existing().studentId == request.auth.uid);
+        && incoming().studentId == existing().studentId
+        && incoming().teacherId == existing().teacherId
+        && (
+          isAdmin()
+          || (existing().teacherId == request.auth.uid && canTeach())
+          || (existing().studentId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'dateTimeIso', 'durationMinutes'])
+            && incoming().status in ['pending', 'declined'])
+        );
       allow delete: if isAdmin() && isValidId(bookingId);
     }
 
@@ -1552,10 +1724,13 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     match /practicalTrainings/{trainingId} {
       allow get, list: if isSignedIn();
-      allow create: if isVerifiedUser() && isValidId(trainingId) && canTeach();
+      allow create: if isVerifiedUser() && isValidId(trainingId) && canTeach()
+        && (isAdmin() || incoming().teacherId == request.auth.uid);
       allow update: if isVerifiedUser() && isValidId(trainingId)
-        && (isAdmin() || existing().teacherId == request.auth.uid
-          || incoming().diff(existing()).affectedKeys().hasOnly(['enrolledCount']));
+        && (isAdmin() || (existing().teacherId == request.auth.uid && incoming().teacherId == existing().teacherId)
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['enrolledCount'])
+            && incoming().enrolledCount is int
+            && incoming().enrolledCount == existing().enrolledCount + 1));
       allow delete: if isAdmin() || (isSignedIn() && isValidId(trainingId) && existing().teacherId == request.auth.uid);
     }
 
@@ -1609,7 +1784,13 @@ service cloud.firestore {
     match /certificates/{certCode} {
       allow get: if isValidId(certCode);
       allow list: if isAdmin() || (isSignedIn() && resource.data.studentId == request.auth.uid) || canTeach();
-      allow create: if isVerifiedUser() && isValidId(certCode) && (isAdmin() || canTeach() || incoming().studentId == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(certCode)
+        && incoming().status == 'valid'
+        && (
+          isAdmin()
+          || (canTeach() && (incoming().scoreOutOf20 == null || (incoming().scoreOutOf20 is number && incoming().scoreOutOf20 >= 0 && incoming().scoreOutOf20 <= 20)))
+          || (incoming().studentId == request.auth.uid && incoming().scoreOutOf20 == null)
+        );
       allow update, delete: if isAdmin() && isValidId(certCode);
     }
 
@@ -1632,9 +1813,10 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     match /homeworkItems/{homeworkId} {
       allow get, list: if isSignedIn();
-      allow create: if isVerifiedUser() && isValidId(homeworkId) && canTeach();
+      allow create: if isVerifiedUser() && isValidId(homeworkId) && canTeach()
+        && (isAdmin() || incoming().teacherId == request.auth.uid);
       allow update: if isVerifiedUser() && isValidId(homeworkId)
-        && (isAdmin() || existing().teacherId == request.auth.uid);
+        && (isAdmin() || (existing().teacherId == request.auth.uid && incoming().teacherId == existing().teacherId));
       allow delete: if isAdmin() || (isSignedIn() && isValidId(homeworkId) && existing().teacherId == request.auth.uid);
     }
 
@@ -1643,17 +1825,30 @@ service cloud.firestore {
         && (isAdmin() || canTeach() || existing().studentId == request.auth.uid);
       allow list: if isAdmin() || canTeach()
         || (isSignedIn() && resource.data.studentId == request.auth.uid);
-      allow create: if isVerifiedUser() && isValidId(subId) && incoming().studentId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(subId)
+        && incoming().studentId == request.auth.uid
+        && incoming().gradeOutOf20 == null
+        && incoming().teacherComment == ''
+        && incoming().status in ['pending', 'submitted'];
       allow update: if isVerifiedUser() && isValidId(subId)
-        && (isAdmin() || canTeach() || existing().studentId == request.auth.uid);
+        && incoming().studentId == existing().studentId
+        && (
+          isAdmin()
+          || (canTeach()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['gradeOutOf20', 'teacherComment', 'annotatedNote', 'aiPreGradeText', 'aiPreGradeScore', 'status']))
+          || (existing().studentId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['answerText', 'photoDataUrl', 'voiceNoteLabel', 'annotatedNote', 'status', 'submittedAtMs'])
+            && incoming().status in ['pending', 'submitted'])
+        );
       allow delete: if isAdmin() && isValidId(subId);
     }
 
     match /finalExams/{examId} {
       allow get, list: if isSignedIn();
-      allow create: if isVerifiedUser() && isValidId(examId) && canTeach();
+      allow create: if isVerifiedUser() && isValidId(examId) && canTeach()
+        && (isAdmin() || incoming().teacherId == request.auth.uid);
       allow update: if isVerifiedUser() && isValidId(examId)
-        && (isAdmin() || existing().teacherId == request.auth.uid);
+        && (isAdmin() || (existing().teacherId == request.auth.uid && incoming().teacherId == existing().teacherId));
       allow delete: if isAdmin() || (isSignedIn() && isValidId(examId) && existing().teacherId == request.auth.uid);
     }
 
@@ -1662,9 +1857,23 @@ service cloud.firestore {
         && (isAdmin() || canTeach() || existing().studentId == request.auth.uid);
       allow list: if isAdmin() || canTeach()
         || (isSignedIn() && resource.data.studentId == request.auth.uid);
-      allow create: if isVerifiedUser() && isValidId(attemptId) && incoming().studentId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(attemptId)
+        && (
+          isAdmin()
+          || (canTeach() && incoming().studentId == request.auth.uid)
+          || (incoming().studentId == request.auth.uid
+            && incoming().finalScoreOutOf20 == null
+            && incoming().status in ['in_progress', 'submitted'])
+        );
       allow update: if isVerifiedUser() && isValidId(attemptId)
-        && (isAdmin() || canTeach() || existing().studentId == request.auth.uid);
+        && incoming().studentId == existing().studentId
+        && (
+          isAdmin()
+          || canTeach()
+          || (existing().studentId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['mcqAnswers', 'openAnswer', 'practicalAnswer', 'mcqScore', 'status', 'updatedAtMs'])
+            && incoming().status in ['in_progress', 'submitted'])
+        );
       allow delete: if isAdmin() && isValidId(attemptId);
     }
 
@@ -1674,8 +1883,15 @@ service cloud.firestore {
     match /childProfiles/{childId} {
       allow get: if isSignedIn() && isValidId(childId) && (isAdmin() || existing().parentUid == request.auth.uid);
       allow list: if isAdmin() || (isSignedIn() && resource.data.parentUid == request.auth.uid);
-      allow create: if isVerifiedUser() && isValidId(childId) && incoming().parentUid == request.auth.uid;
-      allow update, delete: if isVerifiedUser() && isValidId(childId)
+      allow create: if isVerifiedUser()
+        && isValidId(childId)
+        && isValidChildProfile(incoming(), childId)
+        && incoming().parentUid == request.auth.uid;
+      allow update: if isVerifiedUser()
+        && isValidId(childId)
+        && isValidChildProfile(incoming(), childId)
+        && (isAdmin() || (existing().parentUid == request.auth.uid && incoming().parentUid == existing().parentUid));
+      allow delete: if isVerifiedUser() && isValidId(childId)
         && (isAdmin() || existing().parentUid == request.auth.uid);
     }
 

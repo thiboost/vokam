@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
   Award,
+  BookOpen,
   Calendar,
+  Clock,
   Download,
   Plus,
   Share2,
+  X,
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { ResilientImage } from './ResilientImage';
@@ -35,6 +38,7 @@ import {
   savePracticalTraining,
   toggleWorkshopSignup,
 } from '../lib/vokamService';
+import { mergeWithStarterTrainings } from '../lib/starterCourses';
 import type {
   PracticalTraining,
   StudentProject,
@@ -62,6 +66,7 @@ export function PracticalCoursesView({
   const [workshops, setWorkshops] = useState<WorkshopEvent[]>([]);
   const [projects, setProjects] = useState<StudentProject[]>([]);
   const [certs, setCerts] = useState<VokamCertificate[]>([]);
+  const [selectedTraining, setSelectedTraining] = useState<PracticalTraining | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -98,13 +103,14 @@ export function PracticalCoursesView({
         fetchStudentProjects(),
         fetchMyCertificates(userId),
       ]);
-      setTrainings(tr.filter((x) => !x.isHidden));
+      setTrainings(mergeWithStarterTrainings(tr.filter((x) => !x.isHidden)));
       setWorkshops(ws.filter((x) => !x.isHidden));
       setProjects(pr);
       setCerts(ct);
     } catch {
+      setTrainings(mergeWithStarterTrainings([]));
       setNotice(
-        t('Impossible de charger les formations pratiques pour le moment.', 'Unable to load practical trainings right now.')
+        t('Chargement du catalogue Vokam hors ligne.', 'Loaded built-in Vokam catalog.')
       );
     }
   };
@@ -224,7 +230,7 @@ export function PracticalCoursesView({
         trainingId: tr.id,
         trainingTitle: tr.title,
         teacherName: tr.teacherName,
-        scoreOutOf20: 16,
+        scoreOutOf20: effectiveRole === 'teacher' ? 16 : null,
       });
       setNotice(t(`Certificat généré : ${cert.code}`, `Certificate issued: ${cert.code}`));
       await loadAll();
@@ -440,10 +446,23 @@ export function PracticalCoursesView({
                         <span className="font-semibold text-slate-800 dark:text-slate-200">{tr.finalGoal}</span>
                       </p>
                     </div>
-                    <div className="space-y-3 pt-3 border-t border-[#E3E6F0] dark:border-[#222B45] flex flex-col">
-                      <p className="text-base font-display font-extrabold text-blue-700 dark:text-violet-300 tabular-nums">
-                        {formatFcfa(tr.priceFullXaf, lang)}
-                      </p>
+                    <div className="space-y-2.5 pt-3 border-t border-[#E3E6F0] dark:border-[#222B45] flex flex-col">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-base font-display font-extrabold text-blue-700 dark:text-violet-300 tabular-nums">
+                          {formatFcfa(tr.priceFullXaf, lang)}
+                        </p>
+                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          {tr.modules.length} {t('modules', 'modules')}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTraining(tr)}
+                        className="w-full h-10 inline-flex items-center justify-center gap-1.5 rounded-xl border border-blue-200 dark:border-violet-800 bg-blue-50/70 dark:bg-violet-950/40 text-blue-800 dark:text-violet-200 text-xs font-semibold hover:bg-blue-100 dark:hover:bg-violet-900/50 transition-colors cursor-pointer"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        {t('Voir le programme détaillé', 'View full syllabus')}
+                      </button>
                       <button
                         type="button"
                         onClick={() => void handleClaimSampleCert(tr)}
@@ -632,6 +651,110 @@ export function PracticalCoursesView({
                 </div>
               ))
             )}
+          </div>
+        </div>
+      )}
+
+      {selectedTraining && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedTraining.title}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedTraining(null);
+          }}
+        >
+          <div className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-6 space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+                  {levelLabel(selectedTraining.level)} · {equipLabel(selectedTraining.equipment)} · {selectedTraining.teacherName}
+                </p>
+                <h3 className="font-display font-bold text-xl text-slate-900 dark:text-white">
+                  {selectedTraining.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label={t('Fermer', 'Close')}
+                onClick={() => setSelectedTraining(null)}
+                className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              {selectedTraining.description}
+            </p>
+
+            <div className="rounded-xl bg-blue-50/70 dark:bg-violet-950/30 border border-blue-200/70 dark:border-violet-800/50 p-3.5 text-xs text-blue-900 dark:text-violet-200">
+              <strong>{t('Objectif final :', 'Final goal:')}</strong> {selectedTraining.finalGoal}
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                {t('Programme détaillé des modules', 'Detailed module syllabus')}
+              </h4>
+              {selectedTraining.modules.map((mod, idx) => (
+                <div
+                  key={mod.id}
+                  className="rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] p-4 space-y-1.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {lang === 'en' ? mod.titleEn : mod.titleFr}
+                    </p>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0 tabular-nums">
+                      <Clock className="w-3 h-3" />
+                      {mod.durationMin} min
+                    </span>
+                  </div>
+                  {mod.objective && (
+                    <p className="text-xs font-medium text-blue-700 dark:text-violet-300">
+                      {t(`Objectif ${idx + 1} :`, `Goal ${idx + 1}:`)} {mod.objective}
+                    </p>
+                  )}
+                  {mod.content && (
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {mod.content}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E3E6F0] dark:border-[#222B45]">
+              <div>
+                <p className="text-lg font-display font-extrabold text-blue-700 dark:text-violet-300 tabular-nums">
+                  {formatFcfa(selectedTraining.priceFullXaf, lang)}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {t('Ou par séance :', 'Or per session:')} {formatFcfa(selectedTraining.priceSessionXaf, lang)}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedTraining(null)}
+                  className="px-4 h-10 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                >
+                  {t('Fermer', 'Close')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = selectedTraining;
+                    setSelectedTraining(null);
+                    void handleClaimSampleCert(target);
+                  }}
+                  className="px-4 h-10 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer"
+                >
+                  {t('Obtenir mon certificat', 'Claim certificate')}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

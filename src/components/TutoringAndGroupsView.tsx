@@ -1,11 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import tutoringImg from '../assets/images/vokam_tutoring_1798350706564.jpg';
 import {
+  BookOpen,
   CalendarClock,
+  Check,
   CheckCircle2,
   ClipboardList,
+  Clock,
+  Copy,
+  LogIn,
+  LogOut,
   Plus,
+  Search,
+  Trash2,
   Users,
+  Video,
   XCircle,
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -22,9 +31,11 @@ import {
 import {
   createBookingRequest,
   createStudyGroup,
+  deleteStudyGroup,
   fetchBookings,
   fetchStudyGroups,
   joinStudyGroup,
+  leaveStudyGroup,
   updateBookingStatus,
 } from '../lib/vokamService';
 import {
@@ -32,15 +43,35 @@ import {
   buildParentRelationLabel,
   createWhatsAppQueue,
 } from '../lib/whatsappQueueService';
-import type { BookingRequest, StudyGroup, WhatsAppQueue } from '../types/vokam';
+import { buildStudentDisplayName } from '../lib/roleLogic';
+import {
+  buildPeerStudyGroupPayload,
+  canDeleteStudyGroup,
+  filterStudyGroups,
+  findGroupByRoomCode,
+  generatePeerRoomCode,
+  isMemberOfStudyGroup,
+  normalizeStudyRoomCode,
+  type StudyGroupFilter,
+} from '../lib/peerStudyLogic';
+import { STARTER_TUTORING_COURSES } from '../lib/starterCourses';
+import type { BookingRequest, ChildProfile, StudyGroup, WhatsAppQueue } from '../types/vokam';
+
+interface StudyRoomTarget {
+  code: string;
+  title: string;
+  subject: string;
+  isPeerLed?: boolean;
+}
 
 interface TutoringAndGroupsViewProps {
   userId: string;
   userName: string;
   effectiveRole: 'teacher' | 'student';
   isAdmin: boolean;
+  activeChild?: ChildProfile | null;
   onQueueCreated: (queue: WhatsAppQueue) => void;
-  onStartVideo: () => void;
+  onStartVideo: (room?: StudyRoomTarget) => void;
 }
 
 const DIAGNOSTIC_10 = [
@@ -61,20 +92,25 @@ export function TutoringAndGroupsView({
   userName,
   effectiveRole,
   isAdmin,
+  activeChild = null,
   onQueueCreated,
   onStartVideo,
 }: TutoringAndGroupsViewProps) {
   const { lang, t } = useLanguage();
+  const effectiveChild = effectiveRole === 'teacher' ? null : activeChild;
+  const studentDisplayName = buildStudentDisplayName(userName, effectiveChild);
   const [subTab, setSubTab] = useState<'groups' | 'bookings' | 'diagnostic'>('groups');
-  const [system, setSystem] = useState<EducationSystem>('francophone');
-  const [selectedClass, setSelectedClass] = useState<string>('3e');
-  const [selectedExam, setSelectedExam] = useState<string>('BEPC');
+  const [system, setSystem] = useState<EducationSystem>(effectiveChild?.system || 'francophone');
+  const [selectedClass, setSelectedClass] = useState<string>(effectiveChild?.classLevel || '3e');
+  const [selectedExam, setSelectedExam] = useState<string>(
+    effectiveChild?.system === 'anglophone' ? 'GCE Ordinary Level' : 'BEPC'
+  );
   const [examDateIso, setExamDateIso] = useState('2027-06-15');
   const [groups, setGroups] = useState<StudyGroup[]>([]);
   const [bookings, setBookings] = useState<BookingRequest[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Create group form (teacher)
+  // Create group form (teacher supervised)
   const [showNewGroup, setShowNewGroup] = useState(false);
   const [gTitle, setGTitle] = useState('');
   const [gSubject, setGSubject] = useState('Mathématiques');
@@ -82,12 +118,37 @@ export function TutoringAndGroupsView({
   const [gPrice, setGPrice] = useState(1500);
   const [gSchedule, setGSchedule] = useState('Lun & Mer 17h00');
 
+  // Create peer-led study circle form (available to students & teachers, free)
+  const [showNewPeerGroup, setShowNewPeerGroup] = useState(false);
+  const [pTitle, setPTitle] = useState('');
+  const [pSubject, setPSubject] = useState('Mathématiques');
+  const [pObjective, setPObjective] = useState('');
+  const [pMax, setPMax] = useState(6);
+  const [pSchedule, setPSchedule] = useState('Samedi 15h00');
+  const [pRoomCode, setPRoomCode] = useState(() => generatePeerRoomCode());
+
+  // Groups filter, search, quick-join by code & copy feedback
+  const [groupFilter, setGroupFilter] = useState<StudyGroupFilter>('all');
+  const [groupSearch, setGroupSearch] = useState('');
+  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [copiedGroupId, setCopiedGroupId] = useState<string | null>(null);
+  const [busyGroupId, setBusyGroupId] = useState<string | null>(null);
+
   // Booking form (student/parent)
   const [bSubject, setBSubject] = useState('Mathématiques');
   const [bDate, setBDate] = useState('');
-  const [bPhone, setBPhone] = useState('+237 6');
-  const [bParentLang, setBParentLang] = useState<'fr' | 'en'>(lang);
+  const [bPhone, setBPhone] = useState(effectiveChild?.parentWhatsapp || '+237 6');
+  const [bParentLang, setBParentLang] = useState<'fr' | 'en'>(effectiveChild?.preferredLang || lang);
   const [bPrice, setBPrice] = useState(2500);
+
+  useEffect(() => {
+    if (!effectiveChild) return;
+    setSystem(effectiveChild.system);
+    if (effectiveChild.classLevel) setSelectedClass(effectiveChild.classLevel);
+    setSelectedExam(effectiveChild.system === 'anglophone' ? 'GCE Ordinary Level' : 'BEPC');
+    if (effectiveChild.parentWhatsapp) setBPhone(effectiveChild.parentWhatsapp);
+    setBParentLang(effectiveChild.preferredLang);
+  }, [effectiveChild?.id]);
 
   // Diagnostic 10 questions
   const [diagAnswers, setDiagAnswers] = useState<Record<number, number>>({});
@@ -146,17 +207,116 @@ export function TutoringAndGroupsView({
     }
   };
 
-  const handleJoinGroup = async (group: StudyGroup) => {
+  const handleCreatePeerGroup = async (e: React.FormEvent) => {
+    e.preventDefault();
     try {
-      const res = await joinStudyGroup(group, userId, userName, bPhone);
+      const payload = buildPeerStudyGroupPayload({
+        creatorId: userId,
+        creatorName: studentDisplayName,
+        title: pTitle,
+        subject: pSubject,
+        objective: pObjective,
+        classLevel: selectedClass,
+        system,
+        maxStudents: pMax,
+        scheduleLabel: pSchedule,
+        roomCode: pRoomCode,
+      });
+      await createStudyGroup(payload);
+      setPTitle('');
+      setPObjective('');
+      setPRoomCode(generatePeerRoomCode());
+      setShowNewPeerGroup(false);
+      setGroupFilter('peer');
+      setNotice(
+        t(
+          `Cercle d’entraide créé ! Partagez le code ${payload.roomCode} avec vos camarades.`,
+          `Peer study group created! Share code ${payload.roomCode} with your classmates.`
+        )
+      );
+      await loadData();
+    } catch {
+      setNotice(
+        t(
+          'Impossible de créer le groupe d’entraide pour le moment.',
+          'Could not create the peer study group right now.'
+        )
+      );
+    }
+  };
+
+  const handleJoinGroup = async (group: StudyGroup) => {
+    setBusyGroupId(group.id);
+    try {
+      const phone = group.isPeerLed ? '' : bPhone;
+      const res = await joinStudyGroup(group, userId, studentDisplayName, phone);
       if (res === 'enrolled') setNotice(t('Place réservée dans le groupe !', 'Seat reserved in group!'));
       else if (res === 'waitlist') setNotice(t('Groupe complet : ajouté en liste d’attente.', 'Group full: added to waitlist.'));
       else setNotice(t('Vous êtes déjà inscrit.', 'Already enrolled.'));
       await loadData();
     } catch {
       setNotice(t('Impossible de rejoindre ce groupe pour le moment.', 'Could not join this group right now.'));
+    } finally {
+      setBusyGroupId(null);
     }
   };
+
+  const handleLeaveGroup = async (group: StudyGroup) => {
+    setBusyGroupId(group.id);
+    try {
+      await leaveStudyGroup(group.id, userId);
+      setNotice(t('Vous avez quitté ce groupe.', 'You left this group.'));
+      await loadData();
+    } catch {
+      setNotice(t('Impossible de quitter ce groupe pour le moment.', 'Could not leave this group right now.'));
+    } finally {
+      setBusyGroupId(null);
+    }
+  };
+
+  const handleDeleteGroup = async (group: StudyGroup) => {
+    setBusyGroupId(group.id);
+    try {
+      await deleteStudyGroup(group.id);
+      setNotice(t('Groupe supprimé.', 'Group deleted.'));
+      await loadData();
+    } catch {
+      setNotice(t('Impossible de supprimer ce groupe.', 'Could not delete this group.'));
+    } finally {
+      setBusyGroupId(null);
+    }
+  };
+
+  const handleCopyCode = async (group: StudyGroup) => {
+    try {
+      await navigator.clipboard.writeText(group.roomCode);
+      setCopiedGroupId(group.id);
+      window.setTimeout(() => setCopiedGroupId((cur) => (cur === group.id ? null : cur)), 1800);
+    } catch {
+      setNotice(t(`Code de la salle : ${group.roomCode}`, `Room code: ${group.roomCode}`));
+    }
+  };
+
+  const handleQuickJoinByCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = normalizeStudyRoomCode(joinCodeInput);
+    if (code.length < 4) {
+      setNotice(t('Saisissez un code de salle valide (ex. PAIR-4K9X).', 'Enter a valid room code (e.g. PAIR-4K9X).'));
+      return;
+    }
+    const matched = findGroupByRoomCode(groups, code);
+    onStartVideo({
+      code,
+      title: matched ? matched.title : t(`Salle d’étude ${code}`, `Study room ${code}`),
+      subject: matched ? matched.subject : t('Entraide entre élèves', 'Peer study'),
+      isPeerLed: matched ? Boolean(matched.isPeerLed) : true,
+    });
+    setJoinCodeInput('');
+  };
+
+  const visibleGroups = filterStudyGroups(groups, groupFilter, groupSearch);
+  const peerCount = groups.filter((g) => g.isPeerLed).length;
+  const teacherCount = groups.length - peerCount;
 
   const handleCreateBooking = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,7 +325,7 @@ export function TutoringAndGroupsView({
         teacherId: 'open_pool',
         teacherName: t('Professeur Vokam', 'Vokam Tutor'),
         studentId: userId,
-        studentName: userName,
+        studentName: studentDisplayName,
         parentWhatsapp: bPhone,
         parentLang: bParentLang,
         pillar: 'tutoring',
@@ -246,21 +406,38 @@ export function TutoringAndGroupsView({
             <span className="mx-1.5" aria-hidden="true">·</span>
             <span className="font-mono font-bold text-blue-700 dark:text-violet-300 tabular-nums">J-{daysToExam}</span>
           </p>
-          {effectiveRole === 'teacher' && (
-            <div className="pt-1">
+          <div className="pt-1 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSubTab('groups');
+                setShowNewGroup(false);
+                setShowNewPeerGroup((v) => {
+                  const next = !v;
+                  if (next) setPRoomCode(generatePeerRoomCode());
+                  return next;
+                });
+              }}
+              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              {t('Créer un groupe d’entraide (gratuit)', 'Create peer study group (free)')}
+            </button>
+            {effectiveRole === 'teacher' && (
               <button
                 type="button"
                 onClick={() => {
                   setSubTab('groups');
+                  setShowNewPeerGroup(false);
                   setShowNewGroup((v) => !v);
                 }}
-                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#0E1325] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                {t('Créer un groupe (2–6)', 'Create group (2–6)')}
+                {t('Créer un groupe encadré (2–6)', 'Create tutor group (2–6)')}
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
         <div className="md:col-span-5 aspect-[16/10] md:aspect-auto md:min-h-[190px] bg-slate-900">
           <img
@@ -350,12 +527,96 @@ export function TutoringAndGroupsView({
         ))}
       </div>
 
-      {/* TAB 1: SMALL GROUPS 2-6 */}
+      {/* TAB 1: PEER STUDY CIRCLES & SMALL GROUPS */}
       {subTab === 'groups' && (
         <div className="space-y-4">
+          {showNewPeerGroup && (
+            <form
+              onSubmit={(e) => void handleCreatePeerGroup(e)}
+              className="bg-white dark:bg-[#111626] border border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-5 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    {t('Nouveau cercle d’entraide entre élèves', 'New peer study circle')}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {t(
+                      'Gratuit · Sans enseignant requis · Salle vidéo, tableau blanc et chat local inclus. Aucun numéro de téléphone n’est partagé.',
+                      'Free · No teacher required · Live video, whiteboard, and local chat included. No phone numbers are shared.'
+                    )}
+                  </p>
+                </div>
+                <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                  {pRoomCode}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <input
+                  value={pTitle}
+                  onChange={(e) => setPTitle(e.target.value)}
+                  placeholder={t('Titre (ex. Révision Maths BEPC)', 'Title (e.g. GCE Maths revision)')}
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
+                />
+                <select
+                  value={pSubject}
+                  onChange={(e) => setPSubject(e.target.value)}
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
+                >
+                  {TUTORING_SUBJECTS.map((s) => (
+                    <option key={s.id} value={lang === 'en' ? s.en : s.fr}>
+                      {lang === 'en' ? s.en : s.fr}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={pSchedule}
+                  onChange={(e) => setPSchedule(e.target.value)}
+                  placeholder={t('Horaire (ex. Samedi 15h00)', 'Schedule (e.g. Sat 3:00 PM)')}
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
+                />
+                <input
+                  value={pObjective}
+                  onChange={(e) => setPObjective(e.target.value)}
+                  maxLength={240}
+                  placeholder={t('Objectif de la séance (optionnel)', 'Session goal (optional)')}
+                  className="sm:col-span-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
+                />
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  {t('Max élèves', 'Max students')}
+                  <input
+                    type="number"
+                    min={2}
+                    max={10}
+                    value={pMax}
+                    onChange={(e) => setPMax(Number(e.target.value))}
+                    className="w-20 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm tabular-nums"
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewPeerGroup(false)}
+                  className="min-h-[40px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                >
+                  {t('Annuler', 'Cancel')}
+                </button>
+                <button
+                  type="submit"
+                  className="min-h-[40px] px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  {t('Publier le cercle d’entraide', 'Publish peer group')}
+                </button>
+              </div>
+            </form>
+          )}
+
           {showNewGroup && (
             <form onSubmit={(e) => void handleCreateGroup(e)} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              <input value={gTitle} onChange={(e) => setGTitle(e.target.value)} placeholder={t('Nom du groupe', 'Group title')} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm" />
+              <input value={gTitle} onChange={(e) => setGTitle(e.target.value)} placeholder={t('Nom du groupe encadré', 'Tutor group title')} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm" />
               <select value={gSubject} onChange={(e) => setGSubject(e.target.value)} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm">
                 {TUTORING_SUBJECTS.map((s) => (
                   <option key={s.id} value={lang === 'en' ? s.en : s.fr}>{lang === 'en' ? s.en : s.fr}</option>
@@ -370,52 +631,274 @@ export function TutoringAndGroupsView({
             </form>
           )}
 
+          {/* Filter, search & quick-join by room code */}
+          <div className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl w-fit">
+              {(
+                [
+                  { id: 'all', label: t(`Tous (${groups.length})`, `All (${groups.length})`) },
+                  { id: 'peer', label: t(`Entre élèves (${peerCount})`, `Peer study (${peerCount})`) },
+                  { id: 'teacher', label: t(`Avec enseignant (${teacherCount})`, `With tutor (${teacherCount})`) },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setGroupFilter(item.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                    groupFilter === item.id
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 lg:max-w-lg">
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  value={groupSearch}
+                  onChange={(e) => setGroupSearch(e.target.value)}
+                  placeholder={t('Rechercher matière, classe…', 'Search subject, level…')}
+                  className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F6F7FB] dark:bg-[#0E1325] text-xs text-slate-900 dark:text-white"
+                />
+              </div>
+              <form onSubmit={handleQuickJoinByCode} className="flex items-center gap-1.5">
+                <input
+                  value={joinCodeInput}
+                  onChange={(e) => setJoinCodeInput(e.target.value)}
+                  placeholder="PAIR-XXXX"
+                  aria-label={t('Code de salle', 'Room code')}
+                  className="w-28 h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F6F7FB] dark:bg-[#0E1325] text-xs font-mono uppercase text-slate-900 dark:text-white"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1 h-9 px-3 rounded-xl bg-slate-900 dark:bg-violet-600 hover:bg-slate-800 dark:hover:bg-violet-500 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  {t('Entrer', 'Join')}
+                </button>
+              </form>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {groups.length === 0 ? (
-              <p className="text-sm text-slate-500 col-span-2 py-8 text-center">
-                {t('Aucun groupe de répétition créé pour le moment.', 'No study groups created yet.')}
-              </p>
+            {visibleGroups.length === 0 ? (
+              <div className="col-span-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-[#111626]/60 p-8 text-center space-y-2">
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  {groups.length === 0
+                    ? t('Aucun groupe en direct pour le moment.', 'No live study groups yet.')
+                    : t('Aucun groupe ne correspond à ce filtre.', 'No groups match this filter.')}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {t(
+                    'Créez un cercle gratuit pour réviser entre camarades ou entrez un code de salle partagé (PAIR-XXXX).',
+                    'Create a free peer study circle to revise with classmates or enter a shared room code (PAIR-XXXX).'
+                  )}
+                </p>
+              </div>
             ) : (
-              groups.map((g) => {
+              visibleGroups.map((g) => {
+                const isPeer = g.isPeerLed === true;
                 const seatsLeft = Math.max(0, g.maxStudents - g.enrolledStudentIds.length);
+                const isMember = isMemberOfStudyGroup(g, userId);
+                const isCreator = isPeer && g.creatorId === userId;
+                const canDelete = canDeleteStudyGroup(g, userId, isAdmin);
+                const isBusy = busyGroupId === g.id;
+                const memberPreview = g.enrolledStudentNames.slice(0, 4).join(', ');
                 return (
-                  <div key={g.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
-                          {g.subject} · {g.classLevel} · {g.system}
-                        </p>
-                        <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">{g.title}</h3>
+                  <div
+                    key={g.id}
+                    className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-5 flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold flex flex-wrap items-center gap-1.5">
+                            <span className={isPeer ? 'text-emerald-700 dark:text-emerald-400' : 'text-violet-700 dark:text-violet-400'}>
+                              {isPeer ? t('Entre élèves', 'Peer study') : t('Avec enseignant', 'With tutor')}
+                            </span>
+                            <span className="text-slate-400" aria-hidden="true">·</span>
+                            <span className="text-slate-600 dark:text-slate-300">
+                              {g.subject} · {g.classLevel}
+                            </span>
+                          </p>
+                          <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">{g.title}</h3>
+                        </div>
+                        <span
+                          className={`text-sm font-extrabold tabular-nums shrink-0 ${
+                            isPeer ? 'text-emerald-700 dark:text-emerald-400' : 'text-blue-700 dark:text-blue-400'
+                          }`}
+                        >
+                          {isPeer || g.pricePerStudentXaf === 0 ? t('Gratuit', 'Free') : formatFcfa(g.pricePerStudentXaf, lang)}
+                        </span>
                       </div>
-                      <span className="text-sm font-extrabold text-blue-700 dark:text-blue-400 tabular-nums">
-                        {formatFcfa(g.pricePerStudentXaf, lang)}
-                      </span>
+
+                      {g.objective && (
+                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{g.objective}</p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                        <span className="inline-flex items-center gap-1">
+                          <CalendarClock className="w-3.5 h-3.5" />
+                          {g.scheduleLabel}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Users className="w-3.5 h-3.5" />
+                          {g.enrolledStudentIds.length}/{g.maxStudents} {t('inscrits', 'joined')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyCode(g)}
+                          className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-violet-300 cursor-pointer"
+                          title={t('Copier le code de la salle', 'Copy room code')}
+                        >
+                          {copiedGroupId === g.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                          {g.roomCode}
+                        </button>
+                      </div>
+
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {isPeer
+                          ? `${t('Organisé par', 'Started by')} ${g.creatorName || t('un élève', 'a student')}`
+                          : `${t('Animé par', 'Led by')} ${g.teacherName || t('un enseignant', 'a teacher')}`}
+                        {memberPreview ? ` · ${memberPreview}${g.enrolledStudentNames.length > 4 ? ` +${g.enrolledStudentNames.length - 4}` : ''}` : ''}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-500 flex items-center gap-3">
-                      <span className="inline-flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5" />{g.scheduleLabel}</span>
-                      <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" />{seatsLeft}/{g.maxStudents} {t('places restantes', 'seats left')}</span>
-                    </p>
-                    <div className="flex items-center gap-2 pt-1">
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
                         type="button"
-                        onClick={() => void handleJoinGroup(g)}
-                        className="flex-1 min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white text-xs font-bold cursor-pointer"
+                        onClick={() =>
+                          onStartVideo({
+                            code: g.roomCode,
+                            title: g.title,
+                            subject: g.subject,
+                            isPeerLed: isPeer,
+                          })
+                        }
+                        className="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        {seatsLeft > 0 ? t('Rejoindre le groupe', 'Join group') : t('Liste d’attente', 'Join waitlist')}
+                        <Video className="w-3.5 h-3.5" />
+                        {t('Ouvrir la salle', 'Open room')}
                       </button>
-                      <button
-                        type="button"
-                        onClick={onStartVideo}
-                        className="min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
-                      >
-                        {t('Salle', 'Room')}
-                      </button>
+
+                      {!isMember ? (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleJoinGroup(g)}
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 text-xs font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          {seatsLeft > 0 ? t('Rejoindre', 'Join') : t('Liste d’attente', 'Waitlist')}
+                        </button>
+                      ) : !isCreator ? (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleLeaveGroup(g)}
+                          className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          <LogOut className="w-3.5 h-3.5" />
+                          {t('Quitter', 'Leave')}
+                        </button>
+                      ) : null}
+
+                      {canDelete && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleDeleteGroup(g)}
+                          aria-label={t('Supprimer le groupe', 'Delete group')}
+                          title={t('Supprimer le groupe', 'Delete group')}
+                          className="min-h-[40px] w-10 rounded-xl border border-rose-200 dark:border-rose-800/70 text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
               })
             )}
           </div>
+
+          <section className="space-y-4 pt-4 border-t border-[#E3E6F0] dark:border-[#222B45]">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-blue-700 dark:text-violet-400">
+                {t('Programme structuré', 'Structured curriculum')}
+              </p>
+              <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-blue-700 dark:text-violet-400" />
+                {t('Parcours de répétition détaillés', 'Detailed tutoring courses')}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {STARTER_TUTORING_COURSES.map((course) => {
+                const modules = lang === 'en' ? course.modulesEn : course.modulesFr;
+                return (
+                  <div
+                    key={course.id}
+                    className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-5 flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+                            {course.subject} · {course.classLevel}
+                          </p>
+                          <h3 className="text-base font-display font-bold text-slate-900 dark:text-white mt-0.5">
+                            {lang === 'en' ? course.titleEn : course.titleFr}
+                          </h3>
+                        </div>
+                        <span className="text-sm font-extrabold text-blue-700 dark:text-violet-300 tabular-nums shrink-0">
+                          {formatFcfa(course.rateXaf, lang)}/h
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                        {lang === 'en' ? course.summaryEn : course.summaryFr}
+                      </p>
+                      <div className="space-y-1.5 pt-1">
+                        {modules.map((m, i) => (
+                          <div
+                            key={`${course.id}-${i}`}
+                            className="rounded-lg bg-[#F6F7FB] dark:bg-[#0E1325] px-3 py-2 text-xs space-y-0.5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-slate-800 dark:text-slate-100">
+                                {i + 1}. {m.title}
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                                <Clock className="w-3 h-3" />
+                                {m.durationMin}m
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">{m.detail}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBSubject(course.subject);
+                        setBPrice(course.rateXaf);
+                        setSubTab('bookings');
+                      }}
+                      className="w-full min-h-[40px] rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                      {t('Réserver ce parcours', 'Book this course')}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         </div>
       )}
 

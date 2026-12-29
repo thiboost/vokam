@@ -9,8 +9,10 @@ import {
   Lock,
   Phone,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   User,
+  Wallet,
 } from 'lucide-react';
 import { ResilientImage } from './ResilientImage';
 import {
@@ -19,11 +21,33 @@ import {
   TEACHING_DOMAINS,
   saveStudentRegistration,
 } from '../lib/registrationService';
+import {
+  MOBILE_MONEY_NUMBER,
+  fetchBillingPlans,
+  fetchPayments,
+  formatXaf,
+  getTierLabel,
+  submitPaymentTransaction,
+} from '../lib/billingService';
+import {
+  DEFAULT_REGISTRATION_PLANS,
+  REGISTRATION_PAID_TIERS,
+  clampPlanQuantity,
+  computePlanTotal,
+  formatPlanDurationLabel,
+  formatPlanUnitSuffix,
+  getMaxQuantityForTier,
+  resolveEffectivePlans,
+  summarizeStudentPaymentState,
+} from '../lib/billingPricing';
 import { getCourseImageUrl, getReadableError } from '../lib/validation';
 import type {
+  BillingPlan,
   Course,
   EmploymentStatus,
   MaritalStatus,
+  PaymentMethod,
+  PaymentTransaction,
   StudentRegistration,
 } from '../types';
 
@@ -89,6 +113,46 @@ export function StudentRegistrationView({
   const [error, setError] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
+  // Paid registration plan state
+  const [availablePlans, setAvailablePlans] = useState<BillingPlan[]>(DEFAULT_REGISTRATION_PLANS);
+  const [myPayments, setMyPayments] = useState<PaymentTransaction[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('plan-mensuel');
+  const [planQuantity, setPlanQuantity] = useState<number>(1);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('mtn_momo');
+  const [paymentRef, setPaymentRef] = useState<string>('');
+  const [showRenewForm, setShowRenewForm] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([fetchBillingPlans(false).catch(() => []), fetchPayments(userId).catch(() => [])]).then(
+      ([planList, paymentList]) => {
+        if (!active) return;
+        const resolved = resolveEffectivePlans(planList).filter((p) =>
+          REGISTRATION_PAID_TIERS.includes(p.tier)
+        );
+        const list = resolved.length > 0 ? resolved : DEFAULT_REGISTRATION_PLANS;
+        setAvailablePlans(list);
+        setSelectedPlanId((prev) =>
+          list.some((p) => p.id === prev) ? prev : (list.find((p) => p.tier === 'monthly') || list[0]).id
+        );
+        setMyPayments(paymentList);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  const paymentSummary = summarizeStudentPaymentState(myPayments);
+  const mustSubmitPayment = paymentSummary.state === 'none' || showRenewForm;
+  const selectedPlan =
+    availablePlans.find((p) => p.id === selectedPlanId) || availablePlans[0];
+  const computedTotal = computePlanTotal({
+    unitPriceXaf: selectedPlan.priceXaf,
+    tier: selectedPlan.tier,
+    quantity: planQuantity,
+  });
+
   useEffect(() => {
     if (existingRegistration) {
       setFullName(existingRegistration.fullName || defaultDisplayName);
@@ -139,6 +203,13 @@ export function StudentRegistrationView({
       return;
     }
 
+    if (mustSubmitPayment && paymentRef.trim().length < 3) {
+      setError(
+        `L’inscription est payante (${formatXaf(computedTotal.amountXaf)} pour ${formatPlanDurationLabel(selectedPlan.tier, computedTotal.quantity)}). Veuillez saisir votre numéro Mobile Money ou votre référence de paiement.`
+      );
+      return;
+    }
+
     setSaving(true);
     try {
       const result = await saveStudentRegistration({
@@ -156,6 +227,22 @@ export function StudentRegistrationView({
         availableCourses,
         previousEnrolledCourseIds: enrolledCourseIds,
       });
+
+      if (mustSubmitPayment) {
+        await submitPaymentTransaction({
+          studentId: userId,
+          studentName: fullName.trim() || defaultDisplayName,
+          plan: selectedPlan,
+          quantity: computedTotal.quantity,
+          method: paymentMethod,
+          phoneOrRef: paymentRef.trim(),
+        });
+        const refreshed = await fetchPayments(userId).catch(() => []);
+        setMyPayments(refreshed);
+        setPaymentRef('');
+        setShowRenewForm(false);
+      }
+
       setPlainPassword('');
       setConfirmPassword('');
       setSavedSuccess(true);
@@ -545,16 +632,190 @@ export function StudentRegistrationView({
               </div>
             )}
 
+            {/* Paid registration plan section */}
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Wallet className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                  <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Formule d’inscription payante
+                  </h3>
+                </div>
+                {paymentSummary.state !== 'none' && !showRenewForm && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRenewForm(true)}
+                    className="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                  >
+                    Renouveler / changer
+                  </button>
+                )}
+              </div>
+
+              {paymentSummary.state === 'approved' && !showRenewForm && paymentSummary.latestPayment && (
+                <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 p-3.5 text-xs text-emerald-900 dark:text-emerald-200 space-y-0.5">
+                  <p className="font-semibold flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    Inscription active — {paymentSummary.latestPayment.planName}
+                  </p>
+                  <p className="opacity-90">
+                    Montant validé : {formatXaf(paymentSummary.latestPayment.amountXaf)}. Vous pouvez mettre à jour votre dossier et vos cours sans repayer.
+                  </p>
+                </div>
+              )}
+
+              {paymentSummary.state === 'pending' && !showRenewForm && paymentSummary.latestPayment && (
+                <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 p-3.5 text-xs text-amber-900 dark:text-amber-200 space-y-0.5">
+                  <p className="font-semibold">
+                    Paiement en attente de validation — {paymentSummary.latestPayment.planName}
+                  </p>
+                  <p className="opacity-90">
+                    {formatXaf(paymentSummary.latestPayment.amountXaf)} · Réf : {paymentSummary.latestPayment.phoneOrRef}. Un administrateur activera votre accès après vérification.
+                  </p>
+                </div>
+              )}
+
+              {mustSubmitPayment && (
+                <div className="space-y-3">
+                  {paymentSummary.state === 'none' &&
+                    paymentSummary.latestPayment?.status === 'rejected' && (
+                      <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 p-3 text-xs text-rose-900 dark:text-rose-200">
+                        <p className="font-semibold">
+                          Dernier paiement refusé — {paymentSummary.latestPayment.planName}
+                        </p>
+                        <p className="opacity-90 mt-0.5">
+                          {paymentSummary.latestPayment.adminNote ||
+                            'Référence introuvable ou incomplète.'}{' '}
+                          Veuillez soumettre une nouvelle référence valide ci-dessous.
+                        </p>
+                      </div>
+                    )}
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    Choisissez la durée d’accès souhaitée : <strong>1 heure à 200 FCFA</strong>, pass jour, pass semaine ou <strong>abonnement mensuel à 4 000 FCFA</strong>.
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {availablePlans.map((plan) => {
+                      const active = selectedPlan.id === plan.id;
+                      const isMonthly = plan.tier === 'monthly';
+                      return (
+                        <button
+                          key={plan.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedPlanId(plan.id);
+                            setPlanQuantity(1);
+                          }}
+                          className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                            active
+                              ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/35 ring-1 ring-blue-600/20'
+                              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-400">
+                              {getTierLabel(plan.tier)}
+                            </span>
+                            {isMonthly && (
+                              <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                Recommandé
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-base font-bold font-display text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                            {formatXaf(plan.priceXaf)}
+                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 ml-1">
+                              {formatPlanUnitSuffix(plan.tier)}
+                            </span>
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            {plan.name}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Quantity multiplier */}
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5">
+                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Durée : <strong>{formatPlanDurationLabel(selectedPlan.tier, computedTotal.quantity)}</strong>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={1}
+                        max={getMaxQuantityForTier(selectedPlan.tier)}
+                        value={planQuantity}
+                        onChange={(e) =>
+                          setPlanQuantity(
+                            clampPlanQuantity(selectedPlan.tier, Number(e.target.value))
+                          )
+                        }
+                        aria-label="Durée"
+                        className="w-16 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs text-center tabular-nums text-slate-900 dark:text-white"
+                      />
+                      <span className="text-xs font-bold text-blue-700 dark:text-blue-300 tabular-nums whitespace-nowrap">
+                        {formatXaf(computedTotal.amountXaf)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Payment method + reference */}
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { id: 'mtn_momo', label: 'MTN MoMo' },
+                        { id: 'orange_money', label: 'Orange Money' },
+                        { id: 'card', label: 'Carte' },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setPaymentMethod(m.id)}
+                        className={`py-2 px-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                          paymentMethod === m.id
+                            ? 'border-blue-600 bg-blue-700 text-white'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/60 px-3 py-2 text-[11px] text-blue-900 dark:text-blue-200 flex items-start gap-2">
+                    <Smartphone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                    <span>
+                      Envoyez <strong>{formatXaf(computedTotal.amountXaf)}</strong> via {paymentMethod === 'mtn_momo' ? 'MTN MoMo' : paymentMethod === 'orange_money' ? 'Orange Money' : 'Carte'} au <strong>{MOBILE_MONEY_NUMBER}</strong> puis saisissez votre numéro ou référence ci-dessous.
+                    </span>
+                  </div>
+
+                  <input
+                    type="text"
+                    required={mustSubmitPayment}
+                    value={paymentRef}
+                    onChange={(e) => setPaymentRef(e.target.value)}
+                    placeholder="Numéro Mobile Money ou ID de transaction *"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
+                  />
+                </div>
+              )}
+            </div>
+
             <button
               type="submit"
               disabled={saving}
-              className="w-full mt-2 px-5 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors disabled:opacity-50"
+              className="w-full mt-2 px-5 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
             >
               {saving
                 ? 'Enregistrement sécurisé…'
-                : existingRegistration
-                  ? 'Mettre à jour mon inscription et mes cours'
-                  : 'Valider mon inscription et rejoindre mes cours'}
+                : mustSubmitPayment
+                  ? `Valider mon inscription · ${formatXaf(computedTotal.amountXaf)}`
+                  : existingRegistration
+                    ? 'Mettre à jour mon inscription et mes cours'
+                    : 'Valider mon inscription'}
             </button>
           </div>
         </div>

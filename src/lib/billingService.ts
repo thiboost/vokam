@@ -13,6 +13,11 @@ import {
   where,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
+import {
+  DEFAULT_REGISTRATION_PLANS,
+  buildPaymentPlanLabel,
+  computePlanTotal,
+} from './billingPricing';
 import type {
   BillingPlan,
   BillingTier,
@@ -36,6 +41,12 @@ export function getTierLabel(tier: BillingTier): string {
   switch (tier) {
     case 'free':
       return 'Gratuit';
+    case 'hourly':
+      return 'Par heure';
+    case 'daily':
+      return 'Par jour';
+    case 'weekly':
+      return 'Par semaine';
     case 'course':
       return 'Par cours';
     case 'monthly':
@@ -140,91 +151,52 @@ export async function deleteBillingPlan(planId: string): Promise<void> {
 }
 
 export async function seedDefaultBillingOffers(): Promise<void> {
-  const defaults: Array<{
-    id: string;
-    name: string;
-    tier: BillingTier;
-    priceXaf: number;
-    description: string;
-    features: string[];
-  }> = [
-    {
-      id: 'plan-decouverte',
-      name: 'Découverte Gratuit',
-      tier: 'free',
-      priceXaf: 0,
-      description: 'Idéal pour tester Vokam et suivre les leçons d’introduction.',
-      features: [
-        'Accès aux cours d’introduction',
-        'Test de niveau diagnostique',
-        'Assistant IA Vokam (usage essentiel)',
-        'Export notes en Markdown',
-      ],
-    },
-    {
-      id: 'plan-par-cours',
-      name: 'Accès par cours',
-      tier: 'course',
-      priceXaf: 10000,
-      description: 'Débloquez un cours complet à vie avec ateliers pratiques et live.',
-      features: [
-        'Chapitres complets & ateliers interactifs',
-        'Accès aux séances en visioconférence',
-        'Corrections personnalisées des devoirs',
-        'Exports PDF & Markdown illimités',
-      ],
-    },
-    {
-      id: 'plan-mensuel',
-      name: 'Abonnement Mensuel',
-      tier: 'monthly',
-      priceXaf: 15000,
-      description: 'Tout le catalogue IA, Programmation, Montage & Cybersécurité.',
-      features: [
-        'Tous les cours & Troncs communs',
-        'Visioconférences illimitées',
-        'Flashcards IA & révision espacée',
-        'Suivi de progression & badges XP',
-      ],
-    },
-    {
-      id: 'plan-annuel',
-      name: 'Abonnement Annuel',
-      tier: 'annual',
-      priceXaf: 120000,
-      description: 'Le meilleur tarif (-33%) pour progresser toute l’année avec Vokam.',
-      features: [
-        'Tout l’abonnement mensuel inclus',
-        'Priorité au support WhatsApp',
-        'Économie de 60 000 FCFA / an',
-        'Accès aux nouveaux modules 2027',
-      ],
-    },
-  ];
+  const defaults = DEFAULT_REGISTRATION_PLANS.map((p) => ({
+    id: p.id,
+    name: p.name,
+    tier: p.tier,
+    priceXaf: p.priceXaf,
+    description: p.description,
+    features: p.features,
+  }));
 
   try {
     for (const p of defaults) {
-      await setDoc(
-        doc(db, 'billingPlans', p.id),
-        {
-          name: p.name,
-          tier: p.tier,
-          priceXaf: p.priceXaf,
-          currency: 'XAF',
-          description: p.description,
-          features: p.features,
-          courseId: '',
-          isActive: true,
+      const planRef = doc(db, 'billingPlans', p.id);
+      const existingPlan = await getDoc(planRef);
+      const planData = {
+        name: p.name,
+        tier: p.tier,
+        priceXaf: p.priceXaf,
+        currency: 'XAF',
+        description: p.description,
+        features: p.features,
+        courseId: '',
+        isActive: true,
+        updatedAt: serverTimestamp(),
+      };
+      if (existingPlan.exists()) {
+        await updateDoc(planRef, planData);
+      } else {
+        await setDoc(planRef, {
+          ...planData,
           createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
+        });
+      }
     }
 
-    await setDoc(
-      doc(db, 'promoCodes', 'VOKAM20'),
-      {
+    const promoRef = doc(db, 'promoCodes', 'VOKAM20');
+    const existingPromo = await getDoc(promoRef);
+    if (existingPromo.exists()) {
+      await updateDoc(promoRef, {
+        discountPercent: 20,
+        maxUses: 100,
+        isActive: true,
+        expiresLabel: '31/12/2027',
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(promoRef, {
         code: 'VOKAM20',
         discountPercent: 20,
         maxUses: 100,
@@ -233,9 +205,8 @@ export async function seedDefaultBillingOffers(): Promise<void> {
         expiresLabel: '31/12/2027',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+      });
+    }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'billingPlans');
   }
@@ -329,14 +300,19 @@ export async function submitPaymentTransaction(input: {
   studentId: string;
   studentName: string;
   plan: BillingPlan;
+  quantity?: number;
   courseId?: string;
   method: PaymentMethod;
   promo?: PromoCode | null;
   phoneOrRef: string;
 }): Promise<string> {
-  const originalAmountXaf = Math.max(0, Math.round(input.plan.priceXaf));
-  const discountPercent = input.promo ? Math.min(Math.max(input.promo.discountPercent, 0), 100) : 0;
-  const amountXaf = Math.max(0, Math.round(originalAmountXaf * (1 - discountPercent / 100)));
+  const { quantity, originalAmountXaf, discountPercent, amountXaf } = computePlanTotal({
+    unitPriceXaf: input.plan.priceXaf,
+    tier: input.plan.tier,
+    quantity: input.quantity ?? 1,
+    discountPercent: input.promo ? input.promo.discountPercent : 0,
+  });
+  const planName = buildPaymentPlanLabel(input.plan, quantity);
   const cleanRef = input.phoneOrRef.trim().slice(0, 80);
 
   if (cleanRef.length < 3) {
@@ -348,7 +324,7 @@ export async function submitPaymentTransaction(input: {
       studentId: input.studentId,
       studentName: input.studentName.trim().slice(0, 80) || 'Étudiant',
       planId: input.plan.id,
-      planName: input.plan.name.trim().slice(0, 100),
+      planName,
       courseId: (input.courseId || input.plan.courseId || '').trim().slice(0, 128),
       method: input.method,
       originalAmountXaf,

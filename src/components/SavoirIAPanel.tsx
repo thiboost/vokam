@@ -458,11 +458,19 @@ export function SavoirIAPanel({
       </div>
 
       {/* Mandatory disclaimer */}
-      <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-medium text-amber-900 dark:text-amber-200">
-        {t(
-          "L'assistant peut se tromper, vérifie avec ton professeur.",
-          'The assistant can make mistakes, check with your teacher.'
-        )}
+      <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-medium text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+        <span>
+          {t(
+            "L'assistant peut se tromper, vérifie avec ton professeur.",
+            'The assistant can make mistakes, check with your teacher.'
+          )}
+        </span>
+        <span className="text-[11px] opacity-85">
+          {t(
+            'Historique conservé localement sur cet appareil.',
+            'History stored locally on this device.'
+          )}
+        </span>
       </div>
 
       {/* Chat workspace */}

@@ -20,6 +20,7 @@ import {
   handleFirestoreError,
 } from './firebase';
 import {
+  clearLastActiveTab,
   readRememberSession,
   shouldAutoAcceptCachedSession,
   writeRememberSession,
@@ -166,6 +167,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    void setPersistence(
+      auth,
+      rememberSessionRef.current ? browserLocalPersistence : inMemoryPersistence
+    ).catch(() => {
+      // ignore persistence restrictions in strict private browsers
+    });
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (
         firebaseUser &&
@@ -326,6 +333,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     setAuthError(null);
+    const uid = auth.currentUser?.uid;
+    if (uid) clearLastActiveTab(uid);
     hasExplicitSignInRef.current = false;
     cachedMeetAccessToken = null;
     setMeetAccessToken(null);

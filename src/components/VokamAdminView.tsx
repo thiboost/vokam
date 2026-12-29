@@ -22,8 +22,10 @@ import { useAuth } from '../lib/AuthContext';
 import {
   DEFAULT_PLATFORM_SETTINGS,
   deleteAnnouncement,
+  deleteChildProfile,
   deleteConcoursItem,
   fetchAdminLogs,
+  fetchAllChildProfilesForAdmin,
   fetchAllVerificationDocs,
   fetchAnnouncements,
   fetchConcoursItems,
@@ -55,6 +57,7 @@ import {
 import { formatFcfa, formatVokamDate } from '../lib/vokamConfig';
 import type {
   AdminAuditLog,
+  ChildProfile,
   ConcoursRecord,
   EscrowPayment,
   TutorProfile,
@@ -92,6 +95,7 @@ export const VokamAdminView: React.FC<VokamAdminViewProps> = ({ onOpenQueue }) =
   const [msg, setMsg] = useState('');
 
   const [tutors, setTutors] = useState<TutorProfile[]>([]);
+  const [children, setChildren] = useState<ChildProfile[]>([]);
   const [admins, setAdmins] = useState<Array<{ uid: string; email: string; displayName: string; promotedBy: string }>>([]);
   const [verifs, setVerifs] = useState<VerificationDoc[]>([]);
   const [concours, setConcours] = useState<ConcoursRecord[]>([]);
@@ -136,6 +140,7 @@ export const VokamAdminView: React.FC<VokamAdminViewProps> = ({ onOpenQueue }) =
       fetchPlatformSettings(),
       fetchAllWhatsAppQueuesForAdmin(),
       fetchAdminLogs(),
+      fetchAllChildProfilesForAdmin(),
     ]);
     let failedCount = 0;
     const pick = <T,>(idx: number, setter: (v: T) => void) => {
@@ -156,6 +161,7 @@ export const VokamAdminView: React.FC<VokamAdminViewProps> = ({ onOpenQueue }) =
     pick(10, setSettings);
     pick(11, setQueues);
     pick(12, setLogs);
+    pick(13, setChildren);
     if (failedCount > 0) {
       setMsg(
         t(
@@ -382,7 +388,7 @@ export const VokamAdminView: React.FC<VokamAdminViewProps> = ({ onOpenQueue }) =
 
   const tabs: Array<{ id: AdminTab; fr: string; en: string; icon: React.ReactNode }> = [
     { id: 'overview', fr: 'Tableau de bord', en: 'Dashboard', icon: <BarChart3 className="w-4 h-4" /> },
-    { id: 'users', fr: 'Rôles & Profs', en: 'Roles & Tutors', icon: <Users className="w-4 h-4" /> },
+    { id: 'users', fr: 'Admins, Profs & Enfants', en: 'Admins, Tutors & Kids', icon: <Users className="w-4 h-4" /> },
     { id: 'verifications', fr: `Vérifications (${pendingVerifs})`, en: `Checks (${pendingVerifs})`, icon: <FileCheck2 className="w-4 h-4" /> },
     { id: 'concours', fr: 'Concours', en: 'Exams', icon: <Award className="w-4 h-4" /> },
     { id: 'finance', fr: 'Paiements & Litiges', en: 'Payments & Disputes', icon: <Wallet className="w-4 h-4" /> },
@@ -394,7 +400,7 @@ export const VokamAdminView: React.FC<VokamAdminViewProps> = ({ onOpenQueue }) =
     { id: 'logs', fr: 'Journal', en: 'Audit log', icon: <ScrollText className="w-4 h-4" /> },
   ];
 
-  const maxBar = Math.max(1, sessions.length, tutors.length, payments.length, certs.length);
+  const maxBar = Math.max(1, sessions.length, tutors.length, children.length, payments.length, certs.length);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-5">
@@ -448,10 +454,11 @@ export const VokamAdminView: React.FC<VokamAdminViewProps> = ({ onOpenQueue }) =
       {/* OVERVIEW */}
       {tab === 'overview' && (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
             {[
+              { label: t('Admins', 'Admins'), value: admins.length },
               { label: t('Enseignants', 'Teachers'), value: tutors.length },
-              { label: t('Séances', 'Sessions'), value: sessions.length },
+              { label: t('Enfants (familles)', 'Children (families)'), value: children.length },
               { label: t('Bloqué', 'Held'), value: formatFcfa(totalBlocked, lang) },
               { label: t('Libéré', 'Released'), value: formatFcfa(totalReleased, lang) },
             ].map((kpi) => (
@@ -473,6 +480,7 @@ export const VokamAdminView: React.FC<VokamAdminViewProps> = ({ onOpenQueue }) =
             </h2>
             {[
               { label: t('Profils enseignants', 'Tutor profiles'), val: tutors.length, color: 'bg-blue-600' },
+              { label: t('Profils enfants (familles)', 'Child profiles'), val: children.length, color: 'bg-cyan-600' },
               { label: t('Séances enregistrées', 'Recorded sessions'), val: sessions.length, color: 'bg-violet-600' },
               { label: t('Paiements suivis', 'Tracked payments'), val: payments.length, color: 'bg-emerald-600' },
               { label: t('Certificats émis', 'Issued certificates'), val: certs.length, color: 'bg-amber-500' },
@@ -597,6 +605,55 @@ export const VokamAdminView: React.FC<VokamAdminViewProps> = ({ onOpenQueue }) =
                 </div>
               </div>
             ))}
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold">
+                {t('Enfants & profils famille', 'Children & family profiles')} ({children.length})
+              </h3>
+              <span className="text-[11px] text-slate-500">
+                {t('Les codes PIN restent strictement chiffrés et privés.', 'PINs remain hashed and strictly private.')}
+              </span>
+            </div>
+            {children.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                {t('Aucun profil enfant enregistré pour le moment.', 'No child profiles registered yet.')}
+              </p>
+            ) : (
+              children.map((ch) => (
+                <div
+                  key={ch.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 border-b border-slate-100 dark:border-slate-800 text-xs"
+                >
+                  <div className="space-y-0.5">
+                    <div>
+                      <strong className="text-sm">{ch.firstName}</strong> • {ch.classLevel} ·{' '}
+                      {ch.system === 'anglophone' ? 'EN' : 'FR'}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {t('Parent UID :', 'Parent UID:')} <span className="font-mono">{ch.parentUid}</span>
+                      {ch.parentWhatsapp ? ` • WhatsApp : ${ch.parentWhatsapp}` : ''}
+                    </div>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      try {
+                        await deleteChildProfile(ch.id);
+                        setChildren((prev) => prev.filter((x) => x.id !== ch.id));
+                        await audit('DELETE_CHILD_PROFILE', ch.firstName, `parent=${ch.parentUid}`);
+                        setMsg(t('Profil enfant supprimé.', 'Child profile deleted.'));
+                      } catch {
+                        setMsg(t('Impossible de supprimer ce profil enfant.', 'Could not delete child profile.'));
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-200 font-bold"
+                  >
+                    {t('Supprimer', 'Delete')}
+                  </button>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}

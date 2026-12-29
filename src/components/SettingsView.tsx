@@ -25,6 +25,10 @@ import {
   setPatternEnabled,
 } from '../lib/securityPatternService';
 import { updateCourseSettings } from '../lib/classroomService';
+import {
+  clearLocalConversationsForUser,
+  countLocalConversationsForUser,
+} from '../lib/localChatStore';
 
 interface SettingsViewProps {
   userId: string;
@@ -74,6 +78,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [patternSuccess, setPatternSuccess] = useState<string | null>(null);
 
   const [aiCount, setAiCount] = useState(0);
+  const [discussionCount, setDiscussionCount] = useState(0);
   const [aiCleared, setAiCleared] = useState(false);
   const [confirmClearAi, setConfirmClearAi] = useState(false);
 
@@ -86,17 +91,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     : courses.filter((c) => c.teacherId === userId);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(getLocalAiHistoryKey(userId));
-      if (!raw) {
-        setAiCount(0);
-        return;
-      }
-      const parsed = JSON.parse(raw);
-      setAiCount(Array.isArray(parsed) ? parsed.length : 0);
-    } catch {
-      setAiCount(0);
-    }
+    const counts = countLocalConversationsForUser(userId);
+    setAiCount(counts.aiMessages);
+    setDiscussionCount(counts.discussionMessages);
   }, [userId, aiCleared]);
 
   const handleSetupPatternStep = async (pattern: number[]) => {
@@ -164,12 +161,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleClearAiHistory = () => {
-    try {
-      localStorage.removeItem(getLocalAiHistoryKey(userId));
-    } catch {
-      // ignore
-    }
+    clearLocalConversationsForUser(userId);
     setAiCount(0);
+    setDiscussionCount(0);
     setConfirmClearAi(false);
     setAiCleared(true);
     setTimeout(() => setAiCleared(false), 3000);
@@ -305,7 +299,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
       </section>
 
-      {/* Historique Assistant IA Vokam */}
+      {/* Historique local Assistant IA & discussions */}
       <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="p-2.5 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400">
@@ -313,14 +307,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-              Historique Assistant IA Vokam
+              Conversations IA &amp; discussions locales
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Gérez l&apos;historique de vos discussions avec Assistant IA Vokam ({aiCount} message{aiCount > 1 ? 's' : ''}).
+              Stockées uniquement sur cet appareil : {aiCount} message{aiCount > 1 ? 's' : ''} IA · {discussionCount} message{discussionCount > 1 ? 's' : ''} de discussion.
             </p>
             {aiCleared && (
               <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">
-                Historique effacé avec succès.
+                Historique local effacé avec succès.
               </p>
             )}
           </div>
@@ -348,11 +342,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <button
             type="button"
             onClick={() => setConfirmClearAi(true)}
-            disabled={aiCount === 0}
+            disabled={aiCount === 0 && discussionCount === 0}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-40 text-xs font-medium cursor-pointer transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Effacer l&apos;historique
+            Effacer l&apos;historique local
           </button>
         )}
       </section>
@@ -492,7 +486,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="button"
               onClick={onSignOut}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-sm font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 cursor-pointer transition-colors"
             >
               <LogOut className="w-4 h-4" />
               Se déconnecter
@@ -507,7 +501,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 Rester connecté automatiquement sur cet appareil
               </p>
               <p className="mt-0.5 text-slate-500 dark:text-slate-400">
-                Désactivé par défaut : à chaque ouverture de l&apos;application, vous choisissez si et avec quel compte vous connecter.
+                Activé par défaut : actualiser la page ou rouvrir l&apos;onglet garde votre session ouverte jusqu&apos;à ce que vous cliquiez sur « Se déconnecter ».
               </p>
             </div>
             <input
@@ -529,7 +523,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="flex items-start gap-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 px-3.5 py-3 text-xs text-slate-600 dark:text-slate-300">
           <KeyRound className="w-4 h-4 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            Connexion principale assurée par <span className="font-semibold">Firebase Authentication (Google)</span> avec isolation stricte des données privées par compte utilisateur.
+            Connexion principale assurée par <span className="font-semibold">Firebase Authentication (Google)</span> avec isolation stricte des données privées par compte utilisateur. Les fenêtres pop-up de connexion sont autorisées par le serveur.
           </p>
         </div>
 

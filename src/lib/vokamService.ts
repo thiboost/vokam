@@ -248,11 +248,17 @@ export async function joinStudyGroup(
 
     if (enrolledIds.includes(studentId)) return 'already';
     if (enrolledIds.length < maxSeats) {
-      tx.update(ref, {
+      const updatePayload: Partial<StudyGroup> = {
         enrolledStudentIds: [...enrolledIds, studentId],
         enrolledStudentNames: [...enrolledNames, studentName],
-        parentWhatsappMap: { ...(fresh.parentWhatsappMap || {}), [studentId]: parentWhatsapp },
-      });
+      };
+      if (!fresh.isPeerLed) {
+        updatePayload.parentWhatsappMap = {
+          ...(fresh.parentWhatsappMap || {}),
+          [studentId]: parentWhatsapp,
+        };
+      }
+      tx.update(ref, updatePayload);
       return 'enrolled';
     }
     if (!waitlistIds.includes(studentId)) {
@@ -262,6 +268,35 @@ export async function joinStudyGroup(
     }
     return 'waitlist';
   });
+}
+
+export async function leaveStudyGroup(groupId: string, studentId: string): Promise<void> {
+  const ref = doc(db, 'studyGroups', groupId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const fresh = snap.data() as StudyGroup;
+    const ids = Array.isArray(fresh.enrolledStudentIds) ? fresh.enrolledStudentIds : [];
+    const names = Array.isArray(fresh.enrolledStudentNames) ? fresh.enrolledStudentNames : [];
+    const waitlist = Array.isArray(fresh.waitlistStudentIds) ? fresh.waitlistStudentIds : [];
+    const idx = ids.indexOf(studentId);
+    if (idx >= 0) {
+      tx.update(ref, {
+        enrolledStudentIds: ids.filter((_, i) => i !== idx),
+        enrolledStudentNames: names.filter((_, i) => i !== idx),
+      });
+      return;
+    }
+    if (waitlist.includes(studentId)) {
+      tx.update(ref, {
+        waitlistStudentIds: waitlist.filter((id) => id !== studentId),
+      });
+    }
+  });
+}
+
+export async function deleteStudyGroup(groupId: string): Promise<void> {
+  await deleteDoc(doc(db, 'studyGroups', groupId));
 }
 
 export async function createBookingRequest(input: Omit<BookingRequest, 'id' | 'createdAt'>): Promise<BookingRequest> {
@@ -554,6 +589,13 @@ export async function fetchChildProfiles(parentUid: string): Promise<ChildProfil
   } catch {
     return [];
   }
+}
+
+export async function fetchAllChildProfilesForAdmin(): Promise<ChildProfile[]> {
+  const snap = await getDocs(query(collection(db, 'childProfiles'), limit(100)));
+  return snap.docs
+    .map((d) => d.data() as ChildProfile)
+    .sort((a, b) => b.createdAtMs - a.createdAtMs);
 }
 
 export async function saveChildProfile(child: ChildProfile): Promise<void> {

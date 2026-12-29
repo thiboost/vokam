@@ -13,7 +13,8 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../lib/AuthContext';
 import { createEscrowPayment, fetchEscrowPayments, updateEscrowPayment } from '../lib/vokamService';
 import { formatFcfa } from '../lib/vokamConfig';
-import type { EscrowPayment, EscrowStatus } from '../types/vokam';
+import { buildStudentDisplayName } from '../lib/roleLogic';
+import type { ChildProfile, EscrowPayment, EscrowStatus } from '../types/vokam';
 
 const PACKS = [
   { id: 'pack_4', labelFr: 'Pack 4 séances', labelEn: '4-lesson pack', amount: 10000, minutes: 240, bonusFr: '-5%', bonusEn: '-5%' },
@@ -22,12 +23,18 @@ const PACKS = [
   { id: 'pack_full', labelFr: 'Parcours complet', labelEn: 'Full training', amount: 45000, minutes: 1200, bonusFr: 'Certificat inclus', bonusEn: 'Cert. incl.' },
 ];
 
-export const EscrowPaymentsView: React.FC = () => {
+interface EscrowPaymentsViewProps {
+  activeChild?: ChildProfile | null;
+}
+
+export const EscrowPaymentsView: React.FC<EscrowPaymentsViewProps> = ({ activeChild = null }) => {
   const { lang, t } = useLanguage();
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, previewAsStudent } = useAuth();
+  const effectiveIsAdmin = isAdmin && !previewAsStudent;
+  const effectiveChild = effectiveIsAdmin ? null : activeChild;
   const [payments, setPayments] = useState<EscrowPayment[]>([]);
   const [method, setMethod] = useState<'mtn_momo' | 'orange_money' | 'card'>('mtn_momo');
-  const [phoneOrRef, setPhoneOrRef] = useState('+237');
+  const [phoneOrRef, setPhoneOrRef] = useState(effectiveChild?.parentWhatsapp || '+237');
   const [customAmount, setCustomAmount] = useState('5000');
   const [customLabel, setCustomLabel] = useState('');
   const [disputeTargetId, setDisputeTargetId] = useState<string | null>(null);
@@ -39,9 +46,15 @@ export const EscrowPaymentsView: React.FC = () => {
   const referralCode = user ? `VKM-${user.uid.slice(0, 6).toUpperCase()}` : 'VKM-FRIEND';
 
   useEffect(() => {
+    if (effectiveChild?.parentWhatsapp) {
+      setPhoneOrRef(effectiveChild.parentWhatsapp);
+    }
+  }, [effectiveChild?.id, effectiveChild?.parentWhatsapp]);
+
+  useEffect(() => {
     if (!user) return;
     setErrMsg('');
-    void fetchEscrowPayments(user.uid, isAdmin)
+    void fetchEscrowPayments(user.uid, effectiveIsAdmin)
       .then(setPayments)
       .catch(() => {
         setErrMsg(
@@ -51,7 +64,7 @@ export const EscrowPaymentsView: React.FC = () => {
           )
         );
       });
-  }, [user?.uid, isAdmin]);
+  }, [user?.uid, effectiveIsAdmin]);
 
   const statusMeta: Record<EscrowStatus, { fr: string; en: string; cls: string }> = {
     pending: { fr: 'En attente', en: 'Pending', cls: 'text-amber-700 bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300' },
@@ -69,7 +82,10 @@ export const EscrowPaymentsView: React.FC = () => {
       const created = await createEscrowPayment({
         sessionId: `ses_${Date.now()}`,
         studentId: user.uid,
-        studentName: profile?.displayName || user.displayName || 'Élève',
+        studentName: buildStudentDisplayName(
+          profile?.displayName || user.displayName || 'Élève',
+          effectiveChild
+        ),
         teacherId: 'pending_teacher',
         teacherName: t('À attribuer', 'To be assigned'),
         parentWhatsapp: phoneOrRef.trim(),
@@ -112,7 +128,7 @@ export const EscrowPaymentsView: React.FC = () => {
     const released = Math.round(p.amountBlockedXaf * ratio);
     const refund = Math.max(0, p.amountBlockedXaf - released);
     try {
-      const patch: Partial<EscrowPayment> = isAdmin
+      const patch: Partial<EscrowPayment> = effectiveIsAdmin
         ? {
             status: 'released',
             parentConfirmed: true,
@@ -127,7 +143,7 @@ export const EscrowPaymentsView: React.FC = () => {
       await updateEscrowPayment(p.id, patch);
       setPayments((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...patch } : x)));
       setMsg(
-        isAdmin
+        effectiveIsAdmin
           ? t('Confirmation enregistrée : paiement libéré.', 'Confirmation saved: payment released.')
           : t(
               'Confirmation parent enregistrée : paiement marqué comme libéré.',

@@ -36,7 +36,9 @@ import {
   createWhatsAppQueue,
 } from '../lib/whatsappQueueService';
 import { enqueueOfflineItem } from '../lib/offlineSync';
+import { buildStudentDisplayName } from '../lib/roleLogic';
 import type {
+  ChildProfile,
   PracticalTraining,
   VokamFinalExam,
   VokamFinalExamAttempt,
@@ -49,15 +51,22 @@ import { formatVokamDate } from '../lib/vokamConfig';
 interface HomeworkAndExamsViewProps {
   onOpenQueue: (queue: WhatsAppQueue) => void;
   onExamActiveChange?: (active: boolean) => void;
+  activeChild?: ChildProfile | null;
 }
 
 export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
   onOpenQueue,
   onExamActiveChange,
+  activeChild = null,
 }) => {
   const { lang, t } = useLanguage();
-  const { user, profile, isAdmin } = useAuth();
-  const isTeacherOrAdmin = profile?.role === 'teacher' || isAdmin;
+  const { user, profile, effectiveRole } = useAuth();
+  const isTeacherOrAdmin = effectiveRole === 'teacher';
+  const effectiveChild = isTeacherOrAdmin ? null : activeChild;
+  const studentDisplayName = buildStudentDisplayName(
+    profile?.displayName || user?.displayName || 'Élève',
+    effectiveChild
+  );
 
   const [tab, setTab] = useState<'homework' | 'exams'>('homework');
   const [homeworkList, setHomeworkList] = useState<VokamHomework[]>([]);
@@ -85,9 +94,16 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
   const [subText, setSubText] = useState('');
   const [subPhoto, setSubPhoto] = useState('');
   const [subVoiceLabel, setSubVoiceLabel] = useState('');
-  const [subParentPhone, setSubParentPhone] = useState('+237');
+  const [subParentPhone, setSubParentPhone] = useState(effectiveChild?.parentWhatsapp || '+237');
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+
+  useEffect(() => {
+    if (effectiveChild?.parentWhatsapp) {
+      setSubParentPhone(effectiveChild.parentWhatsapp);
+      setExamParentPhone(effectiveChild.parentWhatsapp);
+    }
+  }, [effectiveChild?.id, effectiveChild?.parentWhatsapp]);
 
   // Teacher grading state
   const [gradingSubId, setGradingSubId] = useState<string | null>(null);
@@ -185,7 +201,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
         trainingId: activeExam.trainingId,
         trainingTitle: activeExam.trainingTitle,
         studentId: user.uid,
-        studentName: profile?.displayName || user.displayName || 'Apprenant',
+        studentName: studentDisplayName,
         parentWhatsapp: examParentPhone,
         mcqAnswers: examMcqAnswers,
         openAnswer: examOpenAnswer,
@@ -313,12 +329,10 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
         targetType: hwTargetType,
         targetId: hwTargetType === 'all' ? 'all' : hwTargetLabel.trim() || 'group',
         targetLabel:
-          hwTargetLabel.trim() ||
-          (hwTargetType === 'all'
+          hwTargetType === 'all'
             ? t('Toute la classe', 'Whole class')
-            : hwTargetType === 'group'
-            ? t('Groupe', 'Group')
-            : t('Élève', 'Student')),
+            : hwTargetLabel.trim() ||
+              (hwTargetType === 'group' ? t('Groupe', 'Group') : t('Élève', 'Student')),
         title: hwTitle.trim(),
         subject: hwSubject.trim(),
         instructions: hwInstructions.trim(),
@@ -329,6 +343,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
       });
       setHomeworkList((prev) => [created, ...prev]);
       setHwTitle('');
+      setHwTargetLabel('');
       setHwInstructions('');
       setHwAttachment('');
       setHwModelCorrection('');
@@ -382,7 +397,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
     const payload: Omit<VokamHomeworkSubmission, 'id' | 'submittedAtMs'> = {
       homeworkId: hw.id,
       studentId: user.uid,
-      studentName: profile?.displayName || user.displayName || 'Élève',
+      studentName: studentDisplayName,
       parentWhatsapp: subParentPhone.trim(),
       answerText: subText.trim(),
       photoDataUrl: subPhoto,
@@ -548,7 +563,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
     setExamMcqAnswers(existing?.mcqAnswers || exam.mcq.map(() => -1));
     setExamOpenAnswer(existing?.openAnswer || '');
     setExamPracticalAnswer(existing?.practicalAnswer || '');
-    setExamParentPhone(existing?.parentWhatsapp || '+237');
+    setExamParentPhone(existing?.parentWhatsapp || effectiveChild?.parentWhatsapp || '+237');
     setSecondsLeft(exam.durationMinutes * 60);
     setLastAutosaveLabel('');
   };
@@ -564,14 +579,16 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
       const autoOnlyScore =
         mcqTotal > 0 ? Math.round((mcqCorrect / mcqTotal) * 20 * 10) / 10 : null;
       const needsManual = Boolean(activeExam.openPrompt || activeExam.practicalPrompt);
-      const finalScore = needsManual ? null : autoOnlyScore;
-      const passed = finalScore !== null && finalScore >= activeExam.passScoreOutOf20;
+      const canFinalizeNow = isTeacherOrAdmin && !needsManual;
+      const finalScore = canFinalizeNow ? autoOnlyScore : null;
+      const passed =
+        canFinalizeNow && finalScore !== null && finalScore >= activeExam.passScoreOutOf20;
       let certCode: string | undefined;
 
-      if (passed) {
+      if (canFinalizeNow && passed) {
         const cert = await issueCertificate({
           studentId: user.uid,
-          studentName: profile?.displayName || user.displayName || 'Apprenant',
+          studentName: studentDisplayName,
           trainingId: activeExam.trainingId,
           trainingTitle: activeExam.trainingTitle,
           teacherName: activeExam.teacherName,
@@ -587,14 +604,14 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
         trainingId: activeExam.trainingId,
         trainingTitle: activeExam.trainingTitle,
         studentId: user.uid,
-        studentName: profile?.displayName || user.displayName || 'Apprenant',
+        studentName: studentDisplayName,
         parentWhatsapp: examParentPhone.trim(),
         mcqAnswers: examMcqAnswers,
         openAnswer: examOpenAnswer.trim(),
         practicalAnswer: examPracticalAnswer.trim(),
         mcqScore: mcqCorrect,
         finalScoreOutOf20: finalScore,
-        status: needsManual ? 'submitted' : passed ? 'passed' : 'remedial',
+        status: canFinalizeNow ? (passed ? 'passed' : 'remedial') : 'submitted',
         certificateCode: certCode,
         updatedAtMs: Date.now(),
       };
@@ -602,7 +619,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
       setAttempts((prev) => [attempt, ...prev.filter((a) => a.id !== attempt.id)]);
       setActiveExam(null);
 
-      if (finalScore !== null && examParentPhone.trim().length >= 8) {
+      if (canFinalizeNow && finalScore !== null && examParentPhone.trim().length >= 8) {
         const q = await createWhatsAppQueue({
           kind: 'exam_result',
           title: t(`Résultat : ${activeExam.title}`, `Result: ${activeExam.title}`),
@@ -632,11 +649,25 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
       }
 
       setStatusMsg(
-        needsManual
-          ? t('Examen soumis pour correction manuelle par le formateur.', 'Exam submitted for manual grading.')
+        !canFinalizeNow
+          ? mcqTotal > 0
+            ? t(
+                `Examen soumis pour validation par votre formateur (QCM pré-évalué : ${mcqCorrect}/${mcqTotal}).`,
+                `Exam submitted for teacher validation (MCQ pre-check: ${mcqCorrect}/${mcqTotal}).`
+              )
+            : t(
+                'Examen soumis pour correction manuelle par le formateur.',
+                'Exam submitted for manual grading.'
+              )
           : passed
-          ? t(`Bravo ! Examen réussi (${finalScore}/20). Certificat généré !`, `Congrats! Exam passed (${finalScore}/20). Certificate issued!`)
-          : t(`Score : ${finalScore}/20. Une séance de rattrapage est recommandée.`, `Score: ${finalScore}/20. A catch-up session is recommended.`)
+          ? t(
+              `Bravo ! Examen réussi (${finalScore}/20). Certificat généré !`,
+              `Congrats! Exam passed (${finalScore}/20). Certificate issued!`
+            )
+          : t(
+              `Score : ${finalScore}/20. Une séance de rattrapage est recommandée.`,
+              `Score: ${finalScore}/20. A catch-up session is recommended.`
+            )
       );
     } catch {
       setStatusMsg(
@@ -866,7 +897,11 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
                 />
                 <select
                   value={hwTargetType}
-                  onChange={(e) => setHwTargetType(e.target.value as 'student' | 'group' | 'all')}
+                  onChange={(e) => {
+                    const next = e.target.value as 'student' | 'group' | 'all';
+                    setHwTargetType(next);
+                    if (next === 'all') setHwTargetLabel('');
+                  }}
                   className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
                 >
                   <option value="all">{t('Toute la classe', 'Whole class')}</option>
@@ -880,6 +915,18 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
                   className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
                 />
               </div>
+              {hwTargetType !== 'all' && (
+                <input
+                  value={hwTargetLabel}
+                  onChange={(e) => setHwTargetLabel(e.target.value)}
+                  placeholder={
+                    hwTargetType === 'group'
+                      ? t('Nom du groupe ciblé (ex: Terminale Maths)', 'Target group name')
+                      : t('Nom de l’élève ciblé', 'Target student name')
+                  }
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm"
+                />
+              )}
               <textarea
                 rows={3}
                 value={hwInstructions}

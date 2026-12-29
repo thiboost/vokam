@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import familyImg from '../assets/images/vokam_family_1798350721290.jpg';
-import { Lock, Plus, Trash2, UserCheck, Users } from 'lucide-react';
+import { Lock, LogOut, Plus, ShieldAlert, Trash2, UserCheck, Users } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../lib/AuthContext';
 import { deleteChildProfile, fetchChildProfiles, saveChildProfile } from '../lib/vokamService';
@@ -9,17 +9,22 @@ import {
   FRANCOPHONE_CLASSES,
   type EducationSystem,
 } from '../lib/vokamConfig';
+import { formatChildSummary, hashChildPin, verifyChildPin } from '../lib/roleLogic';
 import type { ChildProfile } from '../types/vokam';
 
-async function hashPin(pin: string): Promise<string> {
-  const data = new TextEncoder().encode(`vokam_pin_v1:${pin}`);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+interface FamilyProfilesViewProps {
+  activeChild: ChildProfile | null;
+  isStaffView: boolean;
+  onSelectActiveChild: (child: ChildProfile) => void;
+  onExitChildMode: () => void;
 }
 
-export const FamilyProfilesView: React.FC = () => {
+export const FamilyProfilesView: React.FC<FamilyProfilesViewProps> = ({
+  activeChild,
+  isStaffView,
+  onSelectActiveChild,
+  onExitChildMode,
+}) => {
   const { t } = useLanguage();
   const { user } = useAuth();
   const [children, setChildren] = useState<ChildProfile[]>([]);
@@ -29,7 +34,6 @@ export const FamilyProfilesView: React.FC = () => {
   const [pin, setPin] = useState('');
   const [parentWhatsapp, setParentWhatsapp] = useState('+237');
   const [preferredLang, setPreferredLang] = useState<'fr' | 'en'>('fr');
-  const [activeChildId, setActiveChildId] = useState<string | null>(null);
   const [unlockPin, setUnlockPin] = useState('');
   const [unlockTargetId, setUnlockTargetId] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
@@ -54,7 +58,7 @@ export const FamilyProfilesView: React.FC = () => {
       return;
     }
     try {
-      const pinHash = await hashPin(pin);
+      const pinHash = await hashChildPin(pin);
       const child: ChildProfile = {
         id: `chd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         parentUid: user.uid,
@@ -79,12 +83,21 @@ export const FamilyProfilesView: React.FC = () => {
   };
 
   const handleUnlockChild = async (child: ChildProfile) => {
-    const attempt = await hashPin(unlockPin);
-    if (attempt === child.pinHash) {
-      setActiveChildId(child.id);
+    if (isStaffView) {
+      setMsg(
+        t(
+          'Passez d’abord le point de vue sur « Élève » pour activer un profil enfant.',
+          'Switch "View as" to "Student" first to activate a child profile.'
+        )
+      );
+      return;
+    }
+    const ok = await verifyChildPin(unlockPin, child.pinHash);
+    if (ok) {
+      onSelectActiveChild(child);
       setUnlockTargetId(null);
       setUnlockPin('');
-      setMsg(t(`Session active : ${child.firstName}`, `Active profile: ${child.firstName}`));
+      setMsg(t(`Session active : ${formatChildSummary(child)}`, `Active profile: ${formatChildSummary(child)}`));
     } else {
       setMsg(t('Code PIN incorrect.', 'Incorrect PIN.'));
     }
@@ -94,7 +107,7 @@ export const FamilyProfilesView: React.FC = () => {
     try {
       await deleteChildProfile(id);
       setChildren((prev) => prev.filter((c) => c.id !== id));
-      if (activeChildId === id) setActiveChildId(null);
+      if (activeChild?.id === id) onExitChildMode();
     } catch {
       setMsg(t('Impossible de supprimer ce profil enfant.', 'Could not delete this child profile.'));
     }
@@ -112,10 +125,29 @@ export const FamilyProfilesView: React.FC = () => {
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
             {t(
-              'Gérez plusieurs enfants sur le même compte avec un code PIN à 4 chiffres et un historique séparé.',
-              'Manage multiple children under one parent account with a 4-digit PIN and separate histories.'
+              'Gérez plusieurs enfants sur le même compte parent. Une fois un enfant activé, ses cours, réservations, devoirs et examens utilisent sa classe et votre numéro WhatsApp.',
+              'Manage multiple children under one parent account. Once active, their classes, bookings, homework, and exams use their level and your WhatsApp number.'
             )}
           </p>
+          {activeChild && (
+            <div className="pt-2 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                <UserCheck className="w-4 h-4" />
+                {t(`Enfant actif : ${formatChildSummary(activeChild)}`, `Active child: ${formatChildSummary(activeChild)}`)}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  onExitChildMode();
+                  setMsg(t('Retour au compte parent.', 'Switched back to parent account.'));
+                }}
+                className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                {t('Revenir au compte parent', 'Back to parent account')}
+              </button>
+            </div>
+          )}
         </div>
         <div className="md:col-span-5 aspect-[16/10] md:aspect-auto md:min-h-[180px] bg-slate-900">
           <img
@@ -125,6 +157,18 @@ export const FamilyProfilesView: React.FC = () => {
           />
         </div>
       </div>
+
+      {isStaffView && (
+        <div className="rounded-xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            {t(
+              'Vous êtes actuellement en vue Enseignant / Admin. Pour ouvrir la session d’un enfant, basculez d’abord « Point de vue » sur « Élève » dans le menu latéral.',
+              'You are currently in Teacher / Admin view. To open a child profile session, switch "View as" to "Student" in the sidebar first.'
+            )}
+          </span>
+        </div>
+      )}
 
       {msg && (
         <div className="rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 px-4 py-3 text-sm text-blue-800 dark:text-blue-200">
@@ -212,7 +256,7 @@ export const FamilyProfilesView: React.FC = () => {
           </div>
         ) : (
           children.map((ch) => {
-            const isActive = activeChildId === ch.id;
+            const isActive = activeChild?.id === ch.id;
             return (
               <div
                 key={ch.id}
@@ -229,7 +273,7 @@ export const FamilyProfilesView: React.FC = () => {
                       {isActive && <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
                     </div>
                     <div className="text-xs text-violet-700 dark:text-violet-400 font-medium mt-0.5">
-                      {ch.classLevel} · {ch.system === 'francophone' ? 'FR' : 'EN'} · {t('Langue parent', 'Parent lang')} {ch.preferredLang.toUpperCase()}
+                      {formatChildSummary(ch)} · {t('Langue parent', 'Parent lang')} {ch.preferredLang.toUpperCase()}
                     </div>
                   </div>
                   <button
@@ -240,7 +284,18 @@ export const FamilyProfilesView: React.FC = () => {
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-                {unlockTargetId === ch.id ? (
+                {isActive ? (
+                  <button
+                    onClick={() => {
+                      onExitChildMode();
+                      setMsg(t('Retour au compte parent.', 'Switched back to parent account.'));
+                    }}
+                    className="w-full h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    {t('Quitter le profil enfant', 'Exit child profile')}
+                  </button>
+                ) : unlockTargetId === ch.id ? (
                   <div className="flex gap-2">
                     <input
                       type="password"
@@ -260,13 +315,12 @@ export const FamilyProfilesView: React.FC = () => {
                   </div>
                 ) : (
                   <button
+                    disabled={isStaffView}
                     onClick={() => setUnlockTargetId(ch.id)}
-                    className="w-full h-10 rounded-xl bg-[#F6F7FB] dark:bg-[#182036] border border-[#E3E6F0] dark:border-[#222B45] text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer hover:border-blue-400 dark:hover:border-violet-500 transition-colors"
+                    className="w-full h-10 rounded-xl bg-[#F6F7FB] dark:bg-[#182036] border border-[#E3E6F0] dark:border-[#222B45] text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer hover:border-blue-400 dark:hover:border-violet-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Lock className="w-3.5 h-3.5" />
-                    {isActive
-                      ? t('Profil actif', 'Active profile')
-                      : t('Changer vers ce profil', 'Switch to profile')}
+                    {t('Changer vers ce profil', 'Switch to profile')}
                   </button>
                 )}
               </div>

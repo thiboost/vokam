@@ -57,6 +57,10 @@ export interface StudyGroup {
   id: string;
   teacherId: string;
   teacherName: string;
+  isPeerLed?: boolean;
+  creatorId?: string;
+  creatorName?: string;
+  objective?: string;
   title: string;
   subject: string;
   classLevel: string;
@@ -67,7 +71,7 @@ export interface StudyGroup {
   waitlistStudentIds: string[];
   pricePerStudentXaf: number;
   scheduleLabel: string; // e.g. "Lun & Mer 17h00"
-  parentWhatsappMap: Record<string, string>; // studentId -> phone
+  parentWhatsappMap: Record<string, string>; // studentId -> phone (kept empty on peer groups)
   roomCode: string;
   isOpen: boolean;
   createdAt?: unknown;
@@ -467,3 +471,28 @@ export interface TutorReview {
   isHidden?: boolean;
   createdAtMs: number;
 }
+
+export interface UserFollow {
+  id: string;
+  followerUid: string;
+  followerName: string;
+  targetUid: string;
+  targetName: string;
+  targetRole: 'teacher' | 'student';
+  createdAtMs: number;
+}
+
+export interface UserLike {
+  id: string;
+  likerUid: string;
+  targetUid: string;
+  targetRole: 'teacher' | 'student';
+  createdAtMs: number;
+}
+
+export interface SocialProfileSummary {
+  uid: string;
+  displayName: string;
+  role: 'teacher' | 'student';
+}
+

@@ -1,6 +1,12 @@
 import { initializeApp } from 'firebase/app';
 import { GoogleAuthProvider, getAuth } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+  type Firestore,
+} from 'firebase/firestore';
 import firebaseAppletConfig from '../../firebase-applet-config.json';
 import { resolveFirebaseConfig } from './firebaseConfigResolver';
 
@@ -25,9 +31,26 @@ const resolvedFirebase = resolveFirebaseConfig(
 );
 
 const app = initializeApp(resolvedFirebase.config);
-export const db = resolvedFirebase.databaseId
-  ? getFirestore(app, resolvedFirebase.databaseId)
-  : getFirestore(app);
+
+function createFirestoreInstance(): Firestore {
+  const settings = {
+    // Automatically falls back from streaming WebChannel to long-polling inside
+    // iframes, proxies, and restricted/mobile networks to avoid 10s timeouts.
+    experimentalAutoDetectLongPolling: true,
+    ignoreUndefinedProperties: true,
+  };
+  try {
+    return resolvedFirebase.databaseId
+      ? initializeFirestore(app, settings, resolvedFirebase.databaseId)
+      : initializeFirestore(app, settings);
+  } catch {
+    return resolvedFirebase.databaseId
+      ? getFirestore(app, resolvedFirebase.databaseId)
+      : getFirestore(app);
+  }
+}
+
+export const db = createFirestoreInstance();
 export const auth = getAuth(app);
 
 export const googleProvider = new GoogleAuthProvider();
@@ -107,11 +130,12 @@ export async function testConnection(): Promise<void> {
   }
   const activeDbLabel = resolvedFirebase.databaseId || '(default)';
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    await getDocFromServer(doc(db, 'platformSettings', 'global'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
+    const msg = error instanceof Error ? error.message : String(error);
+    if (msg.includes('the client is offline') || msg.includes('unavailable')) {
       console.warn(
-        `Firestore database "${activeDbLabel}" in project "${resolvedFirebase.config.projectId}" is unreachable. Verify it exists in the Firebase Console.`
+        `Firestore database "${activeDbLabel}" in project "${resolvedFirebase.config.projectId}" is temporarily unreachable. The app will retry automatically.`
       );
     }
   }
