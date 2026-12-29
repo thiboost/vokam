@@ -461,7 +461,7 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
                 aria-valuenow={progressPct}
               >
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-blue-700 to-violet-600 transition-[width] duration-300"
+                  className="h-full rounded-full bg-gradient-to-r from-[#0D1B32] via-[#163E8A] to-[#E5A93C] dark:from-[#163E8A] dark:to-[#E5A93C] transition-[width] duration-300"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>

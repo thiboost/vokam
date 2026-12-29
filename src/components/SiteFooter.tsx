@@ -406,8 +406,8 @@ export function SiteFooter({ variant = 'public' }: SiteFooterProps) {
       <footer
         className={
           variant === 'public'
-            ? 'border-t border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#0D111E]'
-            : 'mt-14 pt-6 pb-2 border-t border-[#E3E6F0] dark:border-[#222B45] print:hidden'
+            ? 'border-t border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#0D1422]'
+            : 'mt-14 pt-6 pb-2 border-t border-[#E4E0D5] dark:border-[#243049] print:hidden'
         }
       >
         <div

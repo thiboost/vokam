@@ -116,25 +116,25 @@ export function OverviewView({
   return (
     <div className="space-y-14 sm:space-y-20">
       {/* 1. EDITORIAL SPLIT HERO */}
-      <section className="rounded-3xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+      <section className="rounded-3xl bg-white dark:bg-[#111827] border border-[#E4E0D5] dark:border-[#243049] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
         <div className="lg:col-span-6 p-7 sm:p-10 lg:p-12 flex flex-col justify-center gap-6">
           <div className="space-y-4">
-            <p className="text-xs font-semibold text-blue-700 dark:text-violet-400">
+            <p className="text-xs font-semibold tracking-[0.01em] text-[#B87A14] dark:text-[#E5A93C]">
               <span data-no-translate="true">Vokam</span>
-              <span className="mx-2 text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-              <span className="text-slate-600 dark:text-slate-400 font-medium">
+              <span className="mx-2 text-[#D8D3C6] dark:text-[#33415C]" aria-hidden="true">·</span>
+              <span className="text-[#4E5A70] dark:text-[#9AA6BC] font-medium">
                 {t('Cameroun & International', 'Cameroon & Worldwide')}
               </span>
             </p>
 
-            <h1 className="font-display font-extrabold text-[clamp(2rem,3.6vw,3.15rem)] leading-[1.06] tracking-[-0.03em] text-slate-900 dark:text-white">
+            <h1 className="font-display font-extrabold text-[clamp(2.05rem,3.7vw,3.25rem)] leading-[1.05] tracking-[-0.032em] text-[#0D1B32] dark:text-[#F5F3EC]">
               {t(
                 "Les autres s'arrêtent quand internet s'arrête. Vokam continue par appel.",
                 'Others stop when the internet stops. Vokam continues by phone call.'
               )}
             </h1>
 
-            <p className="text-[15px] sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+            <p className="text-[15px] sm:text-base text-[#4E5A70] dark:text-[#A8B3C7] leading-relaxed max-w-xl">
               {isAuthenticated
                 ? `${t('Bienvenue', 'Welcome')} ${userName}. ${lang === 'en' ? VOKAM_BRAND.slogan.en : VOKAM_BRAND.slogan.fr}`
                 : lang === 'en'
@@ -149,7 +149,7 @@ export function OverviewView({
                 <button
                   type="button"
                   onClick={() => onNavigate('video')}
-                  className="inline-flex items-center justify-center gap-2 px-6 h-12 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-6 h-12 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#F0BE59] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Video className="w-4 h-4" />
                   {t('Ouvrir une séance live', 'Open a live lesson')}
@@ -157,7 +157,7 @@ export function OverviewView({
                 <button
                   type="button"
                   onClick={() => onNavigate('trainings')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200 hover:text-blue-700 dark:hover:text-violet-400 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0D1B32] dark:text-[#F5F3EC] hover:text-[#163E8A] dark:hover:text-[#E5A93C] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <span>{t('Explorer les formations', 'Explore skills')}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -169,19 +169,19 @@ export function OverviewView({
                   <GoogleSignInButton onClick={onLogin} />
                   <a
                     href="#categories"
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-blue-700 dark:hover:text-violet-400 transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0D1B32] dark:text-[#F5F3EC] hover:text-[#163E8A] dark:hover:text-[#E5A93C] transition-colors whitespace-nowrap"
                   >
                     <span>{t('Voir les catégories', 'Browse categories')}</span>
                     <ArrowRight className="w-4 h-4" />
                   </a>
                 </div>
                 {onToggleRememberSession && (
-                  <label className="inline-flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+                  <label className="inline-flex items-center gap-2 text-xs text-[#4E5A70] dark:text-[#9AA6BC] cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={rememberSession}
                       onChange={(e) => onToggleRememberSession(e.target.checked)}
-                      className="w-3.5 h-3.5 rounded border-slate-300 accent-blue-700 dark:accent-violet-500 cursor-pointer"
+                      className="w-3.5 h-3.5 rounded border-[#D8D3C6] accent-[#0D1B32] dark:accent-[#E5A93C] cursor-pointer"
                     />
                     <span>
                       {t(
@@ -196,7 +196,7 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="lg:col-span-6 relative min-h-[260px] sm:min-h-[340px] lg:min-h-full bg-slate-900">
+        <div className="lg:col-span-6 relative min-h-[260px] sm:min-h-[340px] lg:min-h-full bg-[#0D1B32]">
           <ResilientImage
             src={VOKAM_EDITORIAL_IMAGES.callContinuity}
             loading="eager"
@@ -206,8 +206,8 @@ export function OverviewView({
             )}
             className="w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-slate-950/75 via-slate-950/25 to-transparent pointer-events-none" />
-          <p className="absolute bottom-4 left-5 right-5 text-xs font-medium text-white/95">
+          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0A0F1A]/90 via-[#0A0F1A]/45 to-transparent pointer-events-none" />
+          <p className="absolute bottom-4 left-5 right-5 text-xs font-medium text-[#FAF9F5] leading-relaxed">
             {t(
               'Coupure réseau ? Le minuteur se met en pause puis reprend sur appel confirmé.',
               'Network drop? The timer pauses automatically and resumes on a confirmed call.'
@@ -217,7 +217,7 @@ export function OverviewView({
       </section>
 
       {/* 2. QUIET TRUST & PRECISION STRIP */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 border-y border-[#E3E6F0] dark:border-[#222B45] lg:divide-x divide-[#E3E6F0] dark:divide-[#222B45]">
+      <section className="grid grid-cols-2 lg:grid-cols-4 border-y border-[#E4E0D5] dark:border-[#243049] lg:divide-x divide-[#E4E0D5] dark:divide-[#243049]">
         {[
           {
             stat: '02',
@@ -243,18 +243,18 @@ export function OverviewView({
           <div
             key={item.stat}
             className={`px-3 sm:px-6 py-5 sm:py-6 ${
-              idx >= 2 ? 'border-t border-[#E3E6F0] dark:border-[#222B45] lg:border-t-0' : ''
+              idx >= 2 ? 'border-t border-[#E4E0D5] dark:border-[#243049] lg:border-t-0' : ''
             } ${
-              idx % 2 === 1 ? 'border-l border-[#E3E6F0] dark:border-[#222B45] lg:border-l-0' : ''
+              idx % 2 === 1 ? 'border-l border-[#E4E0D5] dark:border-[#243049] lg:border-l-0' : ''
             }`}
           >
-            <p className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-slate-900 dark:text-white tabular-nums">
+            <p className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-[#0D1B32] dark:text-[#E5A93C] tabular-nums">
               {item.stat}
             </p>
-            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 mt-1">
+            <p className="text-sm font-semibold text-[#0D1B32] dark:text-[#F5F3EC] mt-1">
               {item.title}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#4E5A70] dark:text-[#9AA6BC] mt-0.5">
               {item.detail}
             </p>
           </div>
@@ -270,10 +270,10 @@ export function OverviewView({
       <section id="pillars" className="space-y-7 scroll-mt-24">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div className="space-y-1.5 max-w-2xl">
-            <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+            <p className="text-xs font-semibold text-[#B87A14] dark:text-[#E5A93C]">
               {t('Trois parcours', 'Three pathways')}
             </p>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-900 dark:text-white">
+            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#0D1B32] dark:text-[#F5F3EC]">
               {t('De l’école primaire aux concours et métiers pratiques', 'From primary school to competitive exams and practical trades')}
             </h2>
           </div>
@@ -322,9 +322,9 @@ export function OverviewView({
               key={card.tab}
               type="button"
               onClick={() => onNavigate(card.tab)}
-              className="group text-left rounded-2xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] overflow-hidden flex flex-col cursor-pointer vokam-card-lift hover:border-blue-500/70 dark:hover:border-violet-500/70"
+              className="group text-left rounded-2xl border border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#111827] overflow-hidden flex flex-col cursor-pointer vokam-card-lift hover:border-[#163E8A] dark:hover:border-[#E5A93C]"
             >
-              <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+              <div className="aspect-[4/3] w-full overflow-hidden bg-[#F2EFE7] dark:bg-[#192338]">
                 <ResilientImage
                   src={card.image}
                   alt={card.alt}
@@ -333,18 +333,18 @@ export function OverviewView({
               </div>
               <div className="p-6 flex-1 flex flex-col justify-between gap-5">
                 <div className="space-y-2">
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    <span className="font-mono text-blue-700 dark:text-violet-400 font-semibold">{card.index}.</span>{' '}
+                  <p className="text-xs font-medium text-[#4E5A70] dark:text-[#9AA6BC]">
+                    <span className="font-mono text-[#B87A14] dark:text-[#E5A93C] font-semibold">{card.index}.</span>{' '}
                     {card.kicker}
                   </p>
-                  <h3 className="font-display font-bold text-xl text-slate-900 dark:text-white tracking-tight">
+                  <h3 className="font-display font-bold text-xl text-[#0D1B32] dark:text-[#F5F3EC] tracking-tight">
                     {card.title}
                   </h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <p className="text-sm text-[#4E5A70] dark:text-[#9AA6BC] leading-relaxed">
                     {card.desc}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-violet-400 pt-3 border-t border-[#E3E6F0] dark:border-[#222B45]">
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#163E8A] dark:text-[#E5A93C] pt-3 border-t border-[#E4E0D5] dark:border-[#243049]">
                   {t('Explorer le parcours', 'Explore pathway')}
                   <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </span>
@@ -358,10 +358,10 @@ export function OverviewView({
       <section id="categories" className="space-y-7 scroll-mt-24">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-blue-700 dark:text-violet-400">
+            <p className="text-xs font-semibold text-[#163E8A] dark:text-[#E5A93C]">
               {t('Catalogue visuel', 'Visual catalog')}
             </p>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-900 dark:text-white">
+            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#0D1B32] dark:text-[#F5F3EC]">
               {t('Catégories pratiques', 'Practical categories')}
             </h2>
           </div>
@@ -371,7 +371,7 @@ export function OverviewView({
               onSelectCategory?.('all');
               onNavigate('trainings');
             }}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-violet-400 hover:underline cursor-pointer whitespace-nowrap w-fit"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#163E8A] dark:text-[#E5A93C] hover:underline cursor-pointer whitespace-nowrap w-fit"
           >
             {t('Voir tout le catalogue', 'View full catalog')}
             <ArrowUpRight className="w-4 h-4" />
@@ -390,20 +390,20 @@ export function OverviewView({
                   onSelectCategory?.(cat.id);
                   onNavigate('trainings');
                 }}
-                className="group relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-slate-900 text-left cursor-pointer border border-[#E3E6F0] dark:border-[#222B45] vokam-card-lift"
+                className="group relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-[#0D1B32] text-left cursor-pointer border border-[#E4E0D5] dark:border-[#243049] vokam-card-lift"
               >
                 <ResilientImage
                   src={getCategoryImage(cat.id)}
                   alt={label}
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/88 via-slate-950/30 to-slate-950/10 transition-opacity duration-200 group-hover:from-slate-950/92" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0A0F1A]/90 via-[#0A0F1A]/35 to-transparent transition-opacity duration-200 group-hover:from-[#0A0F1A]/95" />
                 <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex flex-col gap-0.5">
-                  <span className="font-display font-bold text-sm sm:text-base text-white leading-snug">
+                  <span className="font-display font-bold text-sm sm:text-base text-[#FAF9F5] leading-snug">
                     {label}
                   </span>
                   {hint && (
-                    <span className="text-[11px] sm:text-xs text-slate-200/90 leading-snug">
+                    <span className="text-[11px] sm:text-xs text-[#E4E0D5]/90 leading-snug">
                       {hint}
                     </span>
                   )}
@@ -414,12 +414,12 @@ export function OverviewView({
         </div>
       </section>
 
-      {/* 5. HOW CALL CONTINUITY WORKS */}
+      {/* 5. HOW CALL CONTINUITY WORKS — SIGNATURE MIDNIGHT BAND */}
       <section
         id="continuity"
-        className="rounded-3xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch scroll-mt-24"
+        className="rounded-3xl bg-[#0D1B32] text-[#F5F3EC] border border-[#1B2F52] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch scroll-mt-24"
       >
-        <div className="lg:col-span-5 relative min-h-[240px] lg:min-h-full bg-slate-900">
+        <div className="lg:col-span-5 relative min-h-[240px] lg:min-h-full bg-[#081120]">
           <ResilientImage
             src={VOKAM_EDITORIAL_IMAGES.hero}
             alt={t('Étudiante avec casque et cahier pendant un appel de cours', 'Student wearing headphones taking notes on a lesson call')}
@@ -429,15 +429,15 @@ export function OverviewView({
 
         <div className="lg:col-span-7 p-7 sm:p-10 lg:p-12 flex flex-col justify-center gap-7">
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+            <p className="text-xs font-semibold text-[#E5A93C]">
               {t('Fiabilité hors connexion', 'Offline continuity')}
             </p>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-900 dark:text-white">
+            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#FAF9F5]">
               {t('Une coupure ne gâche jamais une séance', 'A connection drop never ruins a lesson')}
             </h2>
           </div>
 
-          <div className="divide-y divide-[#E3E6F0] dark:divide-[#222B45]">
+          <div className="divide-y divide-white/12">
             {[
               {
                 num: '01',
@@ -465,14 +465,14 @@ export function OverviewView({
               },
             ].map((step) => (
               <div key={step.num} className="py-4 first:pt-0 last:pb-0 flex gap-4 sm:gap-5 items-start">
-                <span className="font-mono text-sm font-semibold text-blue-700 dark:text-violet-400 pt-0.5 tabular-nums shrink-0">
+                <span className="font-mono text-sm font-semibold text-[#E5A93C] pt-0.5 tabular-nums shrink-0">
                   {step.num}
                 </span>
                 <div className="space-y-1">
-                  <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+                  <h3 className="font-display font-bold text-base text-[#FAF9F5]">
                     {step.title}
                   </h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <p className="text-sm text-[#B8C2D4] leading-relaxed">
                     {step.body}
                   </p>
                 </div>
@@ -486,13 +486,13 @@ export function OverviewView({
       {trainings.length > 0 && (
         <section className="space-y-6">
           <div className="flex items-end justify-between gap-3">
-            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-900 dark:text-white">
+            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#0D1B32] dark:text-[#F5F3EC]">
               {t('Formations populaires', 'Popular trainings')}
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('trainings')}
-              className="text-sm font-semibold text-blue-700 dark:text-violet-400 hover:underline cursor-pointer whitespace-nowrap"
+              className="text-sm font-semibold text-[#163E8A] dark:text-[#E5A93C] hover:underline cursor-pointer whitespace-nowrap"
             >
               {t('Tout voir', 'View all')}
             </button>
@@ -505,9 +505,9 @@ export function OverviewView({
                   key={tr.id}
                   type="button"
                   onClick={() => onNavigate('trainings')}
-                  className="group text-left rounded-2xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] overflow-hidden flex flex-col cursor-pointer vokam-card-lift"
+                  className="group text-left rounded-2xl border border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#111827] overflow-hidden flex flex-col cursor-pointer vokam-card-lift hover:border-[#163E8A] dark:hover:border-[#E5A93C]"
                 >
-                  <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                  <div className="aspect-[16/10] w-full overflow-hidden bg-[#F2EFE7] dark:bg-[#192338]">
                     <ResilientImage
                       src={getCategoryImage(tr.categoryId)}
                       alt={tr.title}
@@ -516,16 +516,16 @@ export function OverviewView({
                   </div>
                   <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                     <div className="space-y-1">
-                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      <p className="text-xs font-medium text-[#4E5A70] dark:text-[#9AA6BC]">
                         {cat ? (lang === 'en' ? cat.labelEn : cat.labelFr) : t('Pratique', 'Skill')}
                         <span className="mx-1.5" aria-hidden="true">·</span>
                         {levelLabel(tr.level)}
                       </p>
-                      <h3 className="font-display font-bold text-sm text-slate-900 dark:text-white line-clamp-2">
+                      <h3 className="font-display font-bold text-sm text-[#0D1B32] dark:text-[#F5F3EC] line-clamp-2">
                         {tr.title}
                       </h3>
                     </div>
-                    <p className="text-sm font-bold text-blue-700 dark:text-violet-400 tabular-nums">
+                    <p className="text-sm font-bold text-[#163E8A] dark:text-[#E5A93C] tabular-nums">
                       {formatFcfa(tr.priceFullXaf || tr.priceSessionXaf, lang)}
                     </p>
                   </div>
@@ -539,7 +539,7 @@ export function OverviewView({
       {/* 7. UPCOMING WORKSHOPS (DYNAMIC) */}
       {workshops.length > 0 && (
         <section className="space-y-6">
-          <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-900 dark:text-white">
+          <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#0D1B32] dark:text-[#F5F3EC]">
             {t('Ateliers à venir', 'Upcoming workshops')}
           </h2>
           <div className="grid md:grid-cols-3 gap-5">
@@ -548,17 +548,17 @@ export function OverviewView({
                 key={w.id}
                 type="button"
                 onClick={() => onNavigate('trainings')}
-                className="text-left rounded-2xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-5 space-y-2.5 cursor-pointer vokam-card-lift"
+                className="text-left rounded-2xl border border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#111827] p-5 space-y-2.5 cursor-pointer vokam-card-lift hover:border-[#163E8A] dark:hover:border-[#E5A93C]"
               >
-                <p className="text-xs font-medium text-violet-700 dark:text-violet-400">
+                <p className="text-xs font-semibold text-[#B87A14] dark:text-[#E5A93C]">
                   {formatVokamDate(w.dateIso, lang)}
                 </p>
-                <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+                <h3 className="font-display font-bold text-base text-[#0D1B32] dark:text-[#F5F3EC]">
                   {w.title}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums pt-2 border-t border-[#E3E6F0] dark:border-[#222B45] flex items-center justify-between">
+                <p className="text-xs text-[#4E5A70] dark:text-[#9AA6BC] tabular-nums pt-2 border-t border-[#E4E0D5] dark:border-[#243049] flex items-center justify-between">
                   <span>{Math.max(0, w.maxSeats - w.registeredIds.length)} {t('places restantes', 'seats left')}</span>
-                  <span className="font-semibold text-blue-700 dark:text-violet-300">{formatFcfa(w.priceXaf, lang)}</span>
+                  <span className="font-semibold text-[#163E8A] dark:text-[#E5A93C]">{formatFcfa(w.priceXaf, lang)}</span>
                 </p>
               </button>
             ))}
@@ -573,14 +573,14 @@ export function OverviewView({
             <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               {t('Identité contrôlée', 'Identity verified')}
             </p>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-900 dark:text-white">
+            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#0D1B32] dark:text-[#F5F3EC]">
               {t('Enseignants vérifiés', 'Verified teachers')}
             </h2>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('teachers')}
-            className="text-sm font-semibold text-blue-700 dark:text-violet-400 hover:underline cursor-pointer whitespace-nowrap w-fit"
+            className="text-sm font-semibold text-[#163E8A] dark:text-[#E5A93C] hover:underline cursor-pointer whitespace-nowrap w-fit"
           >
             {t('Découvrir l’annuaire', 'Browse directory')}
           </button>
@@ -590,9 +590,9 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onNavigate('teachers')}
-            className="group w-full rounded-3xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] overflow-hidden grid grid-cols-1 md:grid-cols-12 text-left cursor-pointer items-stretch vokam-card-lift"
+            className="group w-full rounded-3xl border border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#111827] overflow-hidden grid grid-cols-1 md:grid-cols-12 text-left cursor-pointer items-stretch vokam-card-lift hover:border-[#163E8A] dark:hover:border-[#E5A93C]"
           >
-            <div className="md:col-span-5 aspect-[16/9] md:aspect-auto md:min-h-[220px] bg-slate-900 overflow-hidden">
+            <div className="md:col-span-5 aspect-[16/9] md:aspect-auto md:min-h-[220px] bg-[#0D1B32] overflow-hidden">
               <ResilientImage
                 src={VOKAM_EDITORIAL_IMAGES.teachers}
                 alt={t('Enseignant vérifié Vokam', 'Vokam verified teacher')}
@@ -600,22 +600,22 @@ export function OverviewView({
               />
             </div>
             <div className="md:col-span-7 p-7 sm:p-10 flex flex-col justify-center gap-3">
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-semibold text-[#B87A14] dark:text-[#E5A93C]">
                 {t('Sécurité & pédagogie', 'Safety & pedagogy')}
               </p>
-              <h3 className="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight max-w-lg">
+              <h3 className="font-display font-bold text-xl sm:text-2xl text-[#0D1B32] dark:text-[#F5F3EC] tracking-tight max-w-lg">
                 {t(
                   'Trouvez un enseignant qualifié ou déposez votre dossier de vérification',
                   'Find a qualified teacher or submit your verification documents'
                 )}
               </h3>
-              <p className="text-sm text-slate-600 dark:text-slate-400 max-w-lg leading-relaxed">
+              <p className="text-sm text-[#4E5A70] dark:text-[#9AA6BC] max-w-lg leading-relaxed">
                 {t(
                   'Chaque diplôme et pièce d’identité est contrôlé en privé par l’administration avant d’afficher le badge vérifié.',
                   'Every diploma and ID card is privately reviewed by admins before a teacher receives the verified badge.'
                 )}
               </p>
-              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-violet-400 pt-1">
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#163E8A] dark:text-[#E5A93C] pt-1">
                 {t('Ouvrir l’annuaire des professeurs', 'Open teacher directory')}
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
               </span>
@@ -628,16 +628,16 @@ export function OverviewView({
                 key={tu.uid}
                 type="button"
                 onClick={() => onNavigate('teachers')}
-                className="text-left rounded-2xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-5 space-y-2 cursor-pointer vokam-card-lift"
+                className="text-left rounded-2xl border border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#111827] p-5 space-y-2 cursor-pointer vokam-card-lift hover:border-[#163E8A] dark:hover:border-[#E5A93C]"
               >
-                <div className="flex items-center gap-1.5 font-display font-bold text-base text-slate-900 dark:text-white">
+                <div className="flex items-center gap-1.5 font-display font-bold text-base text-[#0D1B32] dark:text-[#F5F3EC]">
                   <span className="truncate">{tu.displayName}</span>
                   <BadgeCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#4E5A70] dark:text-[#9AA6BC]">
                   {tu.city}
                   <span className="mx-1.5" aria-hidden="true">·</span>
-                  <span className="font-semibold text-blue-700 dark:text-violet-300 tabular-nums">
+                  <span className="font-semibold text-[#163E8A] dark:text-[#E5A93C] tabular-nums">
                     {formatFcfa(tu.hourlyRateXaf, lang)}/h
                   </span>
                 </p>
@@ -650,19 +650,19 @@ export function OverviewView({
       {/* 9. FAMILY & PARENT TRUST SPLIT */}
       <section
         id="trust"
-        className="rounded-3xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] overflow-hidden grid grid-cols-1 md:grid-cols-12 items-stretch scroll-mt-24"
+        className="rounded-3xl border border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#111827] overflow-hidden grid grid-cols-1 md:grid-cols-12 items-stretch scroll-mt-24"
       >
         <div className="md:col-span-6 p-7 sm:p-10 lg:p-12 flex flex-col justify-center gap-4">
-          <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+          <p className="text-xs font-semibold text-[#B87A14] dark:text-[#E5A93C]">
             {t('Suivi parent transparent', 'Transparent parent tracking')}
           </p>
-          <h2 className="font-display font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight">
+          <h2 className="font-display font-bold text-2xl sm:text-3xl text-[#0D1B32] dark:text-[#F5F3EC] tracking-tight">
             {t(
               'Chaque séance envoie une preuve claire au parent sur WhatsApp',
               'Every lesson sends a clear proof report to parents on WhatsApp'
             )}
           </h2>
-          <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-400 leading-relaxed max-w-lg">
+          <p className="text-sm sm:text-[15px] text-[#4E5A70] dark:text-[#9AA6BC] leading-relaxed max-w-lg">
             {t(
               'Minutes réelles enseignées, fiche de révision, audio résumé, devoir et lien de suivi sans compte. Gérez aussi plusieurs enfants avec un code PIN.',
               'Actual minutes taught, study sheet, audio recap, homework and a no-account tracking link. Manage multiple children with a PIN too.'
@@ -672,20 +672,20 @@ export function OverviewView({
             <button
               type="button"
               onClick={() => onNavigate('family')}
-              className="px-5 h-11 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="px-5 h-11 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#F0BE59] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               {t('Espace famille', 'Family space')}
             </button>
             <button
               type="button"
               onClick={() => onNavigate('escrow')}
-              className="px-5 h-11 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#182036] hover:border-blue-400 dark:hover:border-violet-500 text-sm font-semibold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+              className="px-5 h-11 rounded-xl border border-[#E4E0D5] dark:border-[#243049] bg-[#FAF9F5] dark:bg-[#192338] hover:border-[#163E8A] dark:hover:border-[#E5A93C] text-sm font-semibold text-[#0D1B32] dark:text-[#F5F3EC] transition-colors cursor-pointer whitespace-nowrap"
             >
               {t('Paiements protégés', 'Protected payments')}
             </button>
           </div>
         </div>
-        <div className="md:col-span-6 aspect-[16/10] md:aspect-auto md:min-h-[280px] bg-slate-900">
+        <div className="md:col-span-6 aspect-[16/10] md:aspect-auto md:min-h-[280px] bg-[#0D1B32]">
           <ResilientImage
             src={VOKAM_EDITORIAL_IMAGES.family}
             alt={t('Mère et enfant suivant la progression Vokam sur smartphone', 'Mother and child checking Vokam lesson updates')}

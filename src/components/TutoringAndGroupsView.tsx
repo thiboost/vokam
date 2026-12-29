@@ -918,7 +918,7 @@ export function TutoringAndGroupsView({
               <option value="en">{t('Langue parent : Anglais', 'Parent language: English')}</option>
             </select>
             <input type="number" min={500} step={250} value={bPrice} onChange={(e) => setBPrice(Number(e.target.value))} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm" />
-            <button type="submit" className="sm:col-span-2 lg:col-span-3 min-h-[44px] rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white text-sm font-bold cursor-pointer">
+            <button type="submit" className="sm:col-span-2 lg:col-span-3 min-h-[44px] rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-bold transition-colors cursor-pointer">
               {t('Réserver une séance individuelle', 'Book a 1-on-1 lesson')} ({formatFcfa(bPrice, lang)}/h)
             </button>
           </form>
@@ -999,7 +999,7 @@ export function TutoringAndGroupsView({
           <button
             type="button"
             onClick={() => setDiagSubmitted(true)}
-            className="w-full min-h-[48px] rounded-2xl bg-gradient-to-r from-blue-600 to-violet-600 text-white text-sm font-bold cursor-pointer"
+            className="w-full min-h-[48px] rounded-2xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-bold transition-colors cursor-pointer"
           >
             {t('Voir mon score et mon plan de révision', 'See score & revision plan')}
           </button>

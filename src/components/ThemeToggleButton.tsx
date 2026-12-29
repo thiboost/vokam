@@ -19,9 +19,9 @@ export function ThemeToggleButton({ compact = false, className = '' }: ThemeTogg
         onClick={toggleTheme}
         aria-label={isDark ? t('Passer en mode clair', 'Switch to light mode') : t('Passer en mode sombre', 'Switch to dark mode')}
         title={isDark ? t('Mode clair', 'Light mode') : t('Mode sombre', 'Dark mode')}
-        className={`w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-600 transition-colors cursor-pointer shrink-0 ${className}`}
+        className={`w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#111827] text-[#4E5A70] dark:text-[#A8B3C7] hover:text-[#0D1B32] dark:hover:text-[#F5F3EC] hover:border-[#163E8A] dark:hover:border-[#E5A93C] transition-colors cursor-pointer shrink-0 ${className}`}
       >
-        {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+        {isDark ? <Sun className="w-4 h-4 text-[#E5A93C]" /> : <Moon className="w-4 h-4" />}
       </button>
     );
   }
@@ -30,9 +30,9 @@ export function ThemeToggleButton({ compact = false, className = '' }: ThemeTogg
     <button
       type="button"
       onClick={toggleTheme}
-      className={`inline-flex items-center gap-2 min-h-[36px] px-3 py-1.5 rounded-lg border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#182036] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-blue-400 dark:hover:border-violet-500 transition-colors whitespace-nowrap cursor-pointer ${className}`}
+      className={`inline-flex items-center gap-2 min-h-[36px] px-3 py-1.5 rounded-lg border border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#192338] text-xs font-semibold text-[#0D1B32] dark:text-[#F5F3EC] hover:border-[#163E8A] dark:hover:border-[#E5A93C] transition-colors whitespace-nowrap cursor-pointer ${className}`}
     >
-      {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400 shrink-0" /> : <Moon className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
+      {isDark ? <Sun className="w-3.5 h-3.5 text-[#E5A93C] shrink-0" /> : <Moon className="w-3.5 h-3.5 text-[#4E5A70] shrink-0" />}
       <span>{isDark ? t('Clair', 'Light') : t('Sombre', 'Dark')}</span>
     </button>
   );

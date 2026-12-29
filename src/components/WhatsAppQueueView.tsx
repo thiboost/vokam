@@ -147,7 +147,7 @@ export function WhatsAppQueueView({
         <button
           type="button"
           onClick={onFinish}
-          className="w-full sm:w-auto min-h-[52px] px-8 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-violet-600 text-white text-base font-bold cursor-pointer"
+          className="w-full sm:w-auto min-h-[52px] px-8 py-3 rounded-2xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-base font-bold transition-colors cursor-pointer"
         >
           {t("Retour à l'accueil", 'Back to home')}
         </button>

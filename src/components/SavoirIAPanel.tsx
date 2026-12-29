@@ -394,7 +394,7 @@ export function SavoirIAPanel({
             {concoursContext ? ` · ${concoursContext}` : ''}
           </p>
           <h2 className="text-2xl sm:text-3xl font-semibold font-display text-slate-900 dark:text-white tracking-tight mt-1 flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 text-white flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-[#0D1B32] dark:bg-[#E5A93C] text-[#E5A93C] dark:text-[#0D1B32] flex items-center justify-center shrink-0">
               <Sparkles className="w-5 h-5" />
             </span>
             <span data-no-translate="true">Assistant IA Vokam</span>
@@ -501,7 +501,7 @@ export function SavoirIAPanel({
                     key={prompt}
                     type="button"
                     onClick={() => void sendPrompt(prompt)}
-                    className="text-left px-4 py-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F5F6FB] dark:bg-slate-800/70 hover:border-violet-600 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 transition-colors min-h-[52px]"
+                    className="text-left px-4 py-3.5 rounded-xl border border-[#E4E0D5] dark:border-[#243049] bg-[#FAF9F5] dark:bg-[#111827] hover:border-[#163E8A] dark:hover:border-[#E5A93C] text-xs sm:text-sm font-medium text-[#0D1B32] dark:text-[#F5F3EC] transition-colors min-h-[52px]"
                   >
                     {prompt}
                   </button>
@@ -517,8 +517,8 @@ export function SavoirIAPanel({
                 <div
                   className={`max-w-[90%] sm:max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed space-y-1.5 ${
                     msg.role === 'user'
-                      ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white'
-                      : 'bg-[#F5F6FB] dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700'
+                      ? 'bg-[#0D1B32] dark:bg-[#E5A93C] text-[#FAF9F5] dark:text-[#0D1B32]'
+                      : 'bg-[#F2EFE7] dark:bg-[#111827] text-[#0D1B32] dark:text-[#F5F3EC] border border-[#E4E0D5] dark:border-[#243049]'
                   }`}
                 >
                   {msg.role === 'assistant' && (
@@ -601,7 +601,7 @@ export function SavoirIAPanel({
 
           {loading && (
             <div className="flex justify-start">
-              <div className="w-64 px-4 py-3 rounded-2xl bg-[#F5F6FB] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="w-64 px-4 py-3 rounded-2xl bg-[#F2EFE7] dark:bg-[#111827] border border-[#E4E0D5] dark:border-[#243049] space-y-2">
                 <div className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2">
                   <Sparkles className="w-3.5 h-3.5 text-violet-600 animate-pulse" />
                   <span>{t('Assistant IA Vokam réfléchit…', 'Vokam AI Assistant is thinking…')}</span>
@@ -673,7 +673,7 @@ export function SavoirIAPanel({
               type="submit"
               disabled={loading || !input.trim()}
               aria-label={t('Envoyer', 'Send')}
-              className="min-h-[46px] min-w-[46px] sm:px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white text-sm font-semibold disabled:opacity-50 shrink-0 cursor-pointer"
+              className="min-h-[46px] min-w-[46px] sm:px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-semibold disabled:opacity-50 shrink-0 transition-colors cursor-pointer"
             >
               <Send className="w-4 h-4" />
               <span className="hidden sm:inline">{t('Envoyer', 'Send')}</span>

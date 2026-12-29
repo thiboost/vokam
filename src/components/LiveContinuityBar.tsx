@@ -432,7 +432,7 @@ export function LiveContinuityBar({
       <div className="rounded-2xl border border-violet-200 dark:border-violet-800/70 bg-white dark:bg-slate-900 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white font-mono text-sm font-bold tabular-nums">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0D1B32] dark:bg-[#E5A93C] text-[#FAF9F5] dark:text-[#0D1B32] font-mono text-sm font-bold tabular-nums">
               <Clock className="w-4 h-4" />
               <span>{formatDurationMMSS(elapsedSec)}</span>
             </div>

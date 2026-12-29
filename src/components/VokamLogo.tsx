@@ -7,6 +7,11 @@ interface VokamLogoProps {
   className?: string;
 }
 
+/**
+ * Vokam signature mark — "L'Arc Continu"
+ * Combines a sculpted open-book wing, an ascending compass-nib chevron,
+ * and dual sunlit-gold signal arcs representing unbroken lesson continuity.
+ */
 export function VokamLogo({
   size = 'md',
   showText = true,
@@ -14,9 +19,11 @@ export function VokamLogo({
   className = '',
 }: VokamLogoProps) {
   const uid = useId().replace(/:/g, '');
-  const bgId = `vk-bg-${uid}`;
-  const glowId = `vk-glow-${uid}`;
-  const wingId = `vk-wing-${uid}`;
+  const bgId = `vk-ink-${uid}`;
+  const haloId = `vk-halo-${uid}`;
+  const goldId = `vk-gold-${uid}`;
+  const backId = `vk-back-${uid}`;
+  const frontId = `vk-front-${uid}`;
   const clipId = `vk-clip-${uid}`;
 
   const iconSizes = {
@@ -27,8 +34,8 @@ export function VokamLogo({
 
   const textSizes = {
     sm: 'text-[17px]',
-    md: 'text-xl',
-    lg: 'text-2xl',
+    md: 'text-[21px]',
+    lg: 'text-[26px]',
   };
 
   return (
@@ -44,71 +51,99 @@ export function VokamLogo({
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id={bgId} x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#1D4ED8" />
-            <stop offset="52%" stopColor="#4338CA" />
-            <stop offset="100%" stopColor="#7C3AED" />
+          <linearGradient id={bgId} x1="36" y1="24" x2="476" y2="488" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#193A6E" />
+            <stop offset="50%" stopColor="#0D1B32" />
+            <stop offset="100%" stopColor="#07101E" />
           </linearGradient>
-          <radialGradient id={glowId} cx="22%" cy="16%" r="70%">
-            <stop offset="0%" stopColor="#93C5FD" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="#93C5FD" stopOpacity="0" />
+          <radialGradient id={haloId} cx="72%" cy="24%" r="54%">
+            <stop offset="0%" stopColor="#E5A93C" stopOpacity="0.20" />
+            <stop offset="100%" stopColor="#E5A93C" stopOpacity="0" />
           </radialGradient>
-          <linearGradient id={wingId} x1="166" y1="152" x2="256" y2="354" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#E0E7FF" />
-            <stop offset="100%" stopColor="#A5B4FC" />
+          <linearGradient id={goldId} x1="252" y1="98" x2="414" y2="254" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#F9D98C" />
+            <stop offset="55%" stopColor="#E5A93C" />
+            <stop offset="100%" stopColor="#C98316" />
+          </linearGradient>
+          <linearGradient id={backId} x1="120" y1="168" x2="256" y2="404" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#EDE8DA" />
+            <stop offset="100%" stopColor="#C5BDA8" />
+          </linearGradient>
+          <linearGradient id={frontId} x1="224" y1="404" x2="342" y2="178" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#F7F4EC" />
+            <stop offset="100%" stopColor="#FFFFFF" />
           </linearGradient>
           <clipPath id={clipId}>
-            <circle cx="166" cy="152" r="37.5" />
-            <circle cx="256" cy="354" r="37.5" />
-            <path d="M131.7 167.2 L221.7 369.2 L290.3 338.8 L200.3 136.8 Z" />
+            <rect x="0" y="0" width="512" height="512" rx="124" />
           </clipPath>
         </defs>
 
-        <rect x="0" y="0" width="512" height="512" rx="116" fill={`url(#${bgId})`} />
-        <rect x="0" y="0" width="512" height="512" rx="116" fill={`url(#${glowId})`} />
-        <rect x="2" y="2" width="508" height="508" rx="114" stroke="#FFFFFF" strokeOpacity="0.16" strokeWidth="3" />
-
-        <line
-          x1="166"
-          y1="152"
-          x2="256"
-          y2="354"
-          stroke={`url(#${wingId})`}
-          strokeWidth="75"
-          strokeLinecap="round"
-        />
-
         <g clipPath={`url(#${clipId})`}>
-          <line
-            x1="248"
-            y1="360"
-            x2="338"
-            y2="158"
-            stroke="#1E1B4B"
-            strokeOpacity="0.28"
-            strokeWidth="84"
+          <rect x="0" y="0" width="512" height="512" fill={`url(#${bgId})`} />
+          <rect x="0" y="0" width="512" height="512" fill={`url(#${haloId})`} />
+          <rect
+            x="5"
+            y="5"
+            width="502"
+            height="502"
+            rx="119"
+            stroke="#E5A93C"
+            strokeOpacity="0.34"
+            strokeWidth="4"
+          />
+
+          {/* Left sculpted open-book wing */}
+          <path
+            d="M114 202 C114 185 128 172 145 174 L182 179 C195 181 206 189 211 202 L266 346 L236 404 C224 412 206 406 198 391 L117 216 C115 211 114 206 114 202 Z"
+            fill={`url(#${backId})`}
+          />
+
+          {/* Folded crease shadow */}
+          <path
+            d="M211 202 L252 309 L230 356 L190 248 Z"
+            fill="#091324"
+            fillOpacity="0.22"
+          />
+
+          {/* Right ascending compass-nib wing */}
+          <path
+            d="M198 391 L276 226 C282 214 294 206 308 206 L332 206 C351 206 364 225 356 243 L276 393 C262 419 224 422 204 401 C201 398 199 394 198 391 Z"
+            fill={`url(#${frontId})`}
+          />
+
+          {/* Nib diamond aperture & gold center dot */}
+          <path d="M241 312 L257 346 L241 372 L225 346 Z" fill="#0D1B32" />
+          <circle cx="241" cy="346" r="6.5" fill="#E5A93C" />
+
+          {/* Signal beacon anchor dot */}
+          <circle cx="268" cy="144" r="14" fill={`url(#${goldId})`} />
+
+          {/* Dual unbroken sunlit-gold continuity arcs */}
+          <path
+            d="M312 134 A94 94 0 0 1 396 218"
+            stroke={`url(#${goldId})`}
+            strokeWidth="20"
+            strokeLinecap="round"
+          />
+          <path
+            d="M308 86 A144 144 0 0 1 444 222"
+            stroke={`url(#${goldId})`}
+            strokeWidth="24"
             strokeLinecap="round"
           />
         </g>
-
-        <line
-          x1="256"
-          y1="354"
-          x2="346"
-          y2="152"
-          stroke="#FFFFFF"
-          strokeWidth="75"
-          strokeLinecap="round"
-        />
       </svg>
 
       {showText && (
         <span
-          className={`${textSizes[size]} font-extrabold font-display tracking-[-0.03em] leading-none ${
-            inverted ? 'text-white' : 'text-slate-900 dark:text-white'
+          className={`${textSizes[size]} font-extrabold font-display tracking-[-0.035em] leading-none ${
+            inverted ? 'text-[#FAF9F5]' : 'text-[#0D1B32] dark:text-[#F5F3EC]'
           }`}
         >
-          Vo<span className={inverted ? 'text-violet-200' : 'text-violet-700 dark:text-violet-400'}>kam</span>
+          Vo
+          <span className={inverted ? 'text-[#E5A93C]' : 'text-[#163E8A] dark:text-[#E5A93C]'}>
+            kam
+          </span>
         </span>
       )}
     </span>

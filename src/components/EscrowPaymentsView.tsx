@@ -336,7 +336,7 @@ export const EscrowPaymentsView: React.FC<EscrowPaymentsViewProps> = ({ activeCh
                 60
               )
             }
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white font-bold text-sm shadow"
+            className="w-full py-3 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] font-bold text-sm shadow transition-colors cursor-pointer"
           >
             {t('Bloquer en attente du cours', 'Hold until lesson completes')}
           </button>

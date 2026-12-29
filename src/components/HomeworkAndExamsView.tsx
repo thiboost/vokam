@@ -705,7 +705,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
           </p>
         </div>
         {studentAverageOutOf20 !== null && (
-          <div className="rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white px-4 py-2.5 text-center shadow-sm">
+          <div className="rounded-xl bg-[#0D1B32] dark:bg-[#163E8A] text-[#FAF9F5] px-4 py-2.5 text-center shadow-sm">
             <div className="text-[11px] uppercase tracking-wider opacity-90">
               {t('Moyenne devoirs', 'Homework avg')}
             </div>
@@ -727,7 +727,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
           onClick={() => setTab('homework')}
           className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition ${
             tab === 'homework'
-              ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow'
+              ? 'bg-[#0D1B32] dark:bg-[#E5A93C] text-[#FAF9F5] dark:text-[#0D1B32] shadow-sm'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
           }`}
         >
@@ -738,7 +738,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
           onClick={() => setTab('exams')}
           className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition ${
             tab === 'exams'
-              ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow'
+              ? 'bg-[#0D1B32] dark:bg-[#E5A93C] text-[#FAF9F5] dark:text-[#0D1B32] shadow-sm'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
           }`}
         >
@@ -847,7 +847,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
           <div className="flex flex-wrap gap-3 pt-2">
             <button
               onClick={submitFinalExam}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white font-bold text-sm shadow"
+              className="px-6 py-3 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] font-bold text-sm shadow transition-colors cursor-pointer"
             >
               {t('Terminer et envoyer', 'Submit exam')}
             </button>
@@ -868,7 +868,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
             <div className="flex justify-end">
               <button
                 onClick={() => setShowCreateHw((v) => !v)}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white text-sm font-bold flex items-center gap-2 shadow"
+                className="px-4 py-2.5 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-bold flex items-center gap-2 shadow transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 {t('Créer un devoir', 'Create homework')}
@@ -1216,7 +1216,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
             <div className="flex justify-end">
               <button
                 onClick={() => setShowCreateExam((v) => !v)}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white text-sm font-bold flex items-center gap-2 shadow"
+                className="px-4 py-2.5 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-bold flex items-center gap-2 shadow transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 {t('Créer un examen final', 'Create final exam')}
@@ -1361,7 +1361,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
                     </div>
                     <button
                       onClick={() => startExam(ex)}
-                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white text-sm font-bold flex items-center justify-center gap-2"
+                      className="w-full py-2.5 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
                       <BookOpenCheck className="w-4 h-4" />
                       {myAttempt?.status === 'in_progress'

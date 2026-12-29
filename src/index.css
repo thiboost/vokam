@@ -8,25 +8,27 @@
 }
 
 :root {
-  --vokam-canvas: #F6F7FB;
+  --vokam-canvas: #FAF9F5;
   --vokam-surface: #FFFFFF;
-  --vokam-surface-subtle: #EFF1F8;
-  --vokam-border: #E3E6F0;
-  --vokam-ink: #0E1325;
-  --vokam-ink-muted: #525B75;
-  --vokam-blue: #1D4ED8;
-  --vokam-violet: #6D28D9;
+  --vokam-surface-subtle: #F2EFE7;
+  --vokam-border: #E4E0D5;
+  --vokam-ink: #0D1B32;
+  --vokam-ink-muted: #4E5A70;
+  --vokam-blue: #163E8A;
+  --vokam-gold: #B87A14;
+  --vokam-violet: #163E8A;
 }
 
 html.dark {
-  --vokam-canvas: #090C16;
-  --vokam-surface: #111626;
-  --vokam-surface-subtle: #182036;
-  --vokam-border: #222B45;
-  --vokam-ink: #F1F4FA;
-  --vokam-ink-muted: #9AA5C1;
-  --vokam-blue: #60A5FA;
-  --vokam-violet: #A78BFA;
+  --vokam-canvas: #0A0F1A;
+  --vokam-surface: #111827;
+  --vokam-surface-subtle: #192338;
+  --vokam-border: #243049;
+  --vokam-ink: #F5F3EC;
+  --vokam-ink-muted: #9AA6BC;
+  --vokam-blue: #5B96FF;
+  --vokam-gold: #E5A93C;
+  --vokam-violet: #E5A93C;
 }
 
 @layer base {
@@ -56,51 +58,51 @@ html.dark {
   }
 
   button, a, input, textarea, select {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 dark:focus-visible:ring-violet-400 dark:focus-visible:ring-offset-slate-950;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#163E8A] focus-visible:ring-offset-2 dark:focus-visible:ring-[#E5A93C] dark:focus-visible:ring-offset-[#0A0F1A];
   }
 }
 
 /* Gentle dark-mode defaults strictly via low-specificity :where() so explicit Tailwind dark:* classes always win */
 :where(html.dark) .bg-white:not([class*="dark:bg-"]) {
-  background-color: #111626;
+  background-color: #111827;
 }
 
 :where(html.dark) .bg-slate-50:not([class*="dark:bg-"]),
 :where(html.dark) .bg-slate-50\/70:not([class*="dark:bg-"]) {
-  background-color: #161D31;
+  background-color: #161F33;
 }
 
 :where(html.dark) .bg-slate-100:not([class*="dark:bg-"]),
 :where(html.dark) .bg-slate-200\/70:not([class*="dark:bg-"]) {
-  background-color: #1C253D;
+  background-color: #1C2740;
 }
 
 :where(html.dark) .bg-\[\#F4F6F9\]:not([class*="dark:bg-"]),
 :where(html.dark) .bg-\[\#F7F8FA\]:not([class*="dark:bg-"]) {
-  background-color: #090C16;
+  background-color: #0A0F1A;
 }
 
 :where(html.dark) .border-slate-200:not([class*="dark:border-"]),
 :where(html.dark) .border-slate-100:not([class*="dark:border-"]) {
-  border-color: #222B45;
+  border-color: #243049;
 }
 
 :where(html.dark) .text-slate-900:not([class*="dark:text-"]),
 :where(html.dark) .text-slate-800:not([class*="dark:text-"]) {
-  color: #F1F4FA;
+  color: #F5F3EC;
 }
 
 :where(html.dark) .text-slate-700:not([class*="dark:text-"]) {
-  color: #CBD5E1;
+  color: #D2DAE8;
 }
 
 :where(html.dark) .text-slate-600:not([class*="dark:text-"]) {
-  color: #9AA5C1;
+  color: #9AA6BC;
 }
 
 :where(html.dark) .text-slate-500:not([class*="dark:text-"]),
 :where(html.dark) .text-slate-400:not([class*="dark:text-"]) {
-  color: #828EAD;
+  color: #8492AC;
 }
 
 :where(html.dark) .bg-blue-50:not([class*="dark:bg-"]) {
@@ -155,22 +157,23 @@ html.dark {
   justify-content: center;
   gap: 10px;
   background-color: #FFFFFF;
-  color: #1F1F1F;
-  border: 1px solid #D5DAE6;
+  color: #0D1B32;
+  border: 1px solid #D8D3C6;
   border-radius: 12px;
-  padding: 0 20px;
-  height: 46px;
+  padding: 0 22px;
+  height: 48px;
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease, box-shadow 150ms ease;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
   white-space: nowrap;
 }
 
 .gsi-material-button:hover {
-  background-color: #F8FAFC;
-  box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.28);
+  background-color: #FAF9F5;
+  border-color: #B87A14;
+  box-shadow: 0 8px 22px -12px rgba(13, 27, 50, 0.25);
   transform: translateY(-1px);
 }
 
@@ -179,13 +182,14 @@ html.dark {
 }
 
 html.dark .gsi-material-button {
-  background-color: #FFFFFF;
-  color: #0E1325;
-  border-color: #E2E8F0;
+  background-color: #F5F3EC;
+  color: #0D1B32;
+  border-color: #E4E0D5;
 }
 
 html.dark .gsi-material-button:hover {
-  background-color: #F1F5F9;
+  background-color: #FFFFFF;
+  border-color: #E5A93C;
 }
 
 .pb-safe {
