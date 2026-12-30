@@ -25,6 +25,14 @@ import {
   shouldAutoAcceptCachedSession,
   writeRememberSession,
 } from './authPreferences';
+import {
+  buildFallbackUserProfile,
+  classifyProfileSyncError,
+  clearCachedUserProfile,
+  getProfileSyncNotice,
+  readCachedUserProfile,
+  writeCachedUserProfile,
+} from './profileSyncUtils';
 import { FIELD_LIMITS, truncateText } from './validation';
 import type { UserProfile, UserRole } from '../types';
 
@@ -54,6 +62,8 @@ interface AuthContextValue {
   saveUserLanguage: (lang: 'fr' | 'en') => Promise<void>;
   userLanguage: 'fr' | 'en' | null;
   authError: string | null;
+  authNoticeTone: 'info' | 'error' | null;
+  clearAuthError: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -66,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [previewAsStudent, setPreviewAsStudent] = useState(false);
   const [meetAccessToken, setMeetAccessToken] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authNoticeTone, setAuthNoticeTone] = useState<'info' | 'error' | null>(null);
   const [rememberSession, setRememberSessionState] = useState<boolean>(() => readRememberSession());
   const [userLanguage, setUserLanguage] = useState<'fr' | 'en' | null>(null);
   const rememberSessionRef = useRef<boolean>(rememberSession);
@@ -74,47 +85,83 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isPrimaryAdmin = Boolean(user && user.emailVerified && user.email === INITIAL_ADMIN_EMAIL);
   const isAdmin = isPrimaryAdmin || isDelegatedAdmin;
 
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
+    setAuthNoticeTone(null);
+  }, []);
+
   const syncUserProfile = useCallback(async (firebaseUser: User) => {
     const userRef = doc(db, 'users', firebaseUser.uid);
     const privateRef = doc(db, 'users', firebaseUser.uid, 'private', 'info');
     const isAdminUser = Boolean(firebaseUser.emailVerified && firebaseUser.email === INITIAL_ADMIN_EMAIL);
-    const safeName = truncateText(
-      firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Utilisateur',
-      FIELD_LIMITS.displayName.max
-    );
+    const cachedProfile = readCachedUserProfile(firebaseUser.uid);
+    const fallbackProfile = buildFallbackUserProfile({
+      uid: firebaseUser.uid,
+      displayName: firebaseUser.displayName,
+      email: firebaseUser.email,
+      isAdmin: isAdminUser,
+    });
+    const safeName = fallbackProfile.displayName;
 
-    try {
-      // Check delegated admin status in /admins/{uid} (read allowed for owner)
-      if (!isAdminUser) {
-        try {
-          const adminSnap = await getDoc(doc(db, 'admins', firebaseUser.uid));
-          setIsDelegatedAdmin(adminSnap.exists());
-        } catch {
-          setIsDelegatedAdmin(false);
-        }
-      } else {
-        setIsDelegatedAdmin(true);
-        // Ensure primary admin doc exists (no-op if already created)
-        try {
-          await setDoc(
-            doc(db, 'admins', firebaseUser.uid),
-            {
-              uid: firebaseUser.uid,
-              email: firebaseUser.email || '',
-              displayName: safeName,
-              promotedBy: 'system',
-              updatedAt: serverTimestamp(),
-            },
-            { merge: true }
-          );
-        } catch {
-          // non-blocking
-        }
+    // Immediately show cached or fallback profile so the workspace is usable offline or on slow links
+    setProfile((prev) => {
+      if (prev && prev.uid === firebaseUser.uid) return prev;
+      return cachedProfile ?? fallbackProfile;
+    });
+
+    // 1. Check/bootstrap admin status (non-blocking)
+    if (!isAdminUser) {
+      try {
+        const adminSnap = await getDoc(doc(db, 'admins', firebaseUser.uid));
+        setIsDelegatedAdmin(adminSnap.exists());
+      } catch {
+        setIsDelegatedAdmin(false);
       }
+    } else {
+      setIsDelegatedAdmin(true);
+      try {
+        await setDoc(
+          doc(db, 'admins', firebaseUser.uid),
+          {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email || '',
+            displayName: safeName,
+            promotedBy: 'system',
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      } catch {
+        // non-blocking
+      }
+    }
 
+    // 2. Load or create primary user profile document
+    try {
       const snap = await getDoc(userRef);
       if (snap.exists()) {
-        setProfile(snap.data() as UserProfile);
+        const rawData = snap.data() as UserProfile;
+        const resolvedRole: UserRole =
+          rawData.role === 'teacher' || rawData.role === 'student'
+            ? rawData.role
+            : fallbackProfile.role;
+        const hydrated: UserProfile = {
+          ...rawData,
+          uid: firebaseUser.uid,
+          displayName: truncateText((rawData.displayName || safeName).trim() || safeName, FIELD_LIMITS.displayName.max),
+          role: resolvedRole,
+        };
+        setProfile(hydrated);
+        writeCachedUserProfile(hydrated);
+      } else if (!firebaseUser.emailVerified) {
+        // Firestore rules require verified email to create /users/{uid}
+        const notice = getProfileSyncNotice('permission', {
+          emailVerified: false,
+          hasCachedProfile: Boolean(cachedProfile),
+        });
+        setAuthError(notice.message);
+        setAuthNoticeTone(notice.tone);
+        return;
       } else {
         let assignedRole: UserRole = isAdminUser ? 'teacher' : 'student';
         if (!isAdminUser) {
@@ -134,35 +181,68 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           updatedAt: serverTimestamp(),
         };
         await setDoc(userRef, newProfile);
-        setProfile({
+        const createdProfile: UserProfile = {
           uid: firebaseUser.uid,
           displayName: safeName,
           role: assignedRole,
-        });
+        };
+        setProfile(createdProfile);
+        writeCachedUserProfile(createdProfile);
       }
 
-      if (firebaseUser.email) {
-        const safeEmail = truncateText(firebaseUser.email, 254);
-        await setDoc(
-          privateRef,
-          { email: safeEmail, updatedAt: serverTimestamp() },
-          { merge: true }
+      // Profile loaded/created cleanly: clear any previous sync notice
+      setAuthError(null);
+      setAuthNoticeTone(null);
+    } catch (error) {
+      const kind = classifyProfileSyncError(error);
+      if (kind === 'offline') {
+        console.warn('Profile sync paused (offline/unreachable):', error);
+      } else {
+        // Preserve structured Firestore diagnostic log without breaking the UI
+        console.error(
+          'Firestore Error:',
+          JSON.stringify({
+            error: error instanceof Error ? error.message : String(error),
+            operationType: OperationType.WRITE,
+            path: `users/${firebaseUser.uid}`,
+            authInfo: {
+              userId: firebaseUser.uid,
+              email: firebaseUser.email,
+              emailVerified: firebaseUser.emailVerified,
+            },
+          })
         );
       }
+      const notice = getProfileSyncNotice(kind, {
+        emailVerified: firebaseUser.emailVerified,
+        hasCachedProfile: Boolean(cachedProfile),
+      });
+      setAuthError(notice.message);
+      setAuthNoticeTone(notice.tone);
+      return;
+    }
 
+    // 3. Sync private email record (isolated, overwrite exact schema keys to avoid stale field denials)
+    if (firebaseUser.email && firebaseUser.emailVerified) {
       try {
-        const prefSnap = await getDoc(doc(db, 'users', firebaseUser.uid, 'private', 'preferences'));
-        if (prefSnap.exists()) {
-          const prefLang = (prefSnap.data() as { lang?: unknown }).lang;
-          if (prefLang === 'fr' || prefLang === 'en') {
-            setUserLanguage(prefLang);
-          }
-        }
-      } catch {
-        // non-blocking preference fetch
+        const safeEmail = truncateText(firebaseUser.email, 254);
+        await setDoc(privateRef, { email: safeEmail, updatedAt: serverTimestamp() });
+      } catch (error) {
+        console.warn('Non-blocking private email sync skipped:', error);
       }
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `users/${firebaseUser.uid}`);
+    }
+
+    // 4. Load saved language preference (isolated)
+    try {
+      const prefSnap = await getDoc(doc(db, 'users', firebaseUser.uid, 'private', 'preferences'));
+      if (prefSnap.exists()) {
+        const prefLang = (prefSnap.data() as { lang?: unknown }).lang;
+        if (prefLang === 'fr' || prefLang === 'en') {
+          setUserLanguage(prefLang);
+        }
+      }
+    } catch {
+      // non-blocking preference fetch
     }
   }, []);
 
@@ -199,16 +279,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setUser(firebaseUser);
       setAuthError(null);
+      setAuthNoticeTone(null);
       if (firebaseUser) {
         if (cachedMeetAccessToken) {
           setMeetAccessToken(cachedMeetAccessToken);
         }
-        try {
-          await syncUserProfile(firebaseUser);
-        } catch (err) {
-          setAuthError('Impossible de charger votre profil. Veuillez réessayer.');
-          console.error(err);
-        }
+        await syncUserProfile(firebaseUser);
       } else {
         cachedMeetAccessToken = null;
         setMeetAccessToken(null);
@@ -220,6 +296,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAuthReady(true);
     });
     return unsubscribe;
+  }, [syncUserProfile]);
+
+  // Automatically re-sync the user profile once the device regains connectivity
+  useEffect(() => {
+    const handleOnline = () => {
+      if (auth.currentUser) {
+        void syncUserProfile(auth.currentUser);
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
   }, [syncUserProfile]);
 
   const performPopupSignIn = useCallback(async (provider: GoogleAuthProvider): Promise<string | null> => {
@@ -272,6 +359,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginWithGoogle = useCallback(async () => {
     setAuthError(null);
+    setAuthNoticeTone(null);
     try {
       await performPopupSignIn(googleProvider);
     } catch (error) {
@@ -279,12 +367,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         error,
         'La connexion a échoué. Vérifiez que les fenêtres pop-up sont autorisées.'
       );
-      if (message) setAuthError(message);
+      if (message) {
+        setAuthError(message);
+        setAuthNoticeTone('error');
+      }
     }
   }, [performPopupSignIn]);
 
   const switchAccount = useCallback(async () => {
     setAuthError(null);
+    setAuthNoticeTone(null);
     try {
       cachedMeetAccessToken = null;
       setMeetAccessToken(null);
@@ -294,7 +386,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         error,
         'Impossible de changer de compte. Vérifiez que les fenêtres pop-up sont autorisées.'
       );
-      if (message) setAuthError(message);
+      if (message) {
+        setAuthError(message);
+        setAuthNoticeTone('error');
+      }
     }
   }, [performPopupSignIn]);
 
@@ -314,6 +409,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const connectGoogleMeetAuth = useCallback(async (): Promise<string | null> => {
     setAuthError(null);
+    setAuthNoticeTone(null);
     try {
       return await performPopupSignIn(googleWorkspaceProvider);
     } catch (error) {
@@ -321,7 +417,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         error,
         'Autorisation Google Workspace annulée ou bloquée. Autorisez les fenêtres pop-up.'
       );
-      if (message) setAuthError(message);
+      if (message) {
+        setAuthError(message);
+        setAuthNoticeTone('error');
+      }
       return null;
     }
   }, [performPopupSignIn]);
@@ -333,8 +432,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     setAuthError(null);
+    setAuthNoticeTone(null);
     const uid = auth.currentUser?.uid;
-    if (uid) clearLastActiveTab(uid);
+    if (uid) {
+      clearLastActiveTab(uid);
+      clearCachedUserProfile(uid);
+    }
     hasExplicitSignInRef.current = false;
     cachedMeetAccessToken = null;
     setMeetAccessToken(null);
@@ -345,19 +448,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     if (!auth.currentUser) return;
-    try {
-      const snap = await getDoc(doc(db, 'users', auth.currentUser.uid));
-      if (snap.exists()) {
-        setProfile(snap.data() as UserProfile);
-      }
-      if (!isPrimaryAdmin) {
-        const adminSnap = await getDoc(doc(db, 'admins', auth.currentUser.uid));
-        setIsDelegatedAdmin(adminSnap.exists());
-      }
-    } catch {
-      // Non-blocking refresh
-    }
-  }, [isPrimaryAdmin]);
+    await syncUserProfile(auth.currentUser);
+  }, [syncUserProfile]);
 
   const updateDisplayName = useCallback(async (nextName: string) => {
     if (!auth.currentUser) throw new Error('Vous devez être connecté.');
@@ -371,7 +463,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         displayName: safeName,
         updatedAt: serverTimestamp(),
       });
-      setProfile((prev) => (prev ? { ...prev, displayName: safeName } : prev));
+      setProfile((prev) => {
+        if (!prev) return prev;
+        const next = { ...prev, displayName: safeName };
+        writeCachedUserProfile(next);
+        return next;
+      });
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
     }
@@ -419,6 +516,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         saveUserLanguage,
         userLanguage,
         authError,
+        authNoticeTone,
+        clearAuthError,
       }}
     >
       {children}

@@ -99,6 +99,11 @@ export function LocationShareCard({
     setBusy('gps');
     setFeedback(null);
     try {
+      try {
+        window.localStorage.setItem(`vokam_geo_once_${userId}`, '1');
+      } catch {
+        // ignore storage errors
+      }
       const coords = await requestBrowserGeolocation();
       const saved = await saveMyUserLocation({
         uid: userId,
@@ -116,7 +121,7 @@ export function LocationShareCard({
       onLocationChanged?.(saved);
       setFeedback({
         type: 'ok',
-        text: t('Position GPS enregistrée et partagée avec vos enseignants et l’admin.', 'GPS location saved and shared with your teachers and admin.'),
+        text: t('Position enregistrée une seule fois. Vous n’aurez plus à autoriser la localisation.', 'Location saved once. You will not be prompted again.'),
       });
     } catch (err) {
       setFeedback({ type: 'err', text: getFriendlyLocationError(err, lang) });
@@ -181,7 +186,7 @@ export function LocationShareCard({
 
   return (
     <section
-      className={`rounded-2xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] ${
+      className={`rounded-2xl bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] ${
         compact ? 'p-4 sm:p-5 space-y-3.5' : 'p-5 sm:p-6 space-y-4'
       }`}
     >
@@ -191,7 +196,7 @@ export function LocationShareCard({
             className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
               current
                 ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                : 'bg-blue-50 dark:bg-violet-950/50 text-blue-700 dark:text-violet-400'
+                : 'bg-blue-50 dark:bg-violet-950/50 text-blue-700 dark:text-sky-300'
             }`}
           >
             <MapPin className="w-5 h-5" />
@@ -237,7 +242,7 @@ export function LocationShareCard({
           {t('Vérification de votre position…', 'Checking your location…')}
         </p>
       ) : current ? (
-        <div className="rounded-xl bg-[#F6F7FB] dark:bg-[#182036] border border-[#E3E6F0] dark:border-[#222B45] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="rounded-xl bg-[#F0F9FF] dark:bg-[#152D4A] border border-[#BAE6FD] dark:border-[#1E3A5F] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="min-w-0 space-y-0.5">
             <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
               {formatLocationLabel(current)}
@@ -253,7 +258,7 @@ export function LocationShareCard({
               href={externalMapUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-violet-400 hover:underline shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-sky-300 hover:underline shrink-0"
             >
               {t('Voir sur carte', 'Open map')}
               <ExternalLink className="w-3.5 h-3.5" />
@@ -267,7 +272,7 @@ export function LocationShareCard({
           type="button"
           disabled={busy !== null}
           onClick={() => void handleShareGps()}
-          className="inline-flex items-center gap-2 px-3.5 h-9 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-3.5 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
         >
           {busy === 'gps' ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -283,7 +288,7 @@ export function LocationShareCard({
           type="button"
           disabled={busy !== null}
           onClick={() => setShowManual((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] hover:bg-slate-50 dark:hover:bg-[#182036] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] hover:bg-slate-50 dark:hover:bg-[#152D4A] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer disabled:opacity-50"
         >
           <MapPin className="w-3.5 h-3.5" />
           {t('Choisir une ville', 'Pick a city')}
@@ -309,7 +314,7 @@ export function LocationShareCard({
           <button
             type="button"
             onClick={onOpenLocationsTab}
-            className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl border border-blue-200 dark:border-violet-800 bg-blue-50 dark:bg-violet-950/40 text-xs font-semibold text-blue-700 dark:text-violet-300 hover:bg-blue-100 dark:hover:bg-violet-900/50 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl border border-blue-200 dark:border-violet-800 bg-blue-50 dark:bg-violet-950/40 text-xs font-semibold text-blue-700 dark:text-sky-300 hover:bg-blue-100 dark:hover:bg-violet-900/50 transition-colors cursor-pointer"
           >
             {t('Voir la carte des utilisateurs', 'Open user locations map')}
           </button>
@@ -319,7 +324,7 @@ export function LocationShareCard({
       {showManual && (
         <form
           onSubmit={handleSaveManual}
-          className="rounded-xl bg-[#F6F7FB] dark:bg-[#182036] border border-[#E3E6F0] dark:border-[#222B45] p-4 space-y-3"
+          className="rounded-xl bg-[#F0F9FF] dark:bg-[#152D4A] border border-[#BAE6FD] dark:border-[#1E3A5F] p-4 space-y-3"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
@@ -356,7 +361,7 @@ export function LocationShareCard({
             <button
               type="submit"
               disabled={busy !== null}
-              className="px-3.5 h-8 rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="px-3.5 h-8 rounded-lg bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               {busy === 'manual' ? t('Enregistrement…', 'Saving…') : t('Enregistrer cette ville', 'Save city')}
             </button>

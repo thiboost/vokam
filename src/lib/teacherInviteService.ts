@@ -153,6 +153,8 @@ export async function completeTeacherOnboarding(input: {
   specialty: string;
   bio: string;
   whatsapp: string;
+  cniNumber?: string;
+  cniPhotoUrl?: string;
   invite?: TeacherInvite | null;
   existingRecord?: TeacherRecord | null;
 }): Promise<TeacherRecord> {
@@ -160,12 +162,20 @@ export async function completeTeacherOnboarding(input: {
   const safeSpecialty = truncateText(input.specialty.trim(), 120);
   const safeBio = truncateText(input.bio.trim(), 500);
   const safeWhatsapp = truncateText(input.whatsapp.trim(), 30);
+  const safeCniNumber = truncateText((input.cniNumber || '').trim(), 60);
+  const safeCniPhotoUrl =
+    input.cniPhotoUrl && input.cniPhotoUrl.startsWith('https://')
+      ? input.cniPhotoUrl.slice(0, 500)
+      : '';
 
   if (safeName.length < 2) {
     throw new Error('Veuillez saisir votre nom complet (minimum 2 caractères).');
   }
   if (safeSpecialty.length < 2) {
     throw new Error('Indiquez votre spécialité ou les matières que vous enseignez.');
+  }
+  if (!input.invite && !input.existingRecord && safeCniNumber.length < 5) {
+    throw new Error('Veuillez renseigner votre numéro de CNI (au moins 5 caractères).');
   }
 
   const batch = writeBatch(db);
@@ -191,6 +201,12 @@ export async function completeTeacherOnboarding(input: {
       specialty: safeSpecialty,
       bio: safeBio,
       whatsapp: safeWhatsapp,
+      cniNumber: safeCniNumber,
+      cniPhotoUrl: safeCniPhotoUrl,
+      approvalStatus: 'approved',
+      certificationStatus: 'none',
+      certificationPaid: false,
+      annualFeeXaf: 2000,
       onboardingCompleted: true,
       assignedCourseId: input.invite.assignedCourseId || '',
       assignedSubject: input.invite.assignedSubject || '',
@@ -209,6 +225,8 @@ export async function completeTeacherOnboarding(input: {
       specialty: safeSpecialty,
       bio: safeBio,
       whatsapp: safeWhatsapp,
+      cniNumber: safeCniNumber || input.existingRecord.cniNumber || '',
+      cniPhotoUrl: safeCniPhotoUrl || input.existingRecord.cniPhotoUrl || '',
       onboardingCompleted: true,
       updatedAt: serverTimestamp(),
     });
@@ -218,7 +236,33 @@ export async function completeTeacherOnboarding(input: {
       updatedAt: serverTimestamp(),
     });
   } else {
-    throw new Error('Un code d’invitation administrateur valide est requis pour devenir enseignant.');
+    // Open teacher onboarding with CNI number + CNI photo (pending admin certification)
+    batch.set(teacherRef, {
+      uid: input.uid,
+      displayName: safeName,
+      grantedBy: input.uid,
+      inviteCode: '',
+      specialty: safeSpecialty,
+      bio: safeBio,
+      whatsapp: safeWhatsapp,
+      cniNumber: safeCniNumber,
+      cniPhotoUrl: safeCniPhotoUrl,
+      approvalStatus: 'pending',
+      certificationStatus: 'pending',
+      certificationPaid: false,
+      annualFeeXaf: 2000,
+      onboardingCompleted: true,
+      assignedCourseId: '',
+      assignedSubject: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.update(userRef, {
+      displayName: safeName,
+      role: 'teacher',
+      updatedAt: serverTimestamp(),
+    });
   }
 
   try {
@@ -226,11 +270,17 @@ export async function completeTeacherOnboarding(input: {
     return {
       uid: input.uid,
       displayName: safeName,
-      grantedBy: input.existingRecord?.grantedBy || input.invite?.createdBy || '',
+      grantedBy: input.existingRecord?.grantedBy || input.invite?.createdBy || input.uid,
       inviteCode: input.existingRecord?.inviteCode || input.invite?.code || '',
       specialty: safeSpecialty,
       bio: safeBio,
       whatsapp: safeWhatsapp,
+      cniNumber: safeCniNumber || input.existingRecord?.cniNumber || '',
+      cniPhotoUrl: safeCniPhotoUrl || input.existingRecord?.cniPhotoUrl || '',
+      approvalStatus: input.invite ? 'approved' : input.existingRecord?.approvalStatus || 'pending',
+      certificationStatus: input.existingRecord?.certificationStatus || (input.invite ? 'none' : 'pending'),
+      certificationPaid: Boolean(input.existingRecord?.certificationPaid),
+      annualFeeXaf: 2000,
       onboardingCompleted: true,
       assignedCourseId: input.existingRecord?.assignedCourseId || input.invite?.assignedCourseId || '',
       assignedSubject: input.existingRecord?.assignedSubject || input.invite?.assignedSubject || '',

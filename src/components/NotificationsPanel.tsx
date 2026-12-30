@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Bell,
   Calendar,
@@ -219,22 +220,24 @@ export function NotificationsPanel({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="relative inline-flex items-center justify-center gap-2 h-9 sm:h-10 min-w-[36px] sm:min-w-[40px] px-2 sm:px-3 rounded-lg border border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#192338] text-[#0D1B32] dark:text-[#F5F3EC] hover:border-[#163E8A] dark:hover:border-[#E5A93C] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+        className="relative inline-flex items-center justify-center gap-2 h-9 sm:h-10 min-w-[36px] sm:min-w-[40px] px-2 sm:px-3 rounded-lg border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#152D4A] text-[#0C2340] dark:text-[#F0F9FF] hover:border-[#0284C7] dark:hover:border-[#38BDF8] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
       >
         <Bell className="w-4 h-4 shrink-0" />
         <span className="hidden lg:inline text-xs font-semibold">
           {t('Notifications', 'Notifications')}
         </span>
         {unreadCount > 0 && (
-          <span className="min-w-[18px] h-[18px] px-1 rounded-md bg-[#0D1B32] dark:bg-[#E5A93C] text-[#E5A93C] dark:text-[#0D1B32] text-[10px] font-mono font-semibold flex items-center justify-center tabular-nums">
+          <span className="min-w-[18px] h-[18px] px-1 rounded-md bg-[#0284C7] dark:bg-[#38BDF8] text-white dark:text-[#071324] text-[10px] font-mono font-semibold flex items-center justify-center tabular-nums">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-end sm:items-stretch sm:justify-end animate-fade-in"
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[140] bg-slate-950/50 backdrop-blur-sm flex items-end sm:items-stretch sm:justify-end animate-fade-in"
           role="dialog"
           aria-modal="true"
           aria-label={t('Notifications', 'Notifications')}
@@ -242,15 +245,15 @@ export function NotificationsPanel({
             if (e.target === e.currentTarget) setOpen(false);
           }}
         >
-          <div className="w-full sm:w-[400px] sm:max-w-[92vw] max-h-[85dvh] sm:max-h-screen bg-white dark:bg-[#111827] rounded-t-3xl sm:rounded-none sm:border-l border-t sm:border-t-0 border-[#E4E0D5] dark:border-[#243049] flex flex-col overflow-hidden pb-safe animate-modal-pop">
-            <div className="w-10 h-1 bg-[#D8D3C6] dark:bg-[#33415C] rounded-full mx-auto mt-2.5 sm:hidden" />
+          <div className="w-full sm:w-[400px] sm:max-w-[92vw] max-h-[85dvh] sm:max-h-screen bg-white dark:bg-[#0E2038] rounded-t-3xl sm:rounded-none sm:border-l border-t sm:border-t-0 border-[#BAE6FD] dark:border-[#1E3A5F] flex flex-col overflow-hidden pb-safe animate-modal-pop">
+            <div className="w-10 h-1 bg-[#BAE6FD] dark:bg-[#1E3A5F] rounded-full mx-auto mt-2.5 sm:hidden" />
 
-            <div className="px-5 py-4 border-b border-[#E4E0D5] dark:border-[#243049] flex items-center justify-between gap-3">
+            <div className="px-5 py-4 border-b border-[#BAE6FD] dark:border-[#1E3A5F] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-base font-bold font-display text-[#0D1B32] dark:text-[#F5F3EC]">
+                <h2 className="text-base font-bold font-display text-[#0C2340] dark:text-[#F0F9FF]">
                   {t('Notifications', 'Notifications')}
                 </h2>
-                <p className="text-xs text-[#4E5A70] dark:text-[#9AA6BC] tabular-nums">
+                <p className="text-xs text-[#476282] dark:text-[#93B4D8] tabular-nums">
                   {unreadCount > 0
                     ? t(
                         `${unreadCount} non lue${unreadCount > 1 ? 's' : ''}`,
@@ -264,7 +267,7 @@ export function NotificationsPanel({
                   <button
                     type="button"
                     onClick={handleMarkAllRead}
-                    className="text-xs font-semibold text-[#163E8A] dark:text-[#E5A93C] hover:underline px-2 py-1 cursor-pointer whitespace-nowrap"
+                    className="text-xs font-semibold text-[#0284C7] dark:text-[#38BDF8] hover:underline px-2 py-1 cursor-pointer whitespace-nowrap"
                   >
                     {t('Tout lire', 'Mark all read')}
                   </button>
@@ -273,14 +276,14 @@ export function NotificationsPanel({
                   type="button"
                   aria-label={t('Fermer', 'Close')}
                   onClick={() => setOpen(false)}
-                  className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4E5A70] dark:text-[#9AA6BC] hover:bg-[#F2EFE7] dark:hover:bg-[#192338] cursor-pointer"
+                  className="w-9 h-9 flex items-center justify-center rounded-lg text-[#476282] dark:text-[#93B4D8] hover:bg-[#E0F2FE] dark:hover:bg-[#152D4A] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-[#E4E0D5] dark:divide-[#243049]">
+            <div className="flex-1 overflow-y-auto divide-y divide-[#BAE6FD] dark:divide-[#1E3A5F]">
               {items.length === 0 ? (
                 <div className="p-10 text-center space-y-2">
                   <Bell className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto" />
@@ -304,15 +307,15 @@ export function NotificationsPanel({
                       key={item.id}
                       type="button"
                       onClick={() => handleOpenItem(item)}
-                      className={`w-full text-left px-5 py-4 hover:bg-[#FAF9F5] dark:hover:bg-[#192338] transition-colors flex items-start gap-3 cursor-pointer ${
-                        unread ? 'bg-[#F2EFE7]/70 dark:bg-[#E5A93C]/10' : 'bg-transparent'
+                      className={`w-full text-left px-5 py-4 hover:bg-[#F0F9FF] dark:hover:bg-[#152D4A] transition-colors flex items-start gap-3 cursor-pointer ${
+                        unread ? 'bg-[#E0F2FE]/70 dark:bg-[#38BDF8]/10' : 'bg-transparent'
                       }`}
                     >
                       <div
                         className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                           unread
-                            ? 'bg-[#0D1B32] dark:bg-[#E5A93C]/20 text-[#E5A93C]'
-                            : 'bg-[#F2EFE7] dark:bg-[#192338] text-[#4E5A70] dark:text-[#9AA6BC]'
+                            ? 'bg-[#0284C7] dark:bg-[#38BDF8]/20 text-[#38BDF8]'
+                            : 'bg-[#E0F2FE] dark:bg-[#152D4A] text-[#476282] dark:text-[#93B4D8]'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
@@ -347,8 +350,9 @@ export function NotificationsPanel({
               )}
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </>
   );
 }

@@ -275,7 +275,7 @@ export function FlashcardsView({
             Révision espacée intelligente · Cartes privées synchronisées · Propulsé par Assistant IA Vokam
           </p>
           <h2 className="text-2xl sm:text-3xl font-semibold font-display text-slate-900 dark:text-white tracking-tight mt-1 flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-blue-700 text-white flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
               <Layers className="w-5 h-5" />
             </span>
             <span>Flashcards IA</span>
@@ -285,7 +285,7 @@ export function FlashcardsView({
         <div className="flex items-center gap-3 text-xs">
           <div className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <span className="text-slate-500 dark:text-slate-400">À revoir : </span>
-            <strong className="text-blue-700 dark:text-blue-400 font-mono">{totalDue}</strong>
+            <strong className="text-sky-600 dark:text-sky-300 font-mono">{totalDue}</strong>
           </div>
           <div className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <span className="text-slate-500 dark:text-slate-400">Paquets : </span>
@@ -309,13 +309,13 @@ export function FlashcardsView({
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold font-display text-slate-900 dark:text-white flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+            <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-300" />
             <span>Générer depuis une leçon avec Assistant IA Vokam</span>
           </h3>
           <button
             type="button"
             onClick={() => setShowManual((v) => !v)}
-            className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+            className="text-xs font-medium text-sky-600 dark:text-sky-300 hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Carte manuelle</span>
@@ -367,7 +367,7 @@ export function FlashcardsView({
             type="button"
             disabled={generating || !activeCourse}
             onClick={() => void handleGenerateWithAI()}
-            className="md:col-span-2 min-h-[42px] rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="md:col-span-2 min-h-[42px] rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Brain className="w-4 h-4" />
             <span>{generating ? 'Génération…' : 'Générer'}</span>
@@ -445,7 +445,7 @@ export function FlashcardsView({
               <button
                 type="button"
                 onClick={() => startStudySession(activeDeck, true)}
-                className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer"
               >
                 Revoir tout le paquet
               </button>
@@ -563,7 +563,7 @@ export function FlashcardsView({
                   <button
                     type="button"
                     onClick={() => startStudySession(deck)}
-                    className="w-full min-h-[38px] rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer"
+                    className="w-full min-h-[38px] rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer"
                   >
                     {dueCount > 0 ? `Réviser (${dueCount})` : 'Revoir tout'}
                   </button>

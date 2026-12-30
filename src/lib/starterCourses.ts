@@ -382,6 +382,197 @@ export const STARTER_TUTORING_COURSES: StarterTutoringCourse[] = [
       { title: 'Marked GCE mock paper', durationMin: 60, detail: 'Full walkthrough based on the marking rubric.' },
     ],
   },
+  {
+    id: 'tut-math-tle-analyse',
+    subject: 'Mathématiques',
+    classLevel: 'Première / Terminale',
+    system: 'bilingual',
+    titleFr: 'Dérivées, limites, logarithmes & probabilités',
+    titleEn: 'Derivatives, limits, logarithms & probability',
+    summaryFr: 'Acquérir de vrais automatismes d’analyse et réussir les problèmes de type Bac C/D ou GCE A-Level.',
+    summaryEn: 'Build strong calculus habits and solve full Bac or GCE A-Level problems with confidence.',
+    rateXaf: 2500,
+    modulesFr: [
+      { title: 'Limites & continuité', durationMin: 60, detail: 'Formes indéterminées, asymptotes et théorème des valeurs intermédiaires.' },
+      { title: 'Dérivation & variations', durationMin: 60, detail: 'Tableau de variations complet, tangentes et optimisation.' },
+      { title: 'Probabilités conditionnelles', durationMin: 60, detail: 'Arbres pondérés, formule de Bayes et exercices corrigés.' },
+    ],
+    modulesEn: [
+      { title: 'Limits & continuity', durationMin: 60, detail: 'Indeterminate forms, asymptotes and intermediate value theorem.' },
+      { title: 'Differentiation & curves', durationMin: 60, detail: 'Turning points, tangents and curve sketching.' },
+      { title: 'Conditional probability', durationMin: 60, detail: 'Probability trees, Bayes rule and exam problems.' },
+    ],
+  },
+  {
+    id: 'tut-physics-optique-ondes',
+    subject: 'Physique-Chimie',
+    classLevel: 'Seconde → Terminale',
+    system: 'bilingual',
+    titleFr: 'Optique géométrique, ondes mécaniques & électricité',
+    titleEn: 'Geometric optics, mechanical waves & circuits',
+    summaryFr: 'Comprendre visuellement les lentilles, la loi d’Ohm, les circuits série/parallèle et la propagation des ondes.',
+    summaryEn: 'Visualize lenses, Ohm’s law, series/parallel circuits and wave propagation step by step.',
+    rateXaf: 2000,
+    modulesFr: [
+      { title: 'Loi d’Ohm & puissance électrique', durationMin: 50, detail: 'Résistances équivalentes, intensité, tension et sécurité.' },
+      { title: 'Lentilles convergentes & images', durationMin: 60, detail: 'Relations de conjugaison et constructions géométriques propres.' },
+      { title: 'Ondes, fréquence & longueur d’onde', durationMin: 55, detail: 'Calculs rapides v = λ·f et interprétation de graphes.' },
+    ],
+    modulesEn: [
+      { title: 'Ohm’s law & electric power', durationMin: 50, detail: 'Equivalent resistance, current, voltage and circuit safety.' },
+      { title: 'Convex lenses & ray diagrams', durationMin: 60, detail: 'Lens equation and accurate ray sketching.' },
+      { title: 'Waves, frequency & wavelength', durationMin: 55, detail: 'Quick v = fλ drills and graph reading.' },
+    ],
+  },
+  {
+    id: 'tut-prog-python-base',
+    subject: 'Programmation',
+    classLevel: 'Débutant → Intermédiaire',
+    system: 'bilingual',
+    titleFr: 'Python & Algorithmique : démarrer en confiance',
+    titleEn: 'Python & Algorithms: start coding with confidence',
+    summaryFr: 'Variables, conditions, boucles, fonctions et mini-projets concrets dès la première séance.',
+    summaryEn: 'Variables, conditionals, loops, functions and practical mini-projects from day one.',
+    rateXaf: 2000,
+    modulesFr: [
+      { title: 'Variables, conditions & logique', durationMin: 60, detail: 'Écrire ses premiers programmes interactifs sans blocage.' },
+      { title: 'Boucles, listes & dictionnaires', durationMin: 60, detail: 'Automatiser des calculs et gérer des données simples.' },
+      { title: 'Fonctions & mini-projet quiz', durationMin: 60, detail: 'Créer un vrai jeu de questions-réponses en Python.' },
+    ],
+    modulesEn: [
+      { title: 'Variables, conditionals & logic', durationMin: 60, detail: 'Write interactive starter programs cleanly.' },
+      { title: 'Loops, lists & dictionaries', durationMin: 60, detail: 'Automate calculations and organize real data.' },
+      { title: 'Functions & mini quiz app', durationMin: 60, detail: 'Build a complete working Q&A app in Python.' },
+    ],
+  },
+  {
+    id: 'tut-prog-js-react',
+    subject: 'Programmation',
+    classLevel: 'Intermédiaire',
+    system: 'bilingual',
+    titleFr: 'JavaScript moderne & interfaces web interactives',
+    titleEn: 'Modern JavaScript & interactive web interfaces',
+    summaryFr: 'Maîtriser le DOM, les requêtes fetch, les composants modernes et le débogage pas à pas.',
+    summaryEn: 'Master DOM events, fetch API calls, modern components and structured debugging.',
+    rateXaf: 2500,
+    modulesFr: [
+      { title: 'ES6+, tableaux & fonctions fléchées', durationMin: 60, detail: 'map, filter, reduce et syntaxe propre.' },
+      { title: 'Événements & formulaires dynamiques', durationMin: 60, detail: 'Validation en direct et retours utilisateurs clairs.' },
+      { title: 'Appels API & projet mini-tableau', durationMin: 60, detail: 'Afficher des données temps réel avec gestion d’erreurs.' },
+    ],
+    modulesEn: [
+      { title: 'ES6+, arrays & arrow functions', durationMin: 60, detail: 'map, filter, reduce and clean syntax.' },
+      { title: 'Events & dynamic forms', durationMin: 60, detail: 'Live validation and clear user feedback.' },
+      { title: 'API calls & mini dashboard', durationMin: 60, detail: 'Render live data with graceful error handling.' },
+    ],
+  },
+];
+
+export interface StarterQcmQuestion {
+  id: string;
+  domain: 'maths' | 'physique' | 'programmation';
+  questionFr: string;
+  questionEn: string;
+  options: string[];
+  correctIndex: number;
+  explanationFr: string;
+  explanationEn: string;
+}
+
+export const STARTER_QCM_BANK: StarterQcmQuestion[] = [
+  // Mathématiques
+  {
+    id: 'qcm-math-1',
+    domain: 'maths',
+    questionFr: 'Quelle est la solution de l’équation 3x − 9 = 6 ?',
+    questionEn: 'What is the solution of 3x − 9 = 6?',
+    options: ['x = 3', 'x = 5', 'x = 1', 'x = −1'],
+    correctIndex: 1,
+    explanationFr: 'On ajoute 9 des deux côtés : 3x = 15, donc x = 15 / 3 = 5.',
+    explanationEn: 'Add 9 to both sides: 3x = 15, so x = 5.',
+  },
+  {
+    id: 'qcm-math-2',
+    domain: 'maths',
+    questionFr: 'Quelle est la dérivée de f(x) = x² + 4x ?',
+    questionEn: 'What is the derivative of f(x) = x² + 4x?',
+    options: ['2x + 4', 'x + 4', '2x² + 4', '2x'],
+    correctIndex: 0,
+    explanationFr: 'La dérivée de x² est 2x et celle de 4x est 4, donc f’(x) = 2x + 4.',
+    explanationEn: 'The derivative of x² is 2x and of 4x is 4, so f’(x) = 2x + 4.',
+  },
+  {
+    id: 'qcm-math-3',
+    domain: 'maths',
+    questionFr: 'Dans un triangle rectangle, les côtés de l’angle droit mesurent 3 cm et 4 cm. Combien mesure l’hypoténuse ?',
+    questionEn: 'In a right triangle with legs 3 cm and 4 cm, what is the hypotenuse?',
+    options: ['6 cm', '7 cm', '5 cm', '12 cm'],
+    correctIndex: 2,
+    explanationFr: 'D’après Pythagore : √(3² + 4²) = √(9 + 16) = √25 = 5 cm.',
+    explanationEn: 'By Pythagoras: √(3² + 4²) = √25 = 5 cm.',
+  },
+  // Physique
+  {
+    id: 'qcm-phys-1',
+    domain: 'physique',
+    questionFr: 'Quelle est la formule de la loi d’Ohm ?',
+    questionEn: 'What is Ohm’s law formula?',
+    options: ['P = U / I', 'U = R × I', 'F = m × a', 'v = d × t'],
+    correctIndex: 1,
+    explanationFr: 'La tension U (en volts) est égale au produit de la résistance R (en ohms) par l’intensité I (en ampères).',
+    explanationEn: 'Voltage U equals resistance R multiplied by current I.',
+  },
+  {
+    id: 'qcm-phys-2',
+    domain: 'physique',
+    questionFr: 'Une voiture parcourt 120 km en 2 heures. Quelle est sa vitesse moyenne ?',
+    questionEn: 'A car travels 120 km in 2 hours. What is its average speed?',
+    options: ['40 km/h', '60 km/h', '80 km/h', '240 km/h'],
+    correctIndex: 1,
+    explanationFr: 'v = d / t = 120 / 2 = 60 km/h.',
+    explanationEn: 'v = d / t = 120 / 2 = 60 km/h.',
+  },
+  {
+    id: 'qcm-phys-3',
+    domain: 'physique',
+    questionFr: 'Quelle est l’unité de la force dans le Système International ?',
+    questionEn: 'What is the SI unit of force?',
+    options: ['Joule (J)', 'Watt (W)', 'Newton (N)', 'Pascal (Pa)'],
+    correctIndex: 2,
+    explanationFr: 'La force s’exprime en newtons (N) : 1 N = 1 kg·m/s².',
+    explanationEn: 'Force is measured in newtons (N).',
+  },
+  // Programmation
+  {
+    id: 'qcm-prog-1',
+    domain: 'programmation',
+    questionFr: 'En Python, qu’affiche print(2 ** 3) ?',
+    questionEn: 'In Python, what does print(2 ** 3) output?',
+    options: ['6', '8', '9', '23'],
+    correctIndex: 1,
+    explanationFr: 'L’opérateur ** calcule la puissance : 2³ = 2 × 2 × 2 = 8.',
+    explanationEn: 'The ** operator computes exponentiation: 2³ = 8.',
+  },
+  {
+    id: 'qcm-prog-2',
+    domain: 'programmation',
+    questionFr: 'Quel langage structure principalement le contenu d’une page web ?',
+    questionEn: 'Which language primarily structures web page content?',
+    options: ['HTML', 'SQL', 'Python', 'C'],
+    correctIndex: 0,
+    explanationFr: 'HTML définit la structure (titres, paragraphes, liens, formulaires) d’une page web.',
+    explanationEn: 'HTML defines the semantic structure of a web page.',
+  },
+  {
+    id: 'qcm-prog-3',
+    domain: 'programmation',
+    questionFr: 'En JavaScript, quelle méthode crée un nouveau tableau en transformant chaque élément ?',
+    questionEn: 'In JavaScript, which method returns a new transformed array?',
+    options: ['push()', 'map()', 'pop()', 'join()'],
+    correctIndex: 1,
+    explanationFr: 'map() applique une fonction à chaque élément et renvoie un nouveau tableau sans modifier l’original.',
+    explanationEn: 'map() transforms each element and returns a new array.',
+  },
 ];
 
 export function mergeWithStarterTrainings(firestoreTrainings: PracticalTraining[]): PracticalTraining[] {

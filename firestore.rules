@@ -93,11 +93,13 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     function isValidUserPublic(data, userId) {
       return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'photoUrl', 'bio', 'createdAt', 'updatedAt'])
         && isValidId(data.uid)
         && data.uid == userId
         && isValidString(data.displayName, 1, 80)
         && (data.role == 'student' || data.role == 'teacher')
+        && (!('photoUrl' in data) || isValidString(data.photoUrl, 0, 500))
+        && (!('bio' in data) || isValidString(data.bio, 0, 500))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -171,7 +173,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'displayName', 'grantedBy', 'createdAt',
           'inviteCode', 'specialty', 'bio', 'whatsapp',
-          'onboardingCompleted', 'assignedCourseId', 'assignedSubject', 'updatedAt'
+          'onboardingCompleted', 'assignedCourseId', 'assignedSubject', 'updatedAt',
+          'cniNumber', 'cniPhotoUrl', 'approvalStatus',
+          'certificationStatus', 'certificationPaid', 'annualFeeXaf'
         ])
         && isValidId(data.uid)
         && data.uid == userId
@@ -184,6 +188,12 @@ service cloud.firestore {
         && (!('onboardingCompleted' in data) || data.onboardingCompleted is bool)
         && (!('assignedCourseId' in data) || isValidString(data.assignedCourseId, 0, 128))
         && (!('assignedSubject' in data) || isValidString(data.assignedSubject, 0, 100))
+        && (!('cniNumber' in data) || isValidString(data.cniNumber, 0, 60))
+        && (!('cniPhotoUrl' in data) || isValidString(data.cniPhotoUrl, 0, 500))
+        && (!('approvalStatus' in data) || (data.approvalStatus == 'pending' || data.approvalStatus == 'approved' || data.approvalStatus == 'rejected'))
+        && (!('certificationStatus' in data) || (data.certificationStatus == 'none' || data.certificationStatus == 'pending' || data.certificationStatus == 'active' || data.certificationStatus == 'expired'))
+        && (!('certificationPaid' in data) || data.certificationPaid is bool)
+        && (!('annualFeeXaf' in data) || (data.annualFeeXaf is int && data.annualFeeXaf >= 0 && data.annualFeeXaf <= 1000000))
         && (!('updatedAt' in data) || data.updatedAt is timestamp)
         && data.createdAt is timestamp;
     }
@@ -516,7 +526,7 @@ service cloud.firestore {
         && isValidId(data.planId)
         && isValidString(data.planName, 1, 100)
         && isValidString(data.courseId, 0, 128)
-        && (data.method == 'mtn_momo' || data.method == 'orange_money' || data.method == 'card')
+        && (data.method == 'saspay' || data.method == 'mtn_momo' || data.method == 'orange_money' || data.method == 'card')
         && data.originalAmountXaf is int && data.originalAmountXaf >= 0 && data.originalAmountXaf <= 10000000
         && data.discountPercent is int && data.discountPercent >= 0 && data.discountPercent <= 100
         && data.amountXaf is int && data.amountXaf >= 0 && data.amountXaf <= 10000000
@@ -679,15 +689,15 @@ service cloud.firestore {
         && (
           (isOwner(userId)
             && incoming().role == existing().role
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'bio', 'updatedAt']))
           || (isOwner(userId)
             && existing().role == 'student'
             && incoming().role == 'teacher'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'bio', 'role', 'updatedAt'])
             && existsAfter(/databases/$(database)/documents/teachers/$(userId))
             && getAfter(/databases/$(database)/documents/teachers/$(userId)).data.uid == userId)
           || (isAdmin()
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'bio', 'role', 'updatedAt']))
         );
 
       allow delete: if isAdmin() && isValidId(userId);
@@ -777,6 +787,12 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/teacherInvites/$(incoming().inviteCode)).data.status == 'used'
             && getAfter(/databases/$(database)/documents/teacherInvites/$(incoming().inviteCode)).data.usedByUid == request.auth.uid
             && incoming().grantedBy == get(/databases/$(database)/documents/teacherInvites/$(incoming().inviteCode)).data.createdBy)
+          || (isVerifiedUser()
+            && isOwner(userId)
+            && incoming().grantedBy == userId
+            && (!('approvalStatus' in incoming()) || incoming().approvalStatus == 'pending')
+            && (!('certificationPaid' in incoming()) || incoming().certificationPaid == false)
+            && (!('certificationStatus' in incoming()) || incoming().certificationStatus == 'none' || incoming().certificationStatus == 'pending'))
         );
 
       allow update: if isValidId(userId)
@@ -789,7 +805,8 @@ service cloud.firestore {
           || (isVerifiedUser()
             && isOwner(userId)
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'displayName', 'specialty', 'bio', 'whatsapp', 'onboardingCompleted', 'updatedAt'
+              'displayName', 'specialty', 'bio', 'whatsapp',
+              'cniNumber', 'cniPhotoUrl', 'onboardingCompleted', 'updatedAt'
             ]))
         );
 
@@ -1942,6 +1959,68 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/users/$(userId))
         && incoming().role == get(/databases/$(database)/documents/users/$(userId)).data.role;
       allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // -------------------------------------------------------------------------
+    // /conversations/{convId} — WhatsApp-style chats (Firestore + Cloudinary media)
+    // -------------------------------------------------------------------------
+    match /conversations/{convId} {
+      allow get: if isSignedIn() && isValidId(convId)
+        && (isAdmin() || request.auth.uid in resource.data.participantIds);
+      allow list: if isSignedIn()
+        && (isAdmin() || request.auth.uid in resource.data.participantIds);
+      allow create: if isSignedIn() && isValidId(convId)
+        && incoming().participantIds is list
+        && request.auth.uid in incoming().participantIds
+        && incoming().participantIds.size() >= 1
+        && incoming().participantIds.size() <= 100;
+      allow update: if isSignedIn() && isValidId(convId)
+        && (isAdmin() || request.auth.uid in existing().participantIds || incoming().kind == 'course')
+        && incoming().participantIds is list
+        && incoming().participantIds.size() <= 100;
+      allow delete: if isAdmin() && isValidId(convId);
+
+      match /messages/{msgId} {
+        allow get, list: if isSignedIn() && isValidId(convId)
+          && (isAdmin()
+            || request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantIds);
+        allow create: if isSignedIn() && isValidId(convId) && isValidId(msgId)
+          && (isAdmin()
+            || request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantIds)
+          && incoming().senderId == request.auth.uid
+          && isValidString(incoming().senderName, 1, 80)
+          && isValidString(incoming().text, 0, 2000)
+          && (!('mediaUrl' in incoming()) || incoming().mediaUrl == null || (incoming().mediaUrl is string && incoming().mediaUrl.matches('^https://.*')));
+        allow update: if isSignedIn() && isValidId(convId) && isValidId(msgId)
+          && (isAdmin()
+            || request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantIds)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['reactions']);
+        allow delete: if isAdmin()
+          || (isSignedIn() && existing().senderId == request.auth.uid);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // /liveRooms/{roomId} — Interactive LiveKit video rooms & live comments
+    // -------------------------------------------------------------------------
+    match /liveRooms/{roomId} {
+      allow get, list: if isSignedIn() && isValidId(roomId);
+      allow create: if isSignedIn() && isValidId(roomId)
+        && incoming().hostId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(roomId)
+        && (isAdmin() || existing().hostId == request.auth.uid);
+      allow delete: if isAdmin() && isValidId(roomId);
+
+      match /comments/{commentId} {
+        allow get, list: if isSignedIn() && isValidId(roomId);
+        allow create: if isSignedIn() && isValidId(roomId) && isValidId(commentId)
+          && incoming().authorId == request.auth.uid
+          && isValidString(incoming().authorName, 1, 80)
+          && isValidString(incoming().text, 1, 800);
+        allow update: if isSignedIn() && isValidId(roomId) && isValidId(commentId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['likes', 'pinned']);
+        allow delete: if isAdmin() || (isSignedIn() && existing().authorId == request.auth.uid);
+      }
     }
   }
 }

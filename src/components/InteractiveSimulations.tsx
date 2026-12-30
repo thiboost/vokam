@@ -557,7 +557,7 @@ export function CyberSecuritySimulation() {
     entropyBits >= 80
       ? { label: 'Très fort', color: 'text-emerald-700 dark:text-emerald-400', bar: 'bg-emerald-600', pct: 100, crack: 'Plusieurs millions d’années' }
       : entropyBits >= 60
-        ? { label: 'Solide', color: 'text-blue-700 dark:text-blue-400', bar: 'bg-blue-600', pct: 75, crack: 'Des siècles' }
+        ? { label: 'Solide', color: 'text-sky-600 dark:text-sky-300', bar: 'bg-blue-600', pct: 75, crack: 'Des siècles' }
         : entropyBits >= 40
           ? { label: 'Moyen', color: 'text-amber-700 dark:text-amber-400', bar: 'bg-amber-500', pct: 48, crack: 'Quelques jours à mois' }
           : { label: 'Vulnérable', color: 'text-rose-700 dark:text-rose-400', bar: 'bg-rose-600', pct: 22, crack: 'Quelques secondes à heures' };
@@ -575,7 +575,7 @@ export function CyberSecuritySimulation() {
         <div>
           <div className="flex items-center justify-between gap-2 mb-3">
             <h4 className="text-sm font-semibold font-display text-slate-900 dark:text-slate-100 inline-flex items-center gap-2">
-              <Shield className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+              <Shield className="w-4 h-4 text-sky-600 dark:text-sky-300" />
               Atelier Cybersécurité : Entropie & résistance au brute force
             </h4>
             <span className={`text-xs font-semibold ${score.color}`}>{score.label}</span>
@@ -612,7 +612,7 @@ export function CyberSecuritySimulation() {
         </div>
 
         <div className="rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3 text-xs text-slate-600 dark:text-slate-300 inline-flex items-center gap-2">
-          <Lock className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0" />
+          <Lock className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0" />
           <span>Bon réflexe défense : associez un mot de passe unique à la double authentification (MFA) et au hachage salé PBKDF2/Argon2.</span>
         </div>
       </div>
@@ -781,7 +781,7 @@ export function CodingSimulation() {
       <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4">
         <div className="space-y-3">
           <h4 className="text-sm font-semibold font-display text-slate-900 dark:text-slate-100 inline-flex items-center gap-2">
-            <Code2 className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+            <Code2 className="w-4 h-4 text-sky-600 dark:text-sky-300" />
             Atelier Codage Sécurisé
           </h4>
           <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -865,10 +865,10 @@ export function AiPromptLabSimulation() {
       <div className="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h4 className="text-sm font-semibold font-display text-slate-900 dark:text-slate-100 inline-flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+            <Sparkles className="w-4 h-4 text-violet-600 dark:text-sky-300" />
             Atelier IA : Constructeur de prompt structuré
           </h4>
-          <span className="text-xs font-mono font-semibold text-violet-700 dark:text-violet-300">
+          <span className="text-xs font-mono font-semibold text-violet-700 dark:text-sky-300">
             Clarté {qualityScore}%
           </span>
         </div>

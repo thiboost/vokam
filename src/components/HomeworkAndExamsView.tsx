@@ -705,7 +705,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
           </p>
         </div>
         {studentAverageOutOf20 !== null && (
-          <div className="rounded-xl bg-[#0D1B32] dark:bg-[#163E8A] text-[#FAF9F5] px-4 py-2.5 text-center shadow-sm">
+          <div className="rounded-xl bg-[#0284C7] dark:bg-[#0369A1] text-white px-4 py-2.5 text-center shadow-sm">
             <div className="text-[11px] uppercase tracking-wider opacity-90">
               {t('Moyenne devoirs', 'Homework avg')}
             </div>
@@ -727,7 +727,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
           onClick={() => setTab('homework')}
           className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition ${
             tab === 'homework'
-              ? 'bg-[#0D1B32] dark:bg-[#E5A93C] text-[#FAF9F5] dark:text-[#0D1B32] shadow-sm'
+              ? 'bg-[#0284C7] dark:bg-[#38BDF8] text-white dark:text-[#0C2340] shadow-sm'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
           }`}
         >
@@ -738,7 +738,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
           onClick={() => setTab('exams')}
           className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition ${
             tab === 'exams'
-              ? 'bg-[#0D1B32] dark:bg-[#E5A93C] text-[#FAF9F5] dark:text-[#0D1B32] shadow-sm'
+              ? 'bg-[#0284C7] dark:bg-[#38BDF8] text-white dark:text-[#0C2340] shadow-sm'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
           }`}
         >
@@ -766,7 +766,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
                   {t(`Sauvegardé ${lastAutosaveLabel}`, `Saved ${lastAutosaveLabel}`)}
                 </span>
               )}
-              <div className="rounded-xl bg-slate-900 dark:bg-violet-600 text-white px-3.5 py-2 font-mono font-bold flex items-center gap-1.5">
+              <div className="rounded-xl bg-slate-900 dark:bg-sky-500 text-white px-3.5 py-2 font-mono font-bold flex items-center gap-1.5">
                 <Clock className="w-4 h-4" />
                 {formatTimer(secondsLeft)}
               </div>
@@ -847,7 +847,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
           <div className="flex flex-wrap gap-3 pt-2">
             <button
               onClick={submitFinalExam}
-              className="px-6 py-3 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] font-bold text-sm shadow transition-colors cursor-pointer"
+              className="px-6 py-3 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:hover:bg-[#7DD3FC] text-white dark:text-[#0C2340] font-bold text-sm shadow transition-colors cursor-pointer"
             >
               {t('Terminer et envoyer', 'Submit exam')}
             </button>
@@ -868,7 +868,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
             <div className="flex justify-end">
               <button
                 onClick={() => setShowCreateHw((v) => !v)}
-                className="px-4 py-2.5 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-bold flex items-center gap-2 shadow transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:hover:bg-[#7DD3FC] text-white dark:text-[#0C2340] text-sm font-bold flex items-center gap-2 shadow transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 {t('Créer un devoir', 'Create homework')}
@@ -974,7 +974,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-violet-600 dark:text-violet-400">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-violet-600 dark:text-sky-300">
                           <span>{hw.subject}</span>
                           <span>•</span>
                           <span>{hw.targetLabel}</span>
@@ -1033,7 +1033,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
                             </div>
                             {mySub.answerText && <p className="text-slate-600 dark:text-slate-300">{mySub.answerText}</p>}
                             {mySub.teacherComment && (
-                              <p className="text-violet-700 dark:text-violet-300 text-xs">
+                              <p className="text-violet-700 dark:text-sky-300 text-xs">
                                 <strong>{t('Professeur :', 'Teacher:')}</strong> {mySub.teacherComment}
                               </p>
                             )}
@@ -1161,7 +1161,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
                             </div>
                             <p className="text-xs text-slate-600 dark:text-slate-300">{sub.answerText}</p>
                             {sub.aiPreGradeText && (
-                              <p className="text-xs text-violet-700 dark:text-violet-300">
+                              <p className="text-xs text-violet-700 dark:text-sky-300">
                                 <strong>{t('Suggestion IA (à valider) :', 'AI suggestion (review):')}</strong>{' '}
                                 {sub.aiPreGradeText}
                               </p>
@@ -1216,7 +1216,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
             <div className="flex justify-end">
               <button
                 onClick={() => setShowCreateExam((v) => !v)}
-                className="px-4 py-2.5 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-bold flex items-center gap-2 shadow transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:hover:bg-[#7DD3FC] text-white dark:text-[#0C2340] text-sm font-bold flex items-center gap-2 shadow transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 {t('Créer un examen final', 'Create final exam')}
@@ -1327,7 +1327,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
                     className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4 shadow-sm"
                   >
                     <div>
-                      <div className="text-xs font-bold text-violet-600 dark:text-violet-400">
+                      <div className="text-xs font-bold text-violet-600 dark:text-sky-300">
                         {ex.trainingTitle}
                       </div>
                       <h3 className="text-lg font-extrabold text-slate-900 dark:text-white mt-1">
@@ -1361,7 +1361,7 @@ export const HomeworkAndExamsView: React.FC<HomeworkAndExamsViewProps> = ({
                     </div>
                     <button
                       onClick={() => startExam(ex)}
-                      className="w-full py-2.5 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      className="w-full py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:hover:bg-[#7DD3FC] text-white dark:text-[#0C2340] text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
                       <BookOpenCheck className="w-4 h-4" />
                       {myAttempt?.status === 'in_progress'

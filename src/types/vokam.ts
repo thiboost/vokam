@@ -215,7 +215,7 @@ export interface EscrowPayment {
   teacherName: string;
   parentWhatsapp: string;
   label: string;
-  method: 'mtn_momo' | 'orange_money' | 'card';
+  method: 'saspay' | 'mtn_momo' | 'orange_money' | 'card';
   phoneOrRef: string;
   amountBlockedXaf: number;
   amountReleasedXaf: number;

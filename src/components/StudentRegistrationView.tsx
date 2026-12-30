@@ -41,6 +41,7 @@ import {
   summarizeStudentPaymentState,
 } from '../lib/billingPricing';
 import { getCourseImageUrl, getReadableError } from '../lib/validation';
+import { SasPayCheckoutButton } from './SasPayCheckoutButton';
 import type {
   BillingPlan,
   Course,
@@ -118,7 +119,7 @@ export function StudentRegistrationView({
   const [myPayments, setMyPayments] = useState<PaymentTransaction[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState<string>('plan-mensuel');
   const [planQuantity, setPlanQuantity] = useState<number>(1);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('mtn_momo');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('saspay');
   const [paymentRef, setPaymentRef] = useState<string>('');
   const [showRenewForm, setShowRenewForm] = useState<boolean>(false);
 
@@ -144,7 +145,8 @@ export function StudentRegistrationView({
   }, [userId]);
 
   const paymentSummary = summarizeStudentPaymentState(myPayments);
-  const mustSubmitPayment = paymentSummary.state === 'none' || showRenewForm;
+  const [wantsPaidPlan, setWantsPaidPlan] = useState<boolean>(false);
+  const mustSubmitPayment = wantsPaidPlan || showRenewForm;
   const selectedPlan =
     availablePlans.find((p) => p.id === selectedPlanId) || availablePlans[0];
   const computedTotal = computePlanTotal({
@@ -205,7 +207,7 @@ export function StudentRegistrationView({
 
     if (mustSubmitPayment && paymentRef.trim().length < 3) {
       setError(
-        `L’inscription est payante (${formatXaf(computedTotal.amountXaf)} pour ${formatPlanDurationLabel(selectedPlan.tier, computedTotal.quantity)}). Veuillez saisir votre numéro Mobile Money ou votre référence de paiement.`
+        `Pour activer cette offre payante (${formatXaf(computedTotal.amountXaf)} pour ${formatPlanDurationLabel(selectedPlan.tier, computedTotal.quantity)}), saisissez votre numéro Mobile Money ou référence de paiement, ou décochez l’offre pour finaliser gratuitement.`
       );
       return;
     }
@@ -261,22 +263,22 @@ export function StudentRegistrationView({
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-blue-400 mb-2">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-sky-600 dark:text-sky-300 mb-2">
               <ShieldCheck className="w-4 h-4" />
-              <span>Inscription Vokam · Accès personnalisé aux cours</span>
+              <span>Inscription Vokam · Finalisation 100% gratuite</span>
             </div>
-            <h2 className="font-display text-2xl sm:text-[26px] font-semibold text-slate-900 dark:text-slate-100 leading-tight">
-              {existingRegistration ? 'Mon dossier d’inscription' : 'Finalisez votre inscription'}
+            <h2 className="font-display text-2xl sm:text-[26px] font-semibold text-[#0C2340] dark:text-slate-100 leading-tight">
+              {existingRegistration ? 'Mon dossier d’inscription' : 'Finalisez votre inscription gratuitement'}
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
-              Renseignez vos informations et choisissez vos cours (Intelligence Artificielle, Programmation, Montage vidéo, Cybersécurité, Pentesting…). Juste après validation, vous serez orienté(e) vers votre classe avec un petit test de niveau.
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+              La finalisation de votre inscription est gratuite. Renseignez vos informations et choisissez vos cours : les offres payantes (<strong>200 FCFA/h</strong>, jour, semaine, <strong>4 000 FCFA/mois</strong>) sont accessibles à tout moment.
             </p>
           </div>
           {existingRegistration && (
             <button
               type="button"
               onClick={onGoToCourses}
-              className="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-blue-700 text-white text-sm font-medium hover:bg-slate-800 dark:hover:bg-blue-600 transition-colors whitespace-nowrap shrink-0"
+              className="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-sky-600 text-white text-sm font-medium hover:bg-slate-800 dark:hover:bg-blue-600 transition-colors whitespace-nowrap shrink-0"
             >
               Accéder à mes cours ({enrolledCourseIds.length})
             </button>
@@ -341,7 +343,7 @@ export function StudentRegistrationView({
         <div className="lg:col-span-6 space-y-6">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-              <User className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+              <User className="w-4 h-4 text-sky-600 dark:text-sky-300" />
               <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
                 Informations personnelles
               </h3>
@@ -466,7 +468,7 @@ export function StudentRegistrationView({
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <Lock className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                <Lock className="w-4 h-4 text-sky-600 dark:text-sky-300" />
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
                   Mot de passe personnel
                 </h3>
@@ -533,7 +535,7 @@ export function StudentRegistrationView({
         <div className="lg:col-span-6 space-y-6">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-              <Sparkles className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+              <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-300" />
               <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
                 Domaines choisis
               </h3>
@@ -549,7 +551,7 @@ export function StudentRegistrationView({
                     onClick={() => toggleDomain(domain)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors inline-flex items-center gap-1.5 ${
                       active
-                        ? 'bg-blue-700 text-white border-blue-700'
+                        ? 'bg-sky-600 text-white border-blue-700'
                         : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-blue-400'
                     }`}
                   >
@@ -564,12 +566,12 @@ export function StudentRegistrationView({
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                <BookOpen className="w-4 h-4 text-sky-600 dark:text-sky-300" />
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
                   Leçons & cours sélectionnés
                 </h3>
               </div>
-              <span className="text-xs font-mono font-medium text-blue-700 dark:text-blue-400">
+              <span className="text-xs font-mono font-medium text-sky-600 dark:text-sky-300">
                 {selectedCourseIds.length} choisi{selectedCourseIds.length > 1 ? 's' : ''}
               </span>
             </div>
@@ -602,7 +604,7 @@ export function StudentRegistrationView({
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+                          <span className="text-[11px] font-semibold text-sky-600 dark:text-sky-300">
                             {course.subject}
                           </span>
                           <span className="text-[11px] text-slate-400">·</span>
@@ -632,25 +634,41 @@ export function StudentRegistrationView({
               </div>
             )}
 
-            {/* Paid registration plan section */}
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            {/* Optional paid offers section */}
+            <div className="pt-4 border-t border-sky-100 dark:border-sky-900 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Wallet className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-                  <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    Formule d’inscription payante
+                  <Wallet className="w-4 h-4 text-sky-600 dark:text-sky-300" />
+                  <h3 className="font-display text-sm font-semibold text-[#0C2340] dark:text-slate-100">
+                    Offres payantes (optionnel maintenant)
                   </h3>
                 </div>
-                {paymentSummary.state !== 'none' && !showRenewForm && (
+                {paymentSummary.state !== 'none' && !showRenewForm ? (
                   <button
                     type="button"
                     onClick={() => setShowRenewForm(true)}
-                    className="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-sky-600 dark:text-sky-300 hover:underline cursor-pointer"
                   >
                     Renouveler / changer
                   </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWantsPaidPlan((v) => !v);
+                      setShowRenewForm(false);
+                    }}
+                    className="text-xs font-semibold text-sky-600 dark:text-sky-300 hover:underline cursor-pointer"
+                  >
+                    {wantsPaidPlan ? 'Choisir plus tard (gratuit)' : 'Souscrire une offre'}
+                  </button>
                 )}
               </div>
+              {!mustSubmitPayment && paymentSummary.state === 'none' && (
+                <div className="rounded-xl bg-sky-50/80 dark:bg-sky-950/35 border border-sky-200/80 dark:border-sky-800/60 px-3.5 py-2.5 text-xs text-slate-700 dark:text-sky-100">
+                  Finalisation <strong>gratuite</strong> ! Vous pourrez activer un pass <strong>1h (200 FCFA)</strong>, jour, semaine ou <strong>mois (4 000 FCFA)</strong> quand vous le souhaitez.
+                </div>
+              )}
 
               {paymentSummary.state === 'approved' && !showRenewForm && paymentSummary.latestPayment && (
                 <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 p-3.5 text-xs text-emerald-900 dark:text-emerald-200 space-y-0.5">
@@ -713,7 +731,7 @@ export function StudentRegistrationView({
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-400">
+                            <span className="text-[11px] font-semibold uppercase tracking-wide text-sky-600 dark:text-sky-300">
                               {getTierLabel(plan.tier)}
                             </span>
                             {isMonthly && (
@@ -762,9 +780,10 @@ export function StudentRegistrationView({
                   </div>
 
                   {/* Payment method + reference */}
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {(
                       [
+                        { id: 'saspay', label: 'SasPay' },
                         { id: 'mtn_momo', label: 'MTN MoMo' },
                         { id: 'orange_money', label: 'Orange Money' },
                         { id: 'card', label: 'Carte' },
@@ -776,7 +795,7 @@ export function StudentRegistrationView({
                         onClick={() => setPaymentMethod(m.id)}
                         className={`py-2 px-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                           paymentMethod === m.id
-                            ? 'border-blue-600 bg-blue-700 text-white'
+                            ? 'border-sky-600 bg-sky-600 text-white'
                             : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200'
                         }`}
                       >
@@ -785,19 +804,36 @@ export function StudentRegistrationView({
                     ))}
                   </div>
 
-                  <div className="rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/60 px-3 py-2 text-[11px] text-blue-900 dark:text-blue-200 flex items-start gap-2">
-                    <Smartphone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                    <span>
-                      Envoyez <strong>{formatXaf(computedTotal.amountXaf)}</strong> via {paymentMethod === 'mtn_momo' ? 'MTN MoMo' : paymentMethod === 'orange_money' ? 'Orange Money' : 'Carte'} au <strong>{MOBILE_MONEY_NUMBER}</strong> puis saisissez votre numéro ou référence ci-dessous.
-                    </span>
-                  </div>
+                  {paymentMethod === 'saspay' ? (
+                    <div className="space-y-2">
+                      <SasPayCheckoutButton
+                        amountXaf={computedTotal.amountXaf}
+                        label={`Offre Vokam · ${selectedPlan?.name || 'Abonnement'}`}
+                        customerName={fullName || defaultDisplayName}
+                        customerEmail={userEmail}
+                        customerPhone={whatsapp}
+                        onReferenceReady={(ref) => setPaymentRef(ref)}
+                      />
+                    </div>
+                  ) : (
+                    <div className="rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 px-3 py-2 text-[11px] text-sky-900 dark:text-sky-200 flex items-start gap-2">
+                      <Smartphone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>
+                        Envoyez <strong>{formatXaf(computedTotal.amountXaf)}</strong> via {paymentMethod === 'mtn_momo' ? 'MTN MoMo' : paymentMethod === 'orange_money' ? 'Orange Money' : 'Carte'} au <strong>{MOBILE_MONEY_NUMBER}</strong> puis saisissez votre numéro ou référence ci-dessous.
+                      </span>
+                    </div>
+                  )}
 
                   <input
                     type="text"
                     required={mustSubmitPayment}
                     value={paymentRef}
                     onChange={(e) => setPaymentRef(e.target.value)}
-                    placeholder="Numéro Mobile Money ou ID de transaction *"
+                    placeholder={
+                      paymentMethod === 'saspay'
+                        ? 'Référence SasPay (auto-remplie après clic) *'
+                        : 'Numéro Mobile Money ou ID de transaction *'
+                    }
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
                   />
                 </div>
@@ -807,15 +843,15 @@ export function StudentRegistrationView({
             <button
               type="submit"
               disabled={saving}
-              className="w-full mt-2 px-5 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+              className="w-full mt-2 px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
             >
               {saving
                 ? 'Enregistrement sécurisé…'
                 : mustSubmitPayment
-                  ? `Valider mon inscription · ${formatXaf(computedTotal.amountXaf)}`
+                  ? `Valider & activer l’offre · ${formatXaf(computedTotal.amountXaf)}`
                   : existingRegistration
                     ? 'Mettre à jour mon inscription et mes cours'
-                    : 'Valider mon inscription'}
+                    : 'Finaliser mon inscription (gratuit)'}
             </button>
           </div>
         </div>

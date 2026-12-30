@@ -420,7 +420,7 @@ export function LiveContinuityBar({
             <button
               type="button"
               onClick={handleConfirmCall}
-              className="w-full max-w-sm min-h-[52px] px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold cursor-pointer"
+              className="w-full max-w-sm min-h-[52px] px-6 py-3 rounded-2xl bg-blue-600 hover:bg-sky-600 text-white text-sm font-bold cursor-pointer"
             >
               {t('Nous sommes en appel (relancer le minuteur)', 'We are on a call (resume timer)')}
             </button>
@@ -432,7 +432,7 @@ export function LiveContinuityBar({
       <div className="rounded-2xl border border-violet-200 dark:border-violet-800/70 bg-white dark:bg-slate-900 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0D1B32] dark:bg-[#E5A93C] text-[#FAF9F5] dark:text-[#0D1B32] font-mono text-sm font-bold tabular-nums">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0284C7] dark:bg-[#38BDF8] text-white dark:text-[#0C2340] font-mono text-sm font-bold tabular-nums">
               <Clock className="w-4 h-4" />
               <span>{formatDurationMMSS(elapsedSec)}</span>
             </div>
@@ -526,7 +526,7 @@ export function LiveContinuityBar({
             <button
               type="button"
               onClick={handleConfirmCall}
-              className="px-3 py-1.5 rounded-lg bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 text-[11px] font-semibold cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-sky-300 text-[11px] font-semibold cursor-pointer"
             >
               {t('Nous sommes en appel', 'We are on a call')}
             </button>
@@ -701,7 +701,7 @@ export function LiveContinuityBar({
               type="button"
               disabled={aiLoading}
               onClick={() => void handleGenerateAiSummary()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-sky-300 text-xs font-bold cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
               {aiLoading

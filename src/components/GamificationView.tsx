@@ -319,7 +319,7 @@ export function GamificationView({
             Points XP · Badges · Séries quotidiennes · Temps d’étude & alertes pédagogiques
           </p>
           <h2 className="text-2xl sm:text-3xl font-semibold font-display text-slate-900 dark:text-white tracking-tight mt-1 flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-blue-700 text-white flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
               <Trophy className="w-5 h-5" />
             </span>
             <span>Progression & Gamification</span>
@@ -404,7 +404,7 @@ export function GamificationView({
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>Niveau & XP</span>
-            <Trophy className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+            <Trophy className="w-4 h-4 text-sky-600 dark:text-sky-300" />
           </div>
           <p className="text-2xl font-bold font-display text-slate-900 dark:text-white tabular-nums">
             Niv. {myLevel} · {myXp} XP
@@ -443,7 +443,7 @@ export function GamificationView({
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>Badges obtenus</span>
-            <Award className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+            <Award className="w-4 h-4 text-violet-600 dark:text-sky-300" />
           </div>
           <p className="text-2xl font-bold font-display text-slate-900 dark:text-white tabular-nums">
             {myBadges.size} / {BADGE_DEFS.length}
@@ -459,10 +459,10 @@ export function GamificationView({
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold font-display text-slate-900 dark:text-white flex items-center gap-2">
-              <Clock className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+              <Clock className="w-4 h-4 text-sky-600 dark:text-sky-300" />
               <span>Chronomètre de révision</span>
             </h3>
-            <span className="font-mono text-lg font-bold text-blue-700 dark:text-blue-400 tabular-nums">
+            <span className="font-mono text-lg font-bold text-sky-600 dark:text-sky-300 tabular-nums">
               {String(timerMinutes).padStart(2, '0')}:{String(timerSecs).padStart(2, '0')}
             </span>
           </div>
@@ -472,7 +472,7 @@ export function GamificationView({
               type="button"
               disabled={!activeCourse}
               onClick={() => setTimerRunning((r) => !r)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               {timerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               <span>{timerRunning ? 'Pause' : 'Démarrer'}</span>
@@ -644,7 +644,7 @@ export function GamificationView({
                       </p>
                     </div>
                   </div>
-                  <span className="font-mono text-sm font-bold text-blue-700 dark:text-blue-400 tabular-nums">
+                  <span className="font-mono text-sm font-bold text-sky-600 dark:text-sky-300 tabular-nums">
                     {entry.xp} XP
                   </span>
                 </div>

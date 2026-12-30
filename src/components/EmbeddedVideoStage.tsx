@@ -76,7 +76,7 @@ function VideoTile({
             className={`${
               compact ? 'w-11 h-11 text-sm' : 'w-16 h-16 text-xl'
             } rounded-full flex items-center justify-center font-semibold font-display ${
-              role === 'teacher' ? 'bg-blue-700 text-white' : 'bg-slate-700 text-slate-100'
+              role === 'teacher' ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-100'
             }`}
           >
             {getInitials(name)}

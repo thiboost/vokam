@@ -15,6 +15,7 @@ import {
   Menu,
   MessageSquare,
   MessageSquareShare,
+  Plus,
   RefreshCw,
   Search,
   Settings,
@@ -71,6 +72,7 @@ import { LevelTestModal } from './components/LevelTestModal';
 import { PatternLockPad } from './components/PatternLockPad';
 import { NotificationsPanel } from './components/NotificationsPanel';
 import { VokamLogo } from './components/VokamLogo';
+import { VokamAiLogo } from './components/VokamAiLogo';
 import { ThemeToggleButton } from './components/ThemeToggleButton';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
@@ -198,6 +200,8 @@ function ClassroomShell() {
     saveUserLanguage,
     userLanguage,
     authError,
+    authNoticeTone,
+    clearAuthError,
   } = useAuth();
 
   const [publicCertCode, setPublicCertCode] = useState<string | null>(() => {
@@ -711,34 +715,34 @@ function ClassroomShell() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#FAF9F5] dark:bg-[#0A0F1A] flex flex-col items-center justify-center gap-4 p-6">
+      <div className="min-h-screen bg-[#F0F9FF] dark:bg-[#071324] flex flex-col items-center justify-center gap-4 p-6">
         <VokamLogo size="lg" />
-        <p className="text-sm text-[#4E5A70] dark:text-[#9AA6BC]">{t('Chargement…', 'Loading…')}</p>
+        <p className="text-sm text-[#476282] dark:text-[#93B4D8]">{t('Chargement…', 'Loading…')}</p>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#FAF9F5] dark:bg-[#0A0F1A] text-[#0D1B32] dark:text-[#F5F3EC] flex flex-col">
-        <header className="sticky top-0 z-30 bg-[#FAF9F5]/92 dark:bg-[#0A0F1A]/92 backdrop-blur-md border-b border-[#E4E0D5] dark:border-[#243049]">
+      <div className="min-h-screen bg-[#F0F9FF] dark:bg-[#071324] text-[#0C2340] dark:text-[#F0F9FF] flex flex-col">
+        <header className="sticky top-0 z-30 bg-[#F0F9FF]/92 dark:bg-[#071324]/92 backdrop-blur-md border-b border-[#BAE6FD] dark:border-[#1E3A5F]">
           <div className="max-w-7xl mx-auto px-3 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-8">
             <a href="#top" className="shrink-0" aria-label="Vokam">
               <VokamLogo size="md" showText={false} className="min-[375px]:hidden" />
               <VokamLogo size="md" className="hidden min-[375px]:inline-flex" />
             </a>
 
-            <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#4E5A70] dark:text-[#A8B3C7]">
-              <a href="#pillars" className="hover:text-[#0D1B32] dark:hover:text-[#F5F3EC] transition-colors whitespace-nowrap shrink-0">
+            <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#476282] dark:text-[#93B4D8]">
+              <a href="#pillars" className="hover:text-[#0C2340] dark:hover:text-[#F0F9FF] transition-colors whitespace-nowrap shrink-0">
                 {t('Répétitions', 'Tutoring')}
               </a>
-              <a href="#categories" className="hover:text-[#0D1B32] dark:hover:text-[#F5F3EC] transition-colors whitespace-nowrap shrink-0">
+              <a href="#categories" className="hover:text-[#0C2340] dark:hover:text-[#F0F9FF] transition-colors whitespace-nowrap shrink-0">
                 {t('Formations', 'Skills')}
               </a>
-              <a href="#continuity" className="hover:text-[#0D1B32] dark:hover:text-[#F5F3EC] transition-colors whitespace-nowrap shrink-0">
+              <a href="#continuity" className="hover:text-[#0C2340] dark:hover:text-[#F0F9FF] transition-colors whitespace-nowrap shrink-0">
                 {t('Continuité appel', 'Call continuity')}
               </a>
-              <a href="#trust" className="hover:text-[#0D1B32] dark:hover:text-[#F5F3EC] transition-colors whitespace-nowrap shrink-0">
+              <a href="#trust" className="hover:text-[#0C2340] dark:hover:text-[#F0F9FF] transition-colors whitespace-nowrap shrink-0">
                 {t('Familles', 'Families')}
               </a>
             </nav>
@@ -749,7 +753,7 @@ function ClassroomShell() {
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label={t('Rechercher sur Internet et Assistant IA Vokam', 'Search Web & Vokam AI')}
-                className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#111827] text-[#4E5A70] dark:text-[#A8B3C7] hover:border-[#163E8A] dark:hover:border-[#E5A93C] transition-colors cursor-pointer shrink-0"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] text-[#476282] dark:text-[#93B4D8] hover:border-[#0284C7] dark:hover:border-[#38BDF8] transition-colors cursor-pointer shrink-0"
               >
                 <Search className="w-4 h-4" />
               </button>
@@ -758,7 +762,7 @@ function ClassroomShell() {
               <button
                 type="button"
                 onClick={() => void loginWithGoogle()}
-                className="hidden sm:inline-flex items-center justify-center px-4 h-9 rounded-lg bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#F0BE59] text-[#FAF9F5] dark:text-[#0D1B32] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="hidden sm:inline-flex items-center justify-center px-4 h-9 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:hover:bg-[#7DD3FC] text-white dark:text-[#0C2340] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {t('Connexion', 'Sign in')}
               </button>
@@ -768,8 +772,22 @@ function ClassroomShell() {
 
         <main id="top" className="flex-1 max-w-7xl w-full mx-auto px-5 sm:px-8 py-6 sm:py-10 animate-fade-in-up">
           {authError && (
-            <div className="mb-6 px-4 py-3 text-sm text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl">
-              {authError}
+            <div
+              className={`mb-6 px-4 py-3 text-sm rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
+                authNoticeTone === 'info'
+                  ? 'text-amber-900 dark:text-amber-100 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60'
+                  : 'text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800/60'
+              }`}
+            >
+              <span>{authError}</span>
+              <button
+                type="button"
+                aria-label={t('Fermer le message', 'Dismiss message')}
+                onClick={clearAuthError}
+                className="opacity-75 hover:opacity-100 shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           )}
           <OverviewView
@@ -827,8 +845,8 @@ function ClassroomShell() {
 
   if (securityLoaded && securityPattern?.patternEnabled && securityPattern?.patternHash && !patternUnlocked) {
     return (
-      <div className="min-h-screen bg-[#F6F7FB] dark:bg-[#090C16] flex flex-col items-center justify-center p-6">
-        <div className="w-full max-w-sm rounded-2xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-6 space-y-5 text-center">
+      <div className="min-h-screen bg-[#F0F9FF] dark:bg-[#090C16] flex flex-col items-center justify-center p-6">
+        <div className="w-full max-w-sm rounded-2xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] p-6 space-y-5 text-center">
           <div className="flex justify-center">
             <VokamLogo size="md" />
           </div>
@@ -935,10 +953,10 @@ function ClassroomShell() {
   const isSecondaryActive = mobileSecondaryItems.some((item) => item.id === activeTab);
 
   return (
-    <div className="min-h-screen bg-[#FAF9F5] dark:bg-[#0A0F1A] text-[#0D1B32] dark:text-[#F5F3EC] flex">
+    <div className="min-h-screen bg-[#F0F9FF] dark:bg-[#071324] text-[#0C2340] dark:text-[#F0F9FF] flex">
       {/* DESKTOP SIDEBAR RAIL */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white dark:bg-[#111827] border-r border-[#E4E0D5] dark:border-[#243049] sticky top-0 h-screen print:hidden">
-        <div className="px-5 h-16 flex items-center justify-between border-b border-[#E4E0D5]/80 dark:border-[#243049]">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white dark:bg-[#0E2038] border-r border-[#BAE6FD] dark:border-[#1E3A5F] sticky top-0 h-screen print:hidden">
+        <div className="px-5 h-16 flex items-center justify-between border-b border-[#BAE6FD]/80 dark:border-[#1E3A5F]">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
@@ -953,13 +971,13 @@ function ClassroomShell() {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#E4E0D5] dark:border-[#243049] bg-[#FAF9F5] dark:bg-[#192338] hover:border-[#163E8A] dark:hover:border-[#E5A93C] text-xs font-medium text-[#4E5A70] dark:text-[#A8B3C7] transition-colors cursor-pointer"
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#152D4A] hover:border-[#0284C7] dark:hover:border-[#38BDF8] text-xs font-medium text-[#476282] dark:text-[#93B4D8] transition-colors cursor-pointer"
           >
             <span className="inline-flex items-center gap-2 truncate">
               <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <span className="truncate">{t('Rechercher…', 'Search…')}</span>
             </span>
-            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-[#0D1B32] border border-[#E4E0D5] dark:border-[#243049] text-slate-400 shrink-0">
+            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-[#0284C7] border border-[#BAE6FD] dark:border-[#1E3A5F] text-slate-400 shrink-0">
               ⌘K
             </kbd>
           </button>
@@ -981,15 +999,15 @@ function ClassroomShell() {
                       onClick={() => handleNavigate(id)}
                       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                         active
-                          ? 'bg-[#0D1B32] dark:bg-[#E5A93C]/15 text-[#FAF9F5] dark:text-[#E5A93C] font-semibold'
-                          : 'text-[#4E5A70] dark:text-[#9AA6BC] hover:bg-[#FAF9F5] dark:hover:bg-[#192338] hover:text-[#0D1B32] dark:hover:text-[#F5F3EC]'
+                          ? 'bg-[#0284C7] dark:bg-[#38BDF8]/15 text-white dark:text-[#38BDF8] font-semibold'
+                          : 'text-[#476282] dark:text-[#93B4D8] hover:bg-[#F0F9FF] dark:hover:bg-[#152D4A] hover:text-[#0C2340] dark:hover:text-[#F0F9FF]'
                       }`}
                     >
-                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#E5A93C]' : ''}`} />
+                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#38BDF8]' : ''}`} />
                       <span className="truncate flex-1 text-left">{lang === 'en' ? labelEn : label}</span>
                       {id === 'registration' && enrollmentBanner && (
                         <span
-                          className="w-2 h-2 rounded-full bg-[#E5A93C] shrink-0"
+                          className="w-2 h-2 rounded-full bg-[#38BDF8] shrink-0"
                           aria-label={lang === 'en' ? enrollmentBanner.titleEn : enrollmentBanner.titleFr}
                         />
                       )}
@@ -1001,7 +1019,7 @@ function ClassroomShell() {
           })}
 
           {accessibleCourses.length > 0 && (
-            <div className="pt-3 border-t border-[#E3E6F0]/80 dark:border-[#222B45] px-1 space-y-1.5">
+            <div className="pt-3 border-t border-[#BAE6FD]/80 dark:border-[#1E3A5F] px-1 space-y-1.5">
               <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 px-2">
                 {t('Cours actif', 'Active course')}
               </p>
@@ -1009,7 +1027,7 @@ function ClassroomShell() {
                 aria-label={t('Cours actif', 'Active course')}
                 value={activeCourse?.id || ''}
                 onChange={(e) => setSelectedCourseId(e.target.value)}
-                className="w-full rounded-lg border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#182036] px-2.5 py-2 text-xs font-medium text-slate-800 dark:text-slate-200"
+                className="w-full rounded-lg border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#152D4A] px-2.5 py-2 text-xs font-medium text-slate-800 dark:text-slate-200"
               >
                 {accessibleCourses.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -1025,12 +1043,12 @@ function ClassroomShell() {
               <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 px-2">
                 {t('Point de vue', 'View as')}
               </p>
-              <div className="grid grid-cols-2 gap-1 p-0.5 bg-[#EFF1F8] dark:bg-[#182036] border border-[#E3E6F0] dark:border-[#222B45] rounded-lg">
+              <div className="grid grid-cols-2 gap-1 p-0.5 bg-[#E0F2FE] dark:bg-[#152D4A] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-lg">
                 <button
                   type="button"
                   onClick={() => setPreviewAsStudent(false)}
                   className={`py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                    !previewAsStudent ? 'bg-white dark:bg-[#0E1325] text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'
+                    !previewAsStudent ? 'bg-white dark:bg-[#0B1B30] text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {t('Prof', 'Teacher')}
@@ -1039,7 +1057,7 @@ function ClassroomShell() {
                   type="button"
                   onClick={() => setPreviewAsStudent(true)}
                   className={`py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                    previewAsStudent ? 'bg-white dark:bg-[#0E1325] text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'
+                    previewAsStudent ? 'bg-white dark:bg-[#0B1B30] text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {t('Élève', 'Student')}
@@ -1050,7 +1068,7 @@ function ClassroomShell() {
         </nav>
 
         {/* User footer with install prompt, theme + language toggles */}
-        <div className="p-3.5 border-t border-[#E3E6F0] dark:border-[#222B45] space-y-3 bg-[#FAFBFD] dark:bg-[#0D111E]">
+        <div className="p-3.5 border-t border-[#BAE6FD] dark:border-[#1E3A5F] space-y-3 bg-[#F8FCFF] dark:bg-[#081629]">
           <PWAInstallButton variant="sidebar" />
           <div className="flex items-center gap-2">
             <LanguageToggle compact onAfterChange={(next) => void saveUserLanguage(next)} />
@@ -1067,16 +1085,16 @@ function ClassroomShell() {
                   src={isSafeHttpsPhotoUrl(user.photoURL)!}
                   alt={displayName}
                   referrerPolicy="no-referrer"
-                  className="w-8 h-8 rounded-lg object-cover border border-[#E3E6F0] dark:border-[#222B45] shrink-0"
+                  className="w-8 h-8 rounded-lg object-cover border border-[#BAE6FD] dark:border-[#1E3A5F] shrink-0"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-lg bg-[#0D1B32] dark:bg-[#E5A93C] text-[#E5A93C] dark:text-[#0D1B32] flex items-center justify-center text-xs font-bold shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-[#0284C7] dark:bg-[#38BDF8] text-white dark:text-[#071324] flex items-center justify-center text-xs font-bold shrink-0">
                   {getInitials(displayName)}
                 </div>
               )}
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#0D1B32] dark:text-[#F5F3EC] truncate">{displayName}</p>
-                <p className="text-[11px] font-medium text-[#4E5A70] dark:text-[#9AA6BC] truncate">
+                <p className="text-xs font-semibold text-[#0C2340] dark:text-[#F0F9FF] truncate">{displayName}</p>
+                <p className="text-[11px] font-medium text-[#476282] dark:text-[#93B4D8] truncate">
                   {isAdmin && !previewAsStudent
                     ? t('Administration', 'Admin')
                     : effectiveRole === 'teacher'
@@ -1094,7 +1112,7 @@ function ClassroomShell() {
                   clearPatternUnlockedInSession(user.uid);
                   void switchAccount();
                 }}
-                className="w-7 h-7 inline-flex items-center justify-center text-[#4E5A70] dark:text-[#9AA6BC] hover:text-[#0D1B32] dark:hover:text-[#F5F3EC] hover:bg-[#F2EFE7] dark:hover:bg-[#192338] rounded-lg cursor-pointer"
+                className="w-7 h-7 inline-flex items-center justify-center text-[#476282] dark:text-[#93B4D8] hover:text-[#0C2340] dark:hover:text-[#F0F9FF] hover:bg-[#E0F2FE] dark:hover:bg-[#152D4A] rounded-lg cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
               </button>
@@ -1105,8 +1123,8 @@ function ClassroomShell() {
                 onClick={() => handleNavigate('settings')}
                 className={`w-7 h-7 inline-flex items-center justify-center rounded-lg cursor-pointer ${
                   activeTab === 'settings'
-                    ? 'text-[#0D1B32] dark:text-[#E5A93C] bg-[#F2EFE7] dark:bg-[#192338]'
-                    : 'text-[#4E5A70] dark:text-[#9AA6BC] hover:text-[#0D1B32] dark:hover:text-[#F5F3EC] hover:bg-[#F2EFE7] dark:hover:bg-[#192338]'
+                    ? 'text-[#0C2340] dark:text-[#38BDF8] bg-[#E0F2FE] dark:bg-[#152D4A]'
+                    : 'text-[#476282] dark:text-[#93B4D8] hover:text-[#0C2340] dark:hover:text-[#F0F9FF] hover:bg-[#E0F2FE] dark:hover:bg-[#152D4A]'
                 }`}
               >
                 <Settings className="w-3.5 h-3.5" />
@@ -1119,7 +1137,7 @@ function ClassroomShell() {
       {/* CONTENT COLUMN */}
       <div className="flex-1 min-w-0 flex flex-col overflow-x-clip">
         {/* UNIFIED RESPONSIVE TOP BAR (56px) — ONE single dedicated Notifications button */}
-        <header className="sticky top-0 z-30 h-14 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-b border-[#E4E0D5] dark:border-[#243049] px-2.5 sm:px-6 lg:px-10 flex items-center justify-between gap-1.5 sm:gap-4 print:hidden">
+        <header className="sticky top-0 z-30 h-14 bg-white/95 dark:bg-[#0E2038]/95 backdrop-blur-md border-b border-[#BAE6FD] dark:border-[#1E3A5F] px-2.5 sm:px-6 lg:px-10 flex items-center justify-between gap-1.5 sm:gap-4 print:hidden">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
@@ -1130,7 +1148,7 @@ function ClassroomShell() {
               <VokamLogo size="sm" showText={false} className="min-[375px]:hidden" />
               <VokamLogo size="sm" className="hidden min-[375px]:inline-flex" />
             </button>
-            <p className="hidden lg:block font-display font-bold text-sm text-[#0D1B32] dark:text-[#F5F3EC] truncate">
+            <p className="hidden lg:block font-display font-bold text-sm text-[#0C2340] dark:text-[#F0F9FF] truncate">
               {(() => {
                 const cur = ALL_NAV_ITEMS.find((i) => i.id === activeTab);
                 return cur ? (lang === 'en' ? cur.labelEn : cur.label) : 'Vokam';
@@ -1145,36 +1163,71 @@ function ClassroomShell() {
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label={t('Rechercher', 'Search')}
-                className="w-9 h-9 flex items-center justify-center rounded-lg border border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#192338] text-[#4E5A70] dark:text-[#A8B3C7] cursor-pointer shrink-0"
+                className="w-9 h-9 flex items-center justify-center rounded-lg border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#152D4A] text-[#476282] dark:text-[#93B4D8] cursor-pointer shrink-0"
               >
                 <Search className="w-4 h-4" />
               </button>
               <ThemeToggleButton compact />
+              <NotificationsPanel
+                userId={user.uid}
+                onNavigateTab={handleNavigate}
+              />
               <button
                 type="button"
-                onClick={() => handleNavigate('settings')}
-                aria-label={t('Paramètres', 'Settings')}
-                title={t('Paramètres', 'Settings')}
-                className={`w-9 h-9 flex items-center justify-center rounded-lg border cursor-pointer shrink-0 transition-colors ${
-                  activeTab === 'settings'
-                    ? 'border-[#0D1B32] dark:border-[#E5A93C] bg-[#F2EFE7] dark:bg-[#E5A93C]/15 text-[#0D1B32] dark:text-[#E5A93C]'
-                    : 'border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#192338] text-[#4E5A70] dark:text-[#A8B3C7] hover:border-[#163E8A] dark:hover:border-[#E5A93C]'
+                onClick={() => setMobileMoreOpen(true)}
+                aria-label={t('Plus d’options', 'More options')}
+                title={t('Plus', 'More')}
+                className={`inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-lg border cursor-pointer shrink-0 transition-colors ${
+                  isSecondaryActive
+                    ? 'border-[#0284C7] dark:border-[#38BDF8] bg-[#E0F2FE] dark:bg-[#38BDF8]/15 text-[#0284C7] dark:text-[#38BDF8]'
+                    : 'border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#0284C7] text-white hover:bg-[#0369A1]'
                 }`}
               >
-                <Settings className="w-4 h-4" />
+                <Plus className="w-4 h-4 shrink-0" />
+                <span className="hidden min-[380px]:inline text-xs font-semibold">{t('Plus', 'More')}</span>
               </button>
             </div>
-            <NotificationsPanel
-              userId={user.uid}
-              onNavigateTab={handleNavigate}
-            />
+            <div className="hidden lg:flex items-center">
+              <NotificationsPanel
+                userId={user.uid}
+                onNavigateTab={handleNavigate}
+              />
+            </div>
           </div>
         </header>
 
         <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8 pb-24 lg:pb-12 space-y-6">
           {(authError || appError) && (
-            <div className="px-4 py-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl print:hidden">
-              {authError || appError}
+            <div
+              className={`px-4 py-3 text-sm rounded-xl border flex flex-wrap items-center justify-between gap-3 print:hidden ${
+                !appError && authNoticeTone === 'info'
+                  ? 'text-amber-900 dark:text-amber-100 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60'
+                  : 'text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800/60'
+              }`}
+            >
+              <span className="flex-1 min-w-[200px]">{appError || authError}</span>
+              <div className="flex items-center gap-2 shrink-0">
+                {!appError && (
+                  <button
+                    type="button"
+                    onClick={() => void refreshProfile()}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0284C7] text-white hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:text-[#071324] transition-colors cursor-pointer"
+                  >
+                    {t('Réessayer', 'Retry')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label={t('Fermer le message', 'Dismiss message')}
+                  onClick={() => {
+                    if (appError) setAppError(null);
+                    else clearAuthError();
+                  }}
+                  className="p-1 opacity-75 hover:opacity-100 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           )}
 
@@ -1251,11 +1304,11 @@ function ClassroomShell() {
             <div
               role="status"
               data-testid="active-child-banner"
-              className="rounded-2xl border border-[#163E8A]/25 dark:border-[#E5A93C]/35 bg-[#F2EFE7] dark:bg-[#192338] px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden"
+              className="rounded-2xl border border-[#0284C7]/25 dark:border-[#38BDF8]/35 bg-[#E0F2FE] dark:bg-[#152D4A] px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <Users className="w-4 h-4 text-[#163E8A] dark:text-[#E5A93C] shrink-0" />
-                <p className="text-xs sm:text-sm font-semibold text-[#0D1B32] dark:text-[#F5F3EC] truncate">
+                <Users className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" />
+                <p className="text-xs sm:text-sm font-semibold text-[#0C2340] dark:text-[#F0F9FF] truncate">
                   {t(
                     `Mode enfant actif : ${formatChildSummary(scopedActiveChild)}`,
                     `Active child mode: ${formatChildSummary(scopedActiveChild)}`
@@ -1266,14 +1319,14 @@ function ClassroomShell() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('family')}
-                  className="px-3 h-8 rounded-lg border border-[#D8D3C6] dark:border-[#33415C] bg-white dark:bg-[#111827] text-xs font-semibold text-[#0D1B32] dark:text-[#F5F3EC] cursor-pointer"
+                  className="px-3 h-8 rounded-lg border border-[#7DD3FC] dark:border-[#33415C] bg-white dark:bg-[#0E2038] text-xs font-semibold text-[#0C2340] dark:text-[#F0F9FF] cursor-pointer"
                 >
                   {t('Changer', 'Switch')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveChild(null)}
-                  className="px-3 h-8 rounded-lg bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#F0BE59] text-xs font-semibold text-[#FAF9F5] dark:text-[#0D1B32] cursor-pointer"
+                  className="px-3 h-8 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:hover:bg-[#7DD3FC] text-xs font-semibold text-white dark:text-[#0C2340] cursor-pointer"
                 >
                   {t('Revenir au parent', 'Exit to parent')}
                 </button>
@@ -1417,7 +1470,7 @@ function ClassroomShell() {
             />
           ) : !isStaffView && isCourseGatedTab && accessibleCourses.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 sm:p-10 text-center max-w-xl mx-auto space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-sky-600 dark:text-sky-300 flex items-center justify-center mx-auto">
                 <UserPlus className="w-6 h-6" />
               </div>
               <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
@@ -1432,7 +1485,7 @@ function ClassroomShell() {
               <button
                 type="button"
                 onClick={() => setActiveTab('registration')}
-                className="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition-colors"
               >
                 {registration
                   ? t('Modifier mes cours inscrits', 'Update my enrolled courses')
@@ -1582,7 +1635,7 @@ function ClassroomShell() {
           ) : activeTab === 'locations' && effectiveRole === 'teacher' ? (
             <Suspense
               fallback={
-                <div className="rounded-2xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-8 text-sm text-slate-500 dark:text-slate-400">
+                <div className="rounded-2xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] p-8 text-sm text-slate-500 dark:text-slate-400">
                   {t('Chargement de la carte…', 'Loading map…')}
                 </div>
               }
@@ -1597,14 +1650,14 @@ function ClassroomShell() {
             </Suspense>
           ) : activeTab === 'admin' && effectiveIsAdmin ? (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2 border-b border-[#E4E0D5] dark:border-[#243049] pb-3">
+              <div className="flex flex-wrap items-center gap-2 border-b border-[#BAE6FD] dark:border-[#1E3A5F] pb-3">
                 <button
                   type="button"
                   onClick={() => setAdminSubView('vokam')}
                   className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
                     adminSubView === 'vokam'
-                      ? 'bg-[#0D1B32] dark:bg-[#E5A93C] text-[#FAF9F5] dark:text-[#0D1B32]'
-                      : 'bg-white dark:bg-[#111827] border border-[#E4E0D5] dark:border-[#243049] text-[#0D1B32] dark:text-[#F5F3EC]'
+                      ? 'bg-[#0284C7] dark:bg-[#38BDF8] text-white dark:text-[#0C2340]'
+                      : 'bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] text-[#0C2340] dark:text-[#F0F9FF]'
                   }`}
                 >
                   {t('Console Vokam', 'Vokam Console')}
@@ -1614,8 +1667,8 @@ function ClassroomShell() {
                   onClick={() => setAdminSubView('legacy')}
                   className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
                     adminSubView === 'legacy'
-                      ? 'bg-[#0D1B32] dark:bg-[#E5A93C] text-[#FAF9F5] dark:text-[#0D1B32]'
-                      : 'bg-white dark:bg-[#111827] border border-[#E4E0D5] dark:border-[#243049] text-[#0D1B32] dark:text-[#F5F3EC]'
+                      ? 'bg-[#0284C7] dark:bg-[#38BDF8] text-white dark:text-[#0C2340]'
+                      : 'bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] text-[#0C2340] dark:text-[#F0F9FF]'
                   }`}
                 >
                   {t('Invitations profs & Cours', 'Teacher invites & Courses')}
@@ -1695,9 +1748,9 @@ function ClassroomShell() {
         <button
           type="button"
           onClick={() => handleNavigate('ai')}
-          className="hidden lg:inline-flex items-center gap-2 fixed bottom-6 right-6 z-40 px-4 h-11 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#F0BE59] text-[#FAF9F5] dark:text-[#0D1B32] text-xs font-semibold shadow-lg shadow-slate-950/20 transition-colors cursor-pointer print:hidden whitespace-nowrap"
+          className="hidden lg:inline-flex items-center gap-2 fixed bottom-6 right-6 z-40 pl-2 pr-4 h-12 rounded-2xl bg-white dark:bg-[#0E2038] border border-sky-200 dark:border-sky-800 hover:border-sky-400 text-[#0C2340] dark:text-white text-xs font-bold shadow-lg shadow-sky-900/15 transition-all cursor-pointer print:hidden whitespace-nowrap"
         >
-          <Sparkles className="w-4 h-4 text-[#E5A93C] dark:text-[#0D1B32]" />
+          <VokamAiLogo size={30} />
           <span data-no-translate="true">Assistant IA Vokam</span>
         </button>
       )}
@@ -1715,7 +1768,7 @@ function ClassroomShell() {
       {/* MOBILE FIXED BOTTOM TAB BAR (64px) — 4 core views + Plus sheet */}
       <nav
         aria-label={t('Navigation mobile', 'Mobile navigation')}
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-t border-[#E4E0D5] dark:border-[#243049] pb-safe print:hidden"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0E2038]/95 backdrop-blur-md border-t border-[#BAE6FD] dark:border-[#1E3A5F] pb-safe print:hidden"
       >
         <div className="grid grid-cols-5 h-16">
           {mobilePrimaryItems.map(({ id, shortLabel, shortLabelEn, Icon }) => {
@@ -1726,7 +1779,7 @@ function ClassroomShell() {
                 type="button"
                 onClick={() => handleNavigate(id)}
                 className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors cursor-pointer ${
-                  active ? 'text-[#0D1B32] dark:text-[#E5A93C] font-semibold' : 'text-[#4E5A70] dark:text-[#9AA6BC] hover:text-[#0D1B32] dark:hover:text-[#F5F3EC]'
+                  active ? 'text-[#0C2340] dark:text-[#38BDF8] font-semibold' : 'text-[#476282] dark:text-[#93B4D8] hover:text-[#0C2340] dark:hover:text-[#F0F9FF]'
                 }`}
               >
                 <Icon className="w-5 h-5" />
@@ -1740,7 +1793,7 @@ function ClassroomShell() {
             type="button"
             onClick={() => setMobileMoreOpen(true)}
             className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors cursor-pointer ${
-              isSecondaryActive ? 'text-[#0D1B32] dark:text-[#E5A93C] font-semibold' : 'text-[#4E5A70] dark:text-[#9AA6BC] hover:text-[#0D1B32] dark:hover:text-[#F5F3EC]'
+              isSecondaryActive ? 'text-[#0C2340] dark:text-[#38BDF8] font-semibold' : 'text-[#476282] dark:text-[#93B4D8] hover:text-[#0C2340] dark:hover:text-[#F0F9FF]'
             }`}
           >
             <Menu className="w-5 h-5" />
@@ -1760,10 +1813,10 @@ function ClassroomShell() {
             if (e.target === e.currentTarget) setMobileMoreOpen(false);
           }}
         >
-          <div className="w-full max-h-[85vh] overflow-y-auto bg-white dark:bg-[#111827] rounded-t-3xl p-5 pb-8 pb-safe space-y-4 border-t border-[#E4E0D5] dark:border-[#243049]">
-            <div className="w-10 h-1 bg-[#D8D3C6] dark:bg-[#33415C] rounded-full mx-auto" />
+          <div className="w-full max-h-[85vh] overflow-y-auto bg-white dark:bg-[#0E2038] rounded-t-3xl p-5 pb-8 pb-safe space-y-4 border-t border-[#BAE6FD] dark:border-[#1E3A5F]">
+            <div className="w-10 h-1 bg-[#BAE6FD] dark:bg-[#1E3A5F] rounded-full mx-auto" />
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold font-display text-[#0D1B32] dark:text-[#F5F3EC]">
+              <h2 className="text-base font-bold font-display text-[#0C2340] dark:text-[#F0F9FF]">
                 {t('Autres espaces', 'More spaces')}
               </h2>
               <div className="flex items-center gap-1.5">
@@ -1771,7 +1824,7 @@ function ClassroomShell() {
                   type="button"
                   aria-label={t('Fermer', 'Close')}
                   onClick={() => setMobileMoreOpen(false)}
-                  className="w-9 h-9 flex items-center justify-center rounded-lg text-[#4E5A70] dark:text-[#9AA6BC] hover:bg-[#F2EFE7] dark:hover:bg-[#192338] cursor-pointer"
+                  className="w-9 h-9 flex items-center justify-center rounded-lg text-[#476282] dark:text-[#93B4D8] hover:bg-[#E0F2FE] dark:hover:bg-[#152D4A] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1788,8 +1841,8 @@ function ClassroomShell() {
                     onClick={() => handleNavigate(id)}
                     className={`flex items-center gap-2.5 px-3.5 py-3 rounded-xl border text-left min-h-[50px] transition-colors cursor-pointer ${
                       active
-                        ? 'border-[#0D1B32] dark:border-[#E5A93C] bg-[#0D1B32] dark:bg-[#E5A93C]/15 text-[#FAF9F5] dark:text-[#E5A93C] font-semibold'
-                        : 'border-[#E4E0D5] dark:border-[#243049] bg-[#FAF9F5] dark:bg-[#192338] text-[#0D1B32] dark:text-[#F5F3EC] hover:border-[#163E8A] dark:hover:border-[#E5A93C]'
+                        ? 'border-[#0284C7] dark:border-[#38BDF8] bg-[#0284C7] dark:bg-[#38BDF8]/15 text-white dark:text-[#38BDF8] font-semibold'
+                        : 'border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#152D4A] text-[#0C2340] dark:text-[#F0F9FF] hover:border-[#0284C7] dark:hover:border-[#38BDF8]'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />

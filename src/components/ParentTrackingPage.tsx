@@ -47,8 +47,8 @@ export function ParentTrackingPage({ token, onBackHome }: ParentTrackingPageProp
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F5] dark:bg-[#0A0F1A] flex flex-col">
-      <header className="h-16 px-5 border-b border-[#E4E0D5] dark:border-[#243049] bg-[#FAF9F5]/95 dark:bg-[#0A0F1A]/95 backdrop-blur-md flex items-center justify-between">
+    <div className="min-h-screen bg-[#F0F9FF] dark:bg-[#071324] flex flex-col">
+      <header className="h-16 px-5 border-b border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF]/95 dark:bg-[#071324]/95 backdrop-blur-md flex items-center justify-between">
         <button type="button" onClick={onBackHome} className="cursor-pointer">
           <VokamLogo size="md" />
         </button>
@@ -57,21 +57,21 @@ export function ParentTrackingPage({ token, onBackHome }: ParentTrackingPageProp
 
       <main className="flex-1 max-w-2xl w-full mx-auto p-5 space-y-5">
         {loading ? (
-          <p className="text-center text-sm text-[#4E5A70] dark:text-[#9CA8BE] py-12">{t('Chargement du suivi…', 'Loading report…')}</p>
+          <p className="text-center text-sm text-[#476282] dark:text-[#9CA8BE] py-12">{t('Chargement du suivi…', 'Loading report…')}</p>
         ) : !link || !link.isActive ? (
-          <div className="bg-white dark:bg-[#111827] rounded-2xl border border-[#E4E0D5] dark:border-[#243049] p-8 text-center space-y-3">
-            <h1 className="text-xl font-bold font-display text-[#0D1B32] dark:text-[#F5F3EC]">
+          <div className="bg-white dark:bg-[#0E2038] rounded-2xl border border-[#BAE6FD] dark:border-[#1E3A5F] p-8 text-center space-y-3">
+            <h1 className="text-xl font-bold font-display text-[#0C2340] dark:text-[#F0F9FF]">
               {t('Lien de suivi désactivé ou introuvable', 'Tracking link disabled or not found')}
             </h1>
-            <p className="text-sm text-[#4E5A70] dark:text-[#9CA8BE]">
+            <p className="text-sm text-[#476282] dark:text-[#9CA8BE]">
               {t('Demandez un nouveau lien au professeur.', 'Ask the teacher for a new link.')}
             </p>
           </div>
         ) : (
           <>
-            <div className="bg-[#0D1B32] dark:bg-[#111827] border border-[#0D1B32] dark:border-[#243049] text-[#FAF9F5] rounded-3xl p-6 sm:p-7 space-y-1.5 relative overflow-hidden">
-              <div className="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-[#E5A93C]/15 blur-2xl pointer-events-none" />
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#E5A93C] relative">
+            <div className="bg-[#0284C7] dark:bg-[#0E2038] border border-[#0284C7] dark:border-[#1E3A5F] text-white rounded-3xl p-6 sm:p-7 space-y-1.5 relative overflow-hidden">
+              <div className="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-[#38BDF8]/15 blur-2xl pointer-events-none" />
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#38BDF8] relative">
                 {t('Suivi parent sans compte', 'No-account parent tracking')}
               </p>
               <h1 className="text-2xl sm:text-3xl font-bold font-display relative">{link.studentName}</h1>
@@ -81,25 +81,25 @@ export function ParentTrackingPage({ token, onBackHome }: ParentTrackingPageProp
             </div>
 
             <div className="grid grid-cols-3 gap-3">
-              <div className="bg-white dark:bg-[#111827] border border-[#E4E0D5] dark:border-[#243049] rounded-2xl p-4 text-center">
-                <Clock className="w-4 h-4 text-[#163E8A] dark:text-[#93B4F5] mx-auto" />
-                <p className="text-lg font-bold text-[#0D1B32] dark:text-[#F5F3EC] mt-1 tabular-nums">{link.realMinutes} min</p>
-                <p className="text-[11px] text-[#4E5A70] dark:text-[#9CA8BE]">{t('Temps réel', 'Actual time')}</p>
+              <div className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-4 text-center">
+                <Clock className="w-4 h-4 text-[#0284C7] dark:text-[#93B4F5] mx-auto" />
+                <p className="text-lg font-bold text-[#0C2340] dark:text-[#F0F9FF] mt-1 tabular-nums">{link.realMinutes} min</p>
+                <p className="text-[11px] text-[#476282] dark:text-[#9CA8BE]">{t('Temps réel', 'Actual time')}</p>
               </div>
-              <div className="bg-white dark:bg-[#111827] border border-[#E4E0D5] dark:border-[#243049] rounded-2xl p-4 text-center">
+              <div className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-4 text-center">
                 <Wallet className="w-4 h-4 text-emerald-700 dark:text-emerald-400 mx-auto" />
-                <p className="text-sm font-bold text-[#0D1B32] dark:text-[#F5F3EC] mt-1 tabular-nums">{formatFcfa(link.amountReleasedXaf, lang)}</p>
-                <p className="text-[11px] text-[#4E5A70] dark:text-[#9CA8BE]">{t('Libéré', 'Released')}</p>
+                <p className="text-sm font-bold text-[#0C2340] dark:text-[#F0F9FF] mt-1 tabular-nums">{formatFcfa(link.amountReleasedXaf, lang)}</p>
+                <p className="text-[11px] text-[#476282] dark:text-[#9CA8BE]">{t('Libéré', 'Released')}</p>
               </div>
-              <div className="bg-white dark:bg-[#111827] border border-[#E4E0D5] dark:border-[#243049] rounded-2xl p-4 text-center">
-                <BookOpen className="w-4 h-4 text-[#B87A14] dark:text-[#E5A93C] mx-auto" />
-                <p className="text-lg font-bold text-[#0D1B32] dark:text-[#F5F3EC] mt-1 tabular-nums">{link.avgGradeOutOf20}/20</p>
-                <p className="text-[11px] text-[#4E5A70] dark:text-[#9CA8BE]">{t('Moyenne', 'Average')}</p>
+              <div className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-4 text-center">
+                <BookOpen className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] mx-auto" />
+                <p className="text-lg font-bold text-[#0C2340] dark:text-[#F0F9FF] mt-1 tabular-nums">{link.avgGradeOutOf20}/20</p>
+                <p className="text-[11px] text-[#476282] dark:text-[#9CA8BE]">{t('Moyenne', 'Average')}</p>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#111827] border border-[#E4E0D5] dark:border-[#243049] rounded-2xl p-5 space-y-3">
-              <h2 className="text-base font-bold font-display text-[#0D1B32] dark:text-[#F5F3EC]">
+            <div className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-5 space-y-3">
+              <h2 className="text-base font-bold font-display text-[#0C2340] dark:text-[#F0F9FF]">
                 {t('Fiche courte de révision', 'Short revision sheet')}
               </h2>
               <p className="text-sm text-[#324057] dark:text-[#D5DBE7] whitespace-pre-line leading-relaxed">
@@ -110,7 +110,7 @@ export function ParentTrackingPage({ token, onBackHome }: ParentTrackingPageProp
                 <button
                   type="button"
                   onClick={handleToggleAudio}
-                  className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-xs font-bold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:hover:bg-[#7DD3FC] text-white dark:text-[#0C2340] text-xs font-bold transition-colors cursor-pointer"
                 >
                   {speaking ? <Square className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                   {speaking
@@ -120,8 +120,8 @@ export function ParentTrackingPage({ token, onBackHome }: ParentTrackingPageProp
               )}
             </div>
 
-            <div className="bg-white dark:bg-[#111827] border border-[#E4E0D5] dark:border-[#243049] rounded-2xl p-5 space-y-2 text-sm">
-              <h2 className="text-base font-bold font-display text-[#0D1B32] dark:text-[#F5F3EC]">
+            <div className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-5 space-y-2 text-sm">
+              <h2 className="text-base font-bold font-display text-[#0C2340] dark:text-[#F0F9FF]">
                 {t('Devoir & Montants', 'Homework & Amounts')}
               </h2>
               <p className="text-[#324057] dark:text-[#D5DBE7]">
@@ -129,11 +129,11 @@ export function ParentTrackingPage({ token, onBackHome }: ParentTrackingPageProp
                   ? `${link.homeworkText}${link.homeworkDueDate ? ` (${link.homeworkDueDate})` : ''}`
                   : t('Aucun devoir pour cette séance.', 'No homework for this session.')}
               </p>
-              <div className="pt-2 border-t border-[#ECE8DC] dark:border-[#1E293E] text-xs text-[#4E5A70] dark:text-[#9CA8BE] space-y-1">
-                <p>{t('Bloqué', 'Blocked')}: <strong className="text-[#0D1B32] dark:text-[#F5F3EC]">{formatFcfa(link.amountBlockedXaf, lang)}</strong></p>
-                <p>{t('Libéré', 'Released')}: <strong className="text-[#0D1B32] dark:text-[#F5F3EC]">{formatFcfa(link.amountReleasedXaf, lang)}</strong></p>
+              <div className="pt-2 border-t border-[#ECE8DC] dark:border-[#1E293E] text-xs text-[#476282] dark:text-[#9CA8BE] space-y-1">
+                <p>{t('Bloqué', 'Blocked')}: <strong className="text-[#0C2340] dark:text-[#F0F9FF]">{formatFcfa(link.amountBlockedXaf, lang)}</strong></p>
+                <p>{t('Libéré', 'Released')}: <strong className="text-[#0C2340] dark:text-[#F0F9FF]">{formatFcfa(link.amountReleasedXaf, lang)}</strong></p>
                 {link.amountRefundXaf > 0 && (
-                  <p>{t('À rembourser', 'To refund')}: <strong className="text-[#0D1B32] dark:text-[#F5F3EC]">{formatFcfa(link.amountRefundXaf, lang)}</strong></p>
+                  <p>{t('À rembourser', 'To refund')}: <strong className="text-[#0C2340] dark:text-[#F0F9FF]">{formatFcfa(link.amountRefundXaf, lang)}</strong></p>
                 )}
               </div>
             </div>

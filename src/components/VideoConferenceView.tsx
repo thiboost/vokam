@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { CollaborativeWhiteboard } from './CollaborativeWhiteboard';
 import { EmbeddedVideoStage } from './EmbeddedVideoStage';
+import { LiveKitInteractiveStage } from './LiveKitInteractiveStage';
 import { InteractiveMessagesPanel } from './InteractiveMessagesPanel';
 import { InviteModal } from './InviteModal';
 import { LiveContinuityBar } from './LiveContinuityBar';
@@ -205,7 +206,7 @@ export function VideoConferenceView({
       {socket.activeLesson && (
         <div className="px-4 py-3 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-blue-700 text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
               <BookOpen className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -343,6 +344,17 @@ export function VideoConferenceView({
         />
       )}
 
+      {/* LiveKit Interactive Video Stage + Comments & Suggestions Panel */}
+      <LiveKitInteractiveStage
+        roomCode={roomCode}
+        courseTitle={studyRoom?.title || activeCourse?.title || 'Salle de cours en direct'}
+        courseId={activeCourse?.id}
+        userId={userId}
+        userName={userName}
+        role={effectiveRole === 'teacher' ? 'teacher' : 'student'}
+        sessionFeeXaf={200}
+      />
+
       {/* Main Responsive 2-column Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left Stage — keeps EmbeddedVideoStage mounted even when viewing Whiteboard so the call never drops! */}
@@ -428,7 +440,7 @@ export function VideoConferenceView({
                   key={p.clientId}
                   title={p.name}
                   className={`w-9 h-9 rounded-full border-2 border-white flex items-center justify-center text-xs font-semibold ${
-                    p.role === 'teacher' ? 'bg-blue-700 text-white' : 'bg-slate-200 text-slate-800'
+                    p.role === 'teacher' ? 'bg-sky-600 text-white' : 'bg-slate-200 text-slate-800'
                   }`}
                 >
                   {getInitials(p.name)}
@@ -502,7 +514,7 @@ export function VideoConferenceView({
                         <div
                           className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
                             p.role === 'teacher'
-                              ? 'bg-blue-700 text-white'
+                              ? 'bg-sky-600 text-white'
                               : 'bg-slate-200 text-slate-800'
                           }`}
                         >

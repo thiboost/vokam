@@ -30,8 +30,8 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
         // Keep raw message
       }
       return (
-        <div className="min-h-screen bg-[#F6F7FB] dark:bg-[#090C16] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-8 space-y-5">
+        <div className="min-h-screen bg-[#F0F9FF] dark:bg-[#090C16] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-8 space-y-5">
             <div className="flex items-center gap-3 text-red-700 dark:text-red-400">
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <h2 className="text-lg font-semibold font-display">Interruption temporaire</h2>
@@ -41,7 +41,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
               <button
                 type="button"
                 onClick={() => this.setState({ hasError: false, message: '' })}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-700 dark:bg-violet-600 rounded-xl hover:bg-blue-800 dark:hover:bg-violet-500 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-700 dark:bg-sky-500 rounded-xl hover:bg-blue-800 dark:hover:bg-sky-400 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 Recharger la vue

@@ -8,9 +8,7 @@ interface VokamLogoProps {
 }
 
 /**
- * Vokam signature mark — "L'Arc Continu"
- * Combines a sculpted open-book wing, an ascending compass-nib chevron,
- * and dual sunlit-gold signal arcs representing unbroken lesson continuity.
+ * Vokam signature mark — "L'Arc Continu" (Sky Blue & White Edition)
  */
 export function VokamLogo({
   size = 'md',
@@ -19,9 +17,9 @@ export function VokamLogo({
   className = '',
 }: VokamLogoProps) {
   const uid = useId().replace(/:/g, '');
-  const bgId = `vk-ink-${uid}`;
+  const bgId = `vk-sky-${uid}`;
   const haloId = `vk-halo-${uid}`;
-  const goldId = `vk-gold-${uid}`;
+  const arcId = `vk-arc-${uid}`;
   const backId = `vk-back-${uid}`;
   const frontId = `vk-front-${uid}`;
   const clipId = `vk-clip-${uid}`;
@@ -52,25 +50,24 @@ export function VokamLogo({
       >
         <defs>
           <linearGradient id={bgId} x1="36" y1="24" x2="476" y2="488" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#193A6E" />
-            <stop offset="50%" stopColor="#0D1B32" />
-            <stop offset="100%" stopColor="#07101E" />
+            <stop offset="0%" stopColor="#38BDF8" />
+            <stop offset="50%" stopColor="#0EA5E9" />
+            <stop offset="100%" stopColor="#0284C7" />
           </linearGradient>
           <radialGradient id={haloId} cx="72%" cy="24%" r="54%">
-            <stop offset="0%" stopColor="#E5A93C" stopOpacity="0.20" />
-            <stop offset="100%" stopColor="#E5A93C" stopOpacity="0" />
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
           </radialGradient>
-          <linearGradient id={goldId} x1="252" y1="98" x2="414" y2="254" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#F9D98C" />
-            <stop offset="55%" stopColor="#E5A93C" />
-            <stop offset="100%" stopColor="#C98316" />
+          <linearGradient id={arcId} x1="252" y1="98" x2="414" y2="254" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor="#E0F2FE" />
           </linearGradient>
           <linearGradient id={backId} x1="120" y1="168" x2="256" y2="404" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#EDE8DA" />
-            <stop offset="100%" stopColor="#C5BDA8" />
+            <stop offset="0%" stopColor="#E0F2FE" />
+            <stop offset="100%" stopColor="#BAE6FD" />
           </linearGradient>
           <linearGradient id={frontId} x1="224" y1="404" x2="342" y2="178" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#F7F4EC" />
+            <stop offset="0%" stopColor="#F0F9FF" />
             <stop offset="100%" stopColor="#FFFFFF" />
           </linearGradient>
           <clipPath id={clipId}>
@@ -82,13 +79,13 @@ export function VokamLogo({
           <rect x="0" y="0" width="512" height="512" fill={`url(#${bgId})`} />
           <rect x="0" y="0" width="512" height="512" fill={`url(#${haloId})`} />
           <rect
-            x="5"
-            y="5"
-            width="502"
-            height="502"
-            rx="119"
-            stroke="#E5A93C"
-            strokeOpacity="0.34"
+            x="6"
+            y="6"
+            width="500"
+            height="500"
+            rx="118"
+            stroke="#FFFFFF"
+            strokeOpacity="0.38"
             strokeWidth="4"
           />
 
@@ -101,7 +98,7 @@ export function VokamLogo({
           {/* Folded crease shadow */}
           <path
             d="M211 202 L252 309 L230 356 L190 248 Z"
-            fill="#091324"
+            fill="#0369A1"
             fillOpacity="0.22"
           />
 
@@ -111,23 +108,23 @@ export function VokamLogo({
             fill={`url(#${frontId})`}
           />
 
-          {/* Nib diamond aperture & gold center dot */}
-          <path d="M241 312 L257 346 L241 372 L225 346 Z" fill="#0D1B32" />
-          <circle cx="241" cy="346" r="6.5" fill="#E5A93C" />
+          {/* Nib diamond aperture & sky dot */}
+          <path d="M241 312 L257 346 L241 372 L225 346 Z" fill="#0284C7" />
+          <circle cx="241" cy="346" r="6.5" fill="#E0F2FE" />
 
           {/* Signal beacon anchor dot */}
-          <circle cx="268" cy="144" r="14" fill={`url(#${goldId})`} />
+          <circle cx="268" cy="144" r="14" fill={`url(#${arcId})`} />
 
-          {/* Dual unbroken sunlit-gold continuity arcs */}
+          {/* Dual unbroken continuity arcs */}
           <path
             d="M312 134 A94 94 0 0 1 396 218"
-            stroke={`url(#${goldId})`}
+            stroke={`url(#${arcId})`}
             strokeWidth="20"
             strokeLinecap="round"
           />
           <path
             d="M308 86 A144 144 0 0 1 444 222"
-            stroke={`url(#${goldId})`}
+            stroke={`url(#${arcId})`}
             strokeWidth="24"
             strokeLinecap="round"
           />
@@ -137,11 +134,11 @@ export function VokamLogo({
       {showText && (
         <span
           className={`${textSizes[size]} font-extrabold font-display tracking-[-0.035em] leading-none ${
-            inverted ? 'text-[#FAF9F5]' : 'text-[#0D1B32] dark:text-[#F5F3EC]'
+            inverted ? 'text-white' : 'text-[#0C2340] dark:text-[#F0F9FF]'
           }`}
         >
           Vo
-          <span className={inverted ? 'text-[#E5A93C]' : 'text-[#163E8A] dark:text-[#E5A93C]'}>
+          <span className={inverted ? 'text-sky-200' : 'text-[#0284C7] dark:text-[#38BDF8]'}>
             kam
           </span>
         </span>

@@ -100,7 +100,7 @@ function renderAnswer(text: string): React.ReactNode {
     if (numMatch) {
       return (
         <div key={i} className="flex items-start gap-2 pl-1">
-          <span className="font-mono text-xs font-semibold text-blue-700 dark:text-blue-400 mt-0.5 shrink-0">
+          <span className="font-mono text-xs font-semibold text-sky-600 dark:text-sky-300 mt-0.5 shrink-0">
             {numMatch[1]}
           </span>
           <span className="flex-1">{renderInline(numMatch[2])}</span>
@@ -230,7 +230,7 @@ export function GlobalSearchModal({
           <button
             type="submit"
             disabled={!query.trim() || loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-45 text-white text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-45 text-white text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
           >
             {loading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -316,7 +316,7 @@ export function GlobalSearchModal({
               className="w-full p-3.5 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/35 hover:bg-blue-50 dark:hover:bg-blue-950/55 flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-9 h-9 rounded-xl bg-blue-700 text-white flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
                   <Globe className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
@@ -413,7 +413,7 @@ export function GlobalSearchModal({
                       onOpenAiChat();
                       onClose();
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-300 hover:underline cursor-pointer"
                   >
                     Approfondir dans Assistant IA Vokam
                     <ArrowRight className="w-3.5 h-3.5" />

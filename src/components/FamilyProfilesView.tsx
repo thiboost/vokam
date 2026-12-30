@@ -115,9 +115,9 @@ export const FamilyProfilesView: React.FC<FamilyProfilesViewProps> = ({
 
   return (
     <div className="space-y-7">
-      <div className="rounded-3xl overflow-hidden border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] grid grid-cols-1 md:grid-cols-12 items-stretch">
+      <div className="rounded-3xl overflow-hidden border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] grid grid-cols-1 md:grid-cols-12 items-stretch">
         <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center gap-2">
-          <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+          <p className="text-xs font-semibold text-violet-700 dark:text-sky-300">
             {t('Espace famille', 'Family space')}
           </p>
           <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 dark:text-white tracking-tight">
@@ -178,10 +178,10 @@ export const FamilyProfilesView: React.FC<FamilyProfilesViewProps> = ({
 
       <form
         onSubmit={handleAddChild}
-        className="rounded-2xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-6 space-y-4"
+        className="rounded-2xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] p-6 space-y-4"
       >
         <h2 className="text-base font-display font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Plus className="w-4 h-4 text-blue-700 dark:text-violet-400" />
+          <Plus className="w-4 h-4 text-blue-700 dark:text-sky-300" />
           {t('Ajouter un enfant', 'Add a child')}
         </h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -242,7 +242,7 @@ export const FamilyProfilesView: React.FC<FamilyProfilesViewProps> = ({
         </div>
         <button
           type="submit"
-          className="px-5 h-10 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white font-semibold text-xs transition-colors cursor-pointer"
+          className="px-5 h-10 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white font-semibold text-xs transition-colors cursor-pointer"
         >
           {t('Créer le profil', 'Create profile')}
         </button>
@@ -250,7 +250,7 @@ export const FamilyProfilesView: React.FC<FamilyProfilesViewProps> = ({
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {children.length === 0 ? (
-          <div className="sm:col-span-2 lg:col-span-3 rounded-2xl border border-dashed border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+          <div className="sm:col-span-2 lg:col-span-3 rounded-2xl border border-dashed border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] p-10 text-center text-sm text-slate-500 dark:text-slate-400">
             <Users className="w-7 h-7 mx-auto mb-2 opacity-40" />
             {t('Aucun profil enfant enregistré.', 'No child profiles added yet.')}
           </div>
@@ -260,10 +260,10 @@ export const FamilyProfilesView: React.FC<FamilyProfilesViewProps> = ({
             return (
               <div
                 key={ch.id}
-                className={`rounded-2xl border p-5 space-y-3 bg-white dark:bg-[#111626] ${
+                className={`rounded-2xl border p-5 space-y-3 bg-white dark:bg-[#0E2038] ${
                   isActive
                     ? 'border-blue-600 dark:border-violet-500'
-                    : 'border-[#E3E6F0] dark:border-[#222B45]'
+                    : 'border-[#BAE6FD] dark:border-[#1E3A5F]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -272,7 +272,7 @@ export const FamilyProfilesView: React.FC<FamilyProfilesViewProps> = ({
                       {ch.firstName}
                       {isActive && <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
                     </div>
-                    <div className="text-xs text-violet-700 dark:text-violet-400 font-medium mt-0.5">
+                    <div className="text-xs text-violet-700 dark:text-sky-300 font-medium mt-0.5">
                       {formatChildSummary(ch)} · {t('Langue parent', 'Parent lang')} {ch.preferredLang.toUpperCase()}
                     </div>
                   </div>
@@ -304,11 +304,11 @@ export const FamilyProfilesView: React.FC<FamilyProfilesViewProps> = ({
                       value={unlockPin}
                       onChange={(e) => setUnlockPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                       placeholder="PIN"
-                      className="w-24 rounded-lg border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] px-2.5 py-1.5 text-sm text-center tabular-nums"
+                      className="w-24 rounded-lg border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#0B1B30] px-2.5 py-1.5 text-sm text-center tabular-nums"
                     />
                     <button
                       onClick={() => handleUnlockChild(ch)}
-                      className="flex-1 rounded-lg bg-blue-700 dark:bg-violet-600 text-white text-xs font-semibold cursor-pointer"
+                      className="flex-1 rounded-lg bg-blue-700 dark:bg-sky-500 text-white text-xs font-semibold cursor-pointer"
                     >
                       {t('Ouvrir', 'Unlock')}
                     </button>
@@ -317,7 +317,7 @@ export const FamilyProfilesView: React.FC<FamilyProfilesViewProps> = ({
                   <button
                     disabled={isStaffView}
                     onClick={() => setUnlockTargetId(ch.id)}
-                    className="w-full h-10 rounded-xl bg-[#F6F7FB] dark:bg-[#182036] border border-[#E3E6F0] dark:border-[#222B45] text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer hover:border-blue-400 dark:hover:border-violet-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full h-10 rounded-xl bg-[#F0F9FF] dark:bg-[#152D4A] border border-[#BAE6FD] dark:border-[#1E3A5F] text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer hover:border-blue-400 dark:hover:border-violet-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Lock className="w-3.5 h-3.5" />
                     {t('Changer vers ce profil', 'Switch to profile')}

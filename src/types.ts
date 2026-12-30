@@ -16,6 +16,12 @@ export interface TeacherRecord {
   specialty?: string;
   bio?: string;
   whatsapp?: string;
+  cniNumber?: string;
+  cniPhotoUrl?: string;
+  approvalStatus?: 'pending' | 'approved' | 'rejected';
+  certificationStatus?: 'none' | 'pending' | 'active' | 'expired';
+  certificationPaid?: boolean;
+  annualFeeXaf?: number;
   onboardingCompleted?: boolean;
   assignedCourseId?: string;
   assignedSubject?: string;
@@ -381,7 +387,7 @@ export type BillingTier =
   | 'monthly'
   | 'quarterly'
   | 'annual';
-export type PaymentMethod = 'mtn_momo' | 'orange_money' | 'card';
+export type PaymentMethod = 'saspay' | 'mtn_momo' | 'orange_money' | 'card';
 export type PaymentStatus = 'pending' | 'approved' | 'rejected';
 
 export interface BillingPlan {

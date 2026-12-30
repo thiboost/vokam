@@ -441,7 +441,7 @@ export const VokamAdminView: React.FC<VokamAdminViewProps> = ({ onOpenQueue }) =
             onClick={() => setTab(item.id)}
             className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
               tab === item.id
-                ? 'bg-[#0D1B32] dark:bg-[#E5A93C] text-[#FAF9F5] dark:text-[#0D1B32] shadow-sm'
+                ? 'bg-[#0284C7] dark:bg-[#38BDF8] text-white dark:text-[#0C2340] shadow-sm'
                 : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
             }`}
           >
@@ -1047,7 +1047,7 @@ export const VokamAdminView: React.FC<VokamAdminViewProps> = ({ onOpenQueue }) =
             <input value={settings.maintenanceMessageFr} onChange={(e) => setSettings({ ...settings, maintenanceMessageFr: e.target.value })} placeholder="Message maintenance FR" className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs" />
             <input value={settings.maintenanceMessageEn} onChange={(e) => setSettings({ ...settings, maintenanceMessageEn: e.target.value })} placeholder="Maintenance message EN" className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs" />
           </div>
-          <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] font-bold text-sm transition-colors cursor-pointer">
+          <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:hover:bg-[#7DD3FC] text-white dark:text-[#0C2340] font-bold text-sm transition-colors cursor-pointer">
             {t('Enregistrer les paramètres', 'Save settings')}
           </button>
         </form>

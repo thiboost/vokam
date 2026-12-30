@@ -147,7 +147,7 @@ export function WhatsAppQueueView({
         <button
           type="button"
           onClick={onFinish}
-          className="w-full sm:w-auto min-h-[52px] px-8 py-3 rounded-2xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-base font-bold transition-colors cursor-pointer"
+          className="w-full sm:w-auto min-h-[52px] px-8 py-3 rounded-2xl bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:hover:bg-[#7DD3FC] text-white dark:text-[#0C2340] text-base font-bold transition-colors cursor-pointer"
         >
           {t("Retour à l'accueil", 'Back to home')}
         </button>
@@ -174,7 +174,7 @@ export function WhatsAppQueueView({
             <ArrowLeft className="w-4 h-4" />
             {t('Retour', 'Back')}
           </button>
-          <span className="text-xs font-semibold text-violet-700 dark:text-violet-300">
+          <span className="text-xs font-semibold text-violet-700 dark:text-sky-300">
             {t("File d'envoi", 'Sending queue')}
           </span>
         </div>

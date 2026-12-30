@@ -1086,7 +1086,7 @@ export function CoursesView({
                       className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                         completedIds.includes(activeLesson.id)
                           ? 'border border-slate-200 text-slate-700 hover:bg-slate-50'
-                          : 'bg-blue-700 text-white hover:bg-blue-800'
+                          : 'bg-sky-600 text-white hover:bg-blue-800'
                       }`}
                     >
                       <CheckCircle2 className="w-4 h-4" />

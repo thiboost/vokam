@@ -406,8 +406,8 @@ export function SiteFooter({ variant = 'public' }: SiteFooterProps) {
       <footer
         className={
           variant === 'public'
-            ? 'border-t border-[#E4E0D5] dark:border-[#243049] bg-white dark:bg-[#0D1422]'
-            : 'mt-14 pt-6 pb-2 border-t border-[#E4E0D5] dark:border-[#243049] print:hidden'
+            ? 'border-t border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0D1422]'
+            : 'mt-14 pt-6 pb-2 border-t border-[#BAE6FD] dark:border-[#1E3A5F] print:hidden'
         }
       >
         <div
@@ -545,7 +545,7 @@ export function SiteFooter({ variant = 'public' }: SiteFooterProps) {
                   <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 bg-slate-50/70 dark:bg-slate-800/40">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-2.5 min-w-0">
-                        <Mail className="w-4 h-4 text-blue-700 dark:text-blue-400 mt-0.5 shrink-0" />
+                        <Mail className="w-4 h-4 text-sky-600 dark:text-sky-300 mt-0.5 shrink-0" />
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                             {t.emailSupport}
@@ -571,7 +571,7 @@ export function SiteFooter({ variant = 'public' }: SiteFooterProps) {
                     </div>
                     <a
                       href={`mailto:${SUPPORT_EMAIL}?subject=Support%20Vokam`}
-                      className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-medium transition-colors"
+                      className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium transition-colors"
                     >
                       <Mail className="w-3.5 h-3.5" />
                       <span>{t.sendEmail}</span>

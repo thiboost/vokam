@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { WebSocket, WebSocketServer } from 'ws';
 import { GoogleGenAI } from '@google/genai';
+import { AccessToken } from 'livekit-server-sdk';
 
 dotenv.config();
 
@@ -200,12 +201,28 @@ async function startServer(): Promise<void> {
   app.use('/api/ai', aiRateLimit);
 
   app.get('/api/health', (_req, res) => {
+    const livekitUrl = (process.env.LIVEKIT_URL || process.env.VITE_LIVEKIT_URL || '').trim();
+    const livekitConfigured = Boolean(
+      process.env.LIVEKIT_API_KEY && process.env.LIVEKIT_API_SECRET && livekitUrl
+    );
+    const cloudinaryConfigured = Boolean(
+      (process.env.VITE_CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_CLOUD_NAME) &&
+        (process.env.VITE_CLOUDINARY_UPLOAD_PRESET || process.env.CLOUDINARY_UPLOAD_PRESET)
+    );
+    const saspayConfigured = Boolean(
+      (process.env.SASPAY_API_KEY || '').trim() ||
+        (process.env.SASPAY_PAYMENT_LINK || '').trim()
+    );
     res.json({
       ok: true,
       status: 'ready',
       uptimeSec: Math.round(process.uptime()),
       rooms: rooms.size,
       aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+      livekitConfigured,
+      cloudinaryConfigured,
+      saspayConfigured,
+      firestoreProject: 'guard-fb75b',
     });
   });
 
@@ -774,6 +791,302 @@ async function startServer(): Promise<void> {
     } catch (err) {
       console.error('Vokam pregrade error:', err);
       res.status(500).json({ error: 'Pré-correction IA indisponible.' });
+    }
+  });
+
+  // Dedicated AI Writing Studio endpoint (returns clean editable plain text for .txt download)
+  app.post('/api/ai/write', async (req, res) => {
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        res.status(503).json({
+          error: 'Le service de rédaction IA n’est pas encore configuré.',
+        });
+        return;
+      }
+      const prompt = clampString(req.body?.prompt, 3000);
+      const docType = clampString(req.body?.docType, 60) || 'texte';
+      const lang = req.body?.lang === 'en' ? 'en' : 'fr';
+      const tone = clampString(req.body?.tone, 40) || 'clair et structuré';
+      if (!prompt) {
+        res.status(400).json({ error: 'Veuillez décrire le texte que vous souhaitez rédiger.' });
+        return;
+      }
+
+      const instruction =
+        lang === 'en'
+          ? `You are a skilled writing assistant for Vokam learners and teachers. Write a complete, polished, ready-to-edit ${docType} in English with a ${tone} tone. Return clean plain text with clear headings and line breaks, without markdown code fences or meta-commentary.`
+          : `Tu es un assistant de rédaction expert pour les apprenants et enseignants Vokam. Rédige un(e) ${docType} complet(e), propre et prêt(e) à modifier en français, avec un ton ${tone}. Retourne un texte clair et structuré (titres simples, paragraphes aérés, listes avec "- "), sans blocs de code markdown ni commentaire superflu avant ou après.`;
+
+      const interaction = await geminiClient.interactions.create({
+        model: 'gemini-3-flash-preview',
+        input: prompt,
+        system_instruction: instruction,
+      });
+
+      const extracted = extractInteractionTextAndSources(
+        interaction as {
+          output_text?: string;
+          steps?: Array<{
+            type?: string;
+            content?: Array<{
+              type?: string;
+              text?: string;
+              annotations?: Array<{ type?: string; url?: string; title?: string }>;
+            }>;
+          }>;
+        }
+      );
+
+      if (!extracted.text) {
+        res.status(502).json({ error: 'Aucun texte n’a pu être généré. Reformulez votre demande.' });
+        return;
+      }
+
+      const slugBase = prompt
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 36);
+
+      res.json({
+        text: extracted.text,
+        suggestedFilename: `${slugBase || 'redaction-vokam'}.txt`,
+      });
+    } catch (err) {
+      console.error('Vokam AI write error:', err);
+      res.status(500).json({ error: 'Impossible de générer la rédaction pour le moment.' });
+    }
+  });
+
+  // LiveKit token minting endpoint (never exposes API secret to browser)
+  app.post('/api/livekit/token', async (req, res) => {
+    try {
+      const apiKey = (process.env.LIVEKIT_API_KEY || '').trim();
+      const apiSecret = (process.env.LIVEKIT_API_SECRET || '').trim();
+      const livekitUrl = (process.env.LIVEKIT_URL || process.env.VITE_LIVEKIT_URL || '').trim();
+
+      if (!apiKey || !apiSecret || !livekitUrl) {
+        res.status(503).json({
+          configured: false,
+          error:
+            'La visioconférence LiveKit n’est pas encore configurée sur ce serveur. Ajoutez LIVEKIT_URL, LIVEKIT_API_KEY et LIVEKIT_API_SECRET dans vos variables d’environnement.',
+        });
+        return;
+      }
+
+      const roomName = sanitizeRoomCode(req.body?.roomName);
+      const participantIdentity = clampString(req.body?.participantIdentity, 128).replace(/[^a-zA-Z0-9._-]/g, '');
+      const participantName = clampString(req.body?.participantName, 80) || 'Participant';
+      const role = req.body?.role === 'teacher' ? 'teacher' : 'student';
+
+      if (!roomName || !participantIdentity) {
+        res.status(400).json({ error: 'Paramètres de salle ou participant invalides.' });
+        return;
+      }
+
+      const token = new AccessToken(apiKey, apiSecret, {
+        identity: participantIdentity,
+        name: participantName,
+        ttl: '4h',
+        metadata: JSON.stringify({ role }),
+      });
+
+      token.addGrant({
+        roomJoin: true,
+        room: `vokam-${roomName}`,
+        canPublish: true,
+        canSubscribe: true,
+        canPublishData: true,
+        roomAdmin: role === 'teacher',
+      });
+
+      const jwt = await token.toJwt();
+      res.json({
+        configured: true,
+        token: jwt,
+        url: livekitUrl,
+        room: `vokam-${roomName}`,
+      });
+    } catch (err) {
+      console.error('LiveKit token error:', err);
+      res.status(500).json({ error: 'Impossible de générer le jeton de visioconférence.' });
+    }
+  });
+
+  // SasPay payments (server-side only: SASPAY_API_KEY is never exposed to the client)
+  const paymentHits = new Map<string, number[]>();
+  const paymentRateLimit: express.RequestHandler = (req, res, next) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const recent = (paymentHits.get(ip) || []).filter((ts) => now - ts < 60_000);
+    if (recent.length >= 20) {
+      res.status(429).json({
+        error: 'Trop de tentatives de paiement. Veuillez patienter une minute.',
+      });
+      return;
+    }
+    recent.push(now);
+    paymentHits.set(ip, recent);
+    if (paymentHits.size > 5000) {
+      for (const [key, list] of paymentHits.entries()) {
+        if (list.every((ts) => now - ts >= 60_000)) paymentHits.delete(key);
+      }
+    }
+    next();
+  };
+  app.use('/api/payments', paymentRateLimit);
+
+  const isAllowedReturnUrl = (raw: unknown, req: express.Request): string | null => {
+    const safe = sanitizeWebUrl(raw);
+    if (!safe) return null;
+    try {
+      const target = new URL(safe);
+      const allowedHosts = new Set<string>();
+      const appUrlEnv = sanitizeWebUrl(process.env.APP_URL);
+      if (appUrlEnv) allowedHosts.add(new URL(appUrlEnv).host);
+      const hostHeader = req.headers['x-forwarded-host'] || req.headers.host;
+      if (typeof hostHeader === 'string' && hostHeader.trim()) {
+        allowedHosts.add(hostHeader.split(',')[0].trim());
+      }
+      if (!allowedHosts.has(target.host)) return null;
+      return target.toString();
+    } catch {
+      return null;
+    }
+  };
+
+  app.get('/api/payments/saspay/status', (_req, res) => {
+    const hasApiKey = Boolean((process.env.SASPAY_API_KEY || '').trim());
+    const hasPaymentLink = Boolean(sanitizeWebUrl(process.env.SASPAY_PAYMENT_LINK));
+    res.json({
+      configured: hasApiKey || hasPaymentLink,
+      hasApiKey,
+      hasPaymentLink,
+    });
+  });
+
+  app.post('/api/payments/saspay/checkout', async (req, res) => {
+    try {
+      const apiKey = (process.env.SASPAY_API_KEY || '').trim();
+      const basePaymentLink = sanitizeWebUrl(process.env.SASPAY_PAYMENT_LINK);
+      const rawBaseApiUrl = (process.env.SASPAY_API_BASE_URL || 'https://api.saspay.me').trim();
+      const apiBaseUrl = sanitizeWebUrl(rawBaseApiUrl);
+
+      if (!apiKey && !basePaymentLink) {
+        res.status(503).json({
+          configured: false,
+          error:
+            'SasPay n’est pas encore configuré sur ce serveur. Ajoutez SASPAY_API_KEY et SASPAY_PAYMENT_LINK dans vos variables d’environnement.',
+        });
+        return;
+      }
+
+      const amountRaw = Number(req.body?.amountXaf);
+      const amountXaf = Math.round(amountRaw);
+      if (!Number.isFinite(amountRaw) || amountXaf < 100 || amountXaf > 10_000_000) {
+        res.status(400).json({ error: 'Montant invalide (entre 100 et 10 000 000 FCFA).' });
+        return;
+      }
+
+      const label = clampString(req.body?.label, 120) || 'Paiement Vokam';
+      const rawRef = clampString(req.body?.reference, 64).replace(/[^a-zA-Z0-9_-]/g, '');
+      const reference = rawRef.length >= 4 ? rawRef : `SASPAY-${Date.now()}`;
+      const customerName = clampString(req.body?.customerName, 80);
+      const customerEmail = clampString(req.body?.customerEmail, 120);
+      const customerPhone = clampString(req.body?.customerPhone, 32).replace(/[^0-9+]/g, '');
+      const returnUrl = isAllowedReturnUrl(req.body?.returnUrl, req);
+
+      // 1) If SASPAY_API_KEY is configured, attempt server-to-server checkout link creation
+      if (apiKey && apiBaseUrl && apiBaseUrl.startsWith('https://')) {
+        try {
+          const endpoint = new URL('/api/v1/payment-links', apiBaseUrl).toString();
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 7000);
+          const apiRes = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              amount: amountXaf,
+              currency: 'XAF',
+              reference,
+              description: label,
+              customer: {
+                name: customerName || undefined,
+                email: customerEmail || undefined,
+                phone: customerPhone || undefined,
+              },
+              return_url: returnUrl || undefined,
+            }),
+            signal: controller.signal,
+          });
+          clearTimeout(timeoutId);
+
+          if (apiRes.ok) {
+            const payload = (await apiRes.json().catch(() => null)) as Record<string, unknown> | null;
+            const nested =
+              payload && typeof payload.data === 'object' && payload.data !== null
+                ? (payload.data as Record<string, unknown>)
+                : null;
+            const candidateUrl =
+              sanitizeWebUrl(payload?.payment_url) ||
+              sanitizeWebUrl(payload?.checkout_url) ||
+              sanitizeWebUrl(payload?.url) ||
+              sanitizeWebUrl(nested?.payment_url) ||
+              sanitizeWebUrl(nested?.checkout_url) ||
+              sanitizeWebUrl(nested?.url);
+
+            if (candidateUrl && candidateUrl.startsWith('https://')) {
+              res.json({
+                configured: true,
+                mode: 'api',
+                paymentUrl: candidateUrl,
+                reference,
+                amountXaf,
+              });
+              return;
+            }
+          }
+        } catch {
+          // Gracefully fall back to SASPAY_PAYMENT_LINK below when API endpoint is unavailable
+        }
+      }
+
+      // 2) Fallback / direct hosted payment link from SASPAY_PAYMENT_LINK
+      if (basePaymentLink) {
+        const enriched = new URL(basePaymentLink);
+        enriched.searchParams.set('amount', String(amountXaf));
+        enriched.searchParams.set('currency', 'XAF');
+        enriched.searchParams.set('reference', reference);
+        enriched.searchParams.set('description', label);
+        if (customerName) enriched.searchParams.set('name', customerName);
+        if (customerEmail) enriched.searchParams.set('email', customerEmail);
+        if (customerPhone) enriched.searchParams.set('phone', customerPhone);
+        if (returnUrl) enriched.searchParams.set('return_url', returnUrl);
+
+        res.json({
+          configured: true,
+          mode: 'link',
+          paymentUrl: enriched.toString(),
+          reference,
+          amountXaf,
+        });
+        return;
+      }
+
+      res.status(502).json({
+        configured: true,
+        error:
+          'Impossible de joindre le service SasPay pour le moment. Vérifiez SASPAY_PAYMENT_LINK ou réessayez plus tard.',
+      });
+    } catch (err) {
+      console.error('SasPay checkout error:', err);
+      res.status(500).json({ error: 'Erreur lors de la préparation du paiement SasPay.' });
     }
   });
 

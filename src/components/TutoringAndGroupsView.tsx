@@ -55,6 +55,7 @@ import {
   type StudyGroupFilter,
 } from '../lib/peerStudyLogic';
 import { STARTER_TUTORING_COURSES } from '../lib/starterCourses';
+import { StarterQcmCard } from './StarterQcmCard';
 import type { BookingRequest, ChildProfile, StudyGroup, WhatsAppQueue } from '../types/vokam';
 
 interface StudyRoomTarget {
@@ -389,9 +390,9 @@ export function TutoringAndGroupsView({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl overflow-hidden border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] grid grid-cols-1 md:grid-cols-12 items-stretch">
+      <div className="rounded-3xl overflow-hidden border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] grid grid-cols-1 md:grid-cols-12 items-stretch">
         <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center gap-3">
-          <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+          <p className="text-xs font-semibold text-violet-700 dark:text-sky-300">
             {t('Répétitions scolaires', 'School Tutoring')}
           </p>
           <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight text-slate-900 dark:text-white">
@@ -404,7 +405,7 @@ export function TutoringAndGroupsView({
             )}{' '}
             <span className="font-semibold text-slate-900 dark:text-white">{selectedExam}</span>
             <span className="mx-1.5" aria-hidden="true">·</span>
-            <span className="font-mono font-bold text-blue-700 dark:text-violet-300 tabular-nums">J-{daysToExam}</span>
+            <span className="font-mono font-bold text-blue-700 dark:text-sky-300 tabular-nums">J-{daysToExam}</span>
           </p>
           <div className="pt-1 flex flex-wrap gap-2">
             <button
@@ -418,7 +419,7 @@ export function TutoringAndGroupsView({
                   return next;
                 });
               }}
-              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               {t('Créer un groupe d’entraide (gratuit)', 'Create peer study group (free)')}
@@ -431,7 +432,7 @@ export function TutoringAndGroupsView({
                   setShowNewPeerGroup(false);
                   setShowNewGroup((v) => !v);
                 }}
-                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#0E1325] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0B1B30] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 {t('Créer un groupe encadré (2–6)', 'Create tutor group (2–6)')}
@@ -449,7 +450,7 @@ export function TutoringAndGroupsView({
       </div>
 
       {/* System / Class / Exam Selector */}
-      <div className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
           {t('Système', 'System')}
           <select
@@ -460,7 +461,7 @@ export function TutoringAndGroupsView({
               setSelectedClass(s === 'francophone' ? '3e' : 'Form 5');
               setSelectedExam(s === 'francophone' ? 'BEPC' : 'GCE Ordinary Level');
             }}
-            className="mt-1.5 w-full rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] text-slate-900 dark:text-white px-3 py-2 text-sm"
+            className="mt-1.5 w-full rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#0B1B30] text-slate-900 dark:text-white px-3 py-2 text-sm"
           >
             <option value="francophone">Francophone</option>
             <option value="anglophone">Anglophone</option>
@@ -471,7 +472,7 @@ export function TutoringAndGroupsView({
           <select
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] text-slate-900 dark:text-white px-3 py-2 text-sm"
+            className="mt-1.5 w-full rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#0B1B30] text-slate-900 dark:text-white px-3 py-2 text-sm"
           >
             {classOptions.map((c) => (
               <option key={c} value={c}>{c}</option>
@@ -483,7 +484,7 @@ export function TutoringAndGroupsView({
           <select
             value={selectedExam}
             onChange={(e) => setSelectedExam(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] text-slate-900 dark:text-white px-3 py-2 text-sm"
+            className="mt-1.5 w-full rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#0B1B30] text-slate-900 dark:text-white px-3 py-2 text-sm"
           >
             {examOptions.map((ex) => (
               <option key={ex} value={ex}>{ex}</option>
@@ -496,7 +497,7 @@ export function TutoringAndGroupsView({
             type="date"
             value={examDateIso}
             onChange={(e) => setExamDateIso(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] text-slate-900 dark:text-white px-3 py-2 text-sm tabular-nums"
+            className="mt-1.5 w-full rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#0B1B30] text-slate-900 dark:text-white px-3 py-2 text-sm tabular-nums"
           />
         </label>
       </div>
@@ -533,7 +534,7 @@ export function TutoringAndGroupsView({
           {showNewPeerGroup && (
             <form
               onSubmit={(e) => void handleCreatePeerGroup(e)}
-              className="bg-white dark:bg-[#111626] border border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-5 space-y-4"
+              className="bg-white dark:bg-[#0E2038] border border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-5 space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -625,14 +626,14 @@ export function TutoringAndGroupsView({
               <input value={gSchedule} onChange={(e) => setGSchedule(e.target.value)} placeholder="Lun & Mer 17h00" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm" />
               <input type="number" min={2} max={6} value={gMax} onChange={(e) => setGMax(Number(e.target.value))} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm" />
               <input type="number" min={500} step={250} value={gPrice} onChange={(e) => setGPrice(Number(e.target.value))} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm" />
-              <button type="submit" className="min-h-[42px] rounded-xl bg-blue-700 text-white text-xs font-bold cursor-pointer">
+              <button type="submit" className="min-h-[42px] rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">
                 {t('Publier le groupe', 'Publish group')}
               </button>
             </form>
           )}
 
           {/* Filter, search & quick-join by room code */}
-          <div className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl w-fit">
               {(
                 [
@@ -663,7 +664,7 @@ export function TutoringAndGroupsView({
                   value={groupSearch}
                   onChange={(e) => setGroupSearch(e.target.value)}
                   placeholder={t('Rechercher matière, classe…', 'Search subject, level…')}
-                  className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F6F7FB] dark:bg-[#0E1325] text-xs text-slate-900 dark:text-white"
+                  className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F0F9FF] dark:bg-[#0B1B30] text-xs text-slate-900 dark:text-white"
                 />
               </div>
               <form onSubmit={handleQuickJoinByCode} className="flex items-center gap-1.5">
@@ -672,11 +673,11 @@ export function TutoringAndGroupsView({
                   onChange={(e) => setJoinCodeInput(e.target.value)}
                   placeholder="PAIR-XXXX"
                   aria-label={t('Code de salle', 'Room code')}
-                  className="w-28 h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F6F7FB] dark:bg-[#0E1325] text-xs font-mono uppercase text-slate-900 dark:text-white"
+                  className="w-28 h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F0F9FF] dark:bg-[#0B1B30] text-xs font-mono uppercase text-slate-900 dark:text-white"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1 h-9 px-3 rounded-xl bg-slate-900 dark:bg-violet-600 hover:bg-slate-800 dark:hover:bg-violet-500 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1 h-9 px-3 rounded-xl bg-slate-900 dark:bg-sky-500 hover:bg-slate-800 dark:hover:bg-sky-400 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   {t('Entrer', 'Join')}
@@ -687,7 +688,7 @@ export function TutoringAndGroupsView({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {visibleGroups.length === 0 ? (
-              <div className="col-span-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-[#111626]/60 p-8 text-center space-y-2">
+              <div className="col-span-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-[#0E2038]/60 p-8 text-center space-y-2">
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                   {groups.length === 0
                     ? t('Aucun groupe en direct pour le moment.', 'No live study groups yet.')
@@ -712,13 +713,13 @@ export function TutoringAndGroupsView({
                 return (
                   <div
                     key={g.id}
-                    className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-5 flex flex-col justify-between gap-3"
+                    className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-5 flex flex-col justify-between gap-3"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-xs font-semibold flex flex-wrap items-center gap-1.5">
-                            <span className={isPeer ? 'text-emerald-700 dark:text-emerald-400' : 'text-violet-700 dark:text-violet-400'}>
+                            <span className={isPeer ? 'text-emerald-700 dark:text-emerald-400' : 'text-violet-700 dark:text-sky-300'}>
                               {isPeer ? t('Entre élèves', 'Peer study') : t('Avec enseignant', 'With tutor')}
                             </span>
                             <span className="text-slate-400" aria-hidden="true">·</span>
@@ -730,7 +731,7 @@ export function TutoringAndGroupsView({
                         </div>
                         <span
                           className={`text-sm font-extrabold tabular-nums shrink-0 ${
-                            isPeer ? 'text-emerald-700 dark:text-emerald-400' : 'text-blue-700 dark:text-blue-400'
+                            isPeer ? 'text-emerald-700 dark:text-emerald-400' : 'text-sky-600 dark:text-sky-300'
                           }`}
                         >
                           {isPeer || g.pricePerStudentXaf === 0 ? t('Gratuit', 'Free') : formatFcfa(g.pricePerStudentXaf, lang)}
@@ -780,7 +781,7 @@ export function TutoringAndGroupsView({
                             isPeerLed: isPeer,
                           })
                         }
-                        className="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Video className="w-3.5 h-3.5" />
                         {t('Ouvrir la salle', 'Open room')}
@@ -826,13 +827,13 @@ export function TutoringAndGroupsView({
             )}
           </div>
 
-          <section className="space-y-4 pt-4 border-t border-[#E3E6F0] dark:border-[#222B45]">
+          <section className="space-y-4 pt-4 border-t border-[#BAE6FD] dark:border-[#1E3A5F]">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-blue-700 dark:text-violet-400">
+              <p className="text-xs font-semibold text-blue-700 dark:text-sky-300">
                 {t('Programme structuré', 'Structured curriculum')}
               </p>
               <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-blue-700 dark:text-violet-400" />
+                <BookOpen className="w-4 h-4 text-blue-700 dark:text-sky-300" />
                 {t('Parcours de répétition détaillés', 'Detailed tutoring courses')}
               </h2>
             </div>
@@ -843,19 +844,19 @@ export function TutoringAndGroupsView({
                 return (
                   <div
                     key={course.id}
-                    className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-5 flex flex-col justify-between gap-4"
+                    className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-5 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+                          <p className="text-xs font-semibold text-violet-700 dark:text-sky-300">
                             {course.subject} · {course.classLevel}
                           </p>
                           <h3 className="text-base font-display font-bold text-slate-900 dark:text-white mt-0.5">
                             {lang === 'en' ? course.titleEn : course.titleFr}
                           </h3>
                         </div>
-                        <span className="text-sm font-extrabold text-blue-700 dark:text-violet-300 tabular-nums shrink-0">
+                        <span className="text-sm font-extrabold text-blue-700 dark:text-sky-300 tabular-nums shrink-0">
                           {formatFcfa(course.rateXaf, lang)}/h
                         </span>
                       </div>
@@ -866,7 +867,7 @@ export function TutoringAndGroupsView({
                         {modules.map((m, i) => (
                           <div
                             key={`${course.id}-${i}`}
-                            className="rounded-lg bg-[#F6F7FB] dark:bg-[#0E1325] px-3 py-2 text-xs space-y-0.5"
+                            className="rounded-lg bg-[#F0F9FF] dark:bg-[#0B1B30] px-3 py-2 text-xs space-y-0.5"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-semibold text-slate-800 dark:text-slate-100">
@@ -890,7 +891,7 @@ export function TutoringAndGroupsView({
                         setBPrice(course.rateXaf);
                         setSubTab('bookings');
                       }}
-                      className="w-full min-h-[40px] rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer transition-colors"
+                      className="w-full min-h-[40px] rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold cursor-pointer transition-colors"
                     >
                       {t('Réserver ce parcours', 'Book this course')}
                     </button>
@@ -918,7 +919,7 @@ export function TutoringAndGroupsView({
               <option value="en">{t('Langue parent : Anglais', 'Parent language: English')}</option>
             </select>
             <input type="number" min={500} step={250} value={bPrice} onChange={(e) => setBPrice(Number(e.target.value))} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm" />
-            <button type="submit" className="sm:col-span-2 lg:col-span-3 min-h-[44px] rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-bold transition-colors cursor-pointer">
+            <button type="submit" className="sm:col-span-2 lg:col-span-3 min-h-[44px] rounded-xl bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:hover:bg-[#7DD3FC] text-white dark:text-[#0C2340] text-sm font-bold transition-colors cursor-pointer">
               {t('Réserver une séance individuelle', 'Book a 1-on-1 lesson')} ({formatFcfa(bPrice, lang)}/h)
             </button>
           </form>
@@ -963,58 +964,62 @@ export function TutoringAndGroupsView({
 
       {/* TAB 3: 10-QUESTION DIAGNOSTIC */}
       {subTab === 'diagnostic' && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-5">
-          <div className="flex items-center gap-2">
-            <ClipboardList className="w-5 h-5 text-violet-600" />
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-              {t(`Diagnostic rapide — ${selectedClass}`, `Quick diagnostic — ${selectedClass}`)}
-            </h2>
-          </div>
-          <div className="space-y-4">
-            {DIAGNOSTIC_10.map((q, qi) => (
-              <div key={qi} className="space-y-2 pb-3 border-b border-slate-100 dark:border-slate-800 last:border-0">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">{lang === 'en' ? q.en : q.fr}</p>
-                <div className="flex flex-wrap gap-2">
-                  {q.opts.map((opt, oi) => {
-                    const selected = diagAnswers[qi] === oi;
-                    return (
-                      <button
-                        key={oi}
-                        type="button"
-                        onClick={() => setDiagAnswers((prev) => ({ ...prev, [qi]: oi }))}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
-                          selected
-                            ? 'bg-violet-600 text-white border-violet-600'
-                            : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-                        }`}
-                      >
-                        {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => setDiagSubmitted(true)}
-            className="w-full min-h-[48px] rounded-2xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] text-sm font-bold transition-colors cursor-pointer"
-          >
-            {t('Voir mon score et mon plan de révision', 'See score & revision plan')}
-          </button>
-          {diagSubmitted && (
-            <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-sm text-blue-900 dark:text-blue-200 space-y-1">
-              <p className="font-bold">{t(`Score : ${diagScore}/10`, `Score: ${diagScore}/10`)}</p>
-              <p className="text-xs">
-                {diagScore >= 8
-                  ? t('Excellent niveau ! Visez les exercices d’annales et les examens blancs.', 'Great level! Focus on past papers and timed mocks.')
-                  : diagScore >= 5
-                    ? t('Bases correctes : prévoyez 2 séances/semaine sur les chapitres faibles.', 'Solid start: plan 2 sessions/week on weaker chapters.')
-                    : t('Reprenez les fondamentaux pas à pas avec un répétiteur Vokam.', 'Review fundamentals step by step with a Vokam tutor.')}
-              </p>
+        <div className="space-y-5">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-5">
+            <div className="flex items-center gap-2">
+              <ClipboardList className="w-5 h-5 text-violet-600" />
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                {t(`Diagnostic rapide — ${selectedClass}`, `Quick diagnostic — ${selectedClass}`)}
+              </h2>
             </div>
-          )}
+            <div className="space-y-4">
+              {DIAGNOSTIC_10.map((q, qi) => (
+                <div key={qi} className="space-y-2 pb-3 border-b border-slate-100 dark:border-slate-800 last:border-0">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{lang === 'en' ? q.en : q.fr}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {q.opts.map((opt, oi) => {
+                      const selected = diagAnswers[qi] === oi;
+                      return (
+                        <button
+                          key={oi}
+                          type="button"
+                          onClick={() => setDiagAnswers((prev) => ({ ...prev, [qi]: oi }))}
+                          className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                            selected
+                              ? 'bg-violet-600 text-white border-violet-600'
+                              : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setDiagSubmitted(true)}
+              className="w-full min-h-[48px] rounded-2xl bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:hover:bg-[#7DD3FC] text-white dark:text-[#0C2340] text-sm font-bold transition-colors cursor-pointer"
+            >
+              {t('Voir mon score et mon plan de révision', 'See score & revision plan')}
+            </button>
+            {diagSubmitted && (
+              <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-sm text-blue-900 dark:text-blue-200 space-y-1">
+                <p className="font-bold">{t(`Score : ${diagScore}/10`, `Score: ${diagScore}/10`)}</p>
+                <p className="text-xs">
+                  {diagScore >= 8
+                    ? t('Excellent niveau ! Visez les exercices d’annales et les examens blancs.', 'Great level! Focus on past papers and timed mocks.')
+                    : diagScore >= 5
+                      ? t('Bases correctes : prévoyez 2 séances/semaine sur les chapitres faibles.', 'Solid start: plan 2 sessions/week on weaker chapters.')
+                      : t('Reprenez les fondamentaux pas à pas avec un répétiteur Vokam.', 'Review fundamentals step by step with a Vokam tutor.')}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <StarterQcmCard />
         </div>
       )}
     </div>

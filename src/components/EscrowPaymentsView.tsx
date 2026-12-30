@@ -14,6 +14,7 @@ import { useAuth } from '../lib/AuthContext';
 import { createEscrowPayment, fetchEscrowPayments, updateEscrowPayment } from '../lib/vokamService';
 import { formatFcfa } from '../lib/vokamConfig';
 import { buildStudentDisplayName } from '../lib/roleLogic';
+import { SasPayCheckoutButton } from './SasPayCheckoutButton';
 import type { ChildProfile, EscrowPayment, EscrowStatus } from '../types/vokam';
 
 const PACKS = [
@@ -33,7 +34,7 @@ export const EscrowPaymentsView: React.FC<EscrowPaymentsViewProps> = ({ activeCh
   const effectiveIsAdmin = isAdmin && !previewAsStudent;
   const effectiveChild = effectiveIsAdmin ? null : activeChild;
   const [payments, setPayments] = useState<EscrowPayment[]>([]);
-  const [method, setMethod] = useState<'mtn_momo' | 'orange_money' | 'card'>('mtn_momo');
+  const [method, setMethod] = useState<'saspay' | 'mtn_momo' | 'orange_money' | 'card'>('saspay');
   const [phoneOrRef, setPhoneOrRef] = useState(effectiveChild?.parentWhatsapp || '+237');
   const [customAmount, setCustomAmount] = useState('5000');
   const [customLabel, setCustomLabel] = useState('');
@@ -70,7 +71,7 @@ export const EscrowPaymentsView: React.FC<EscrowPaymentsViewProps> = ({ activeCh
     pending: { fr: 'En attente', en: 'Pending', cls: 'text-amber-700 bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300' },
     held: { fr: 'Bloqué', en: 'Held', cls: 'text-blue-700 bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300' },
     released: { fr: 'Libéré', en: 'Released', cls: 'text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300' },
-    refunded: { fr: 'Remboursé', en: 'Refunded', cls: 'text-violet-700 bg-violet-100 dark:bg-violet-950/60 dark:text-violet-300' },
+    refunded: { fr: 'Remboursé', en: 'Refunded', cls: 'text-violet-700 bg-violet-100 dark:bg-violet-950/60 dark:text-sky-300' },
     disputed: { fr: 'En litige', en: 'Disputed', cls: 'text-rose-700 bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300' },
   };
 
@@ -285,8 +286,9 @@ export const EscrowPaymentsView: React.FC<EscrowPaymentsViewProps> = ({ activeCh
             <Wallet className="w-5 h-5 text-blue-600" />
             {t('Bloquer un paiement Mobile Money', 'Hold a Mobile Money payment')}
           </h2>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
+              { id: 'saspay', label: 'SasPay' },
               { id: 'mtn_momo', label: 'MTN MoMo' },
               { id: 'orange_money', label: 'Orange Money' },
               { id: 'card', label: t('Carte', 'Card') },
@@ -294,10 +296,10 @@ export const EscrowPaymentsView: React.FC<EscrowPaymentsViewProps> = ({ activeCh
               <button
                 key={m.id}
                 type="button"
-                onClick={() => setMethod(m.id as 'mtn_momo' | 'orange_money' | 'card')}
-                className={`py-2.5 px-2 rounded-xl border text-xs font-bold transition ${
+                onClick={() => setMethod(m.id as 'saspay' | 'mtn_momo' | 'orange_money' | 'card')}
+                className={`py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer ${
                   method === m.id
-                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-200'
+                    ? 'border-sky-600 bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-200'
                     : 'border-slate-200 dark:border-slate-700'
                 }`}
               >
@@ -305,6 +307,16 @@ export const EscrowPaymentsView: React.FC<EscrowPaymentsViewProps> = ({ activeCh
               </button>
             ))}
           </div>
+          {method === 'saspay' && (
+            <SasPayCheckoutButton
+              amountXaf={Number(customAmount) || 0}
+              label={customLabel.trim() || t('Séance Vokam (séquestre)', 'Vokam session (escrow)')}
+              customerName={profile?.displayName || user?.displayName || ''}
+              customerEmail={user?.email || ''}
+              customerPhone={phoneOrRef}
+              onReferenceReady={(ref) => setPhoneOrRef(ref)}
+            />
+          )}
           <div className="grid sm:grid-cols-2 gap-3">
             <input
               value={phoneOrRef}
@@ -336,14 +348,14 @@ export const EscrowPaymentsView: React.FC<EscrowPaymentsViewProps> = ({ activeCh
                 60
               )
             }
-            className="w-full py-3 rounded-xl bg-[#0D1B32] hover:bg-[#163E8A] dark:bg-[#E5A93C] dark:hover:bg-[#f0b952] text-[#FAF9F5] dark:text-[#0D1B32] font-bold text-sm shadow transition-colors cursor-pointer"
+            className="w-full py-3 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#38BDF8] dark:hover:bg-[#7DD3FC] text-white dark:text-[#0C2340] font-bold text-sm shadow transition-colors cursor-pointer"
           >
             {t('Bloquer en attente du cours', 'Hold until lesson completes')}
           </button>
           <p className="text-[11px] text-slate-500">
             {t(
-              'Note : le débit Mobile Money automatique n’est pas encore branché. Cette interface enregistre l’état de garantie (argent bloqué/libéré/remboursé) pour un suivi transparent.',
-              'Note: automatic Mobile Money charging is not connected yet. This screen records escrow status (held/released/refunded) for transparent tracking.'
+              'Le paiement en ligne passe par SasPay (MTN MoMo, Orange Money ou carte). Cette vue enregistre l’état de garantie (bloqué / libéré / remboursé) pour un suivi transparent.',
+              'Online payments go through SasPay (MTN MoMo, Orange Money or card). This view records escrow status (held / released / refunded) for transparent tracking.'
             )}
           </p>
         </div>

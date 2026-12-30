@@ -238,7 +238,7 @@ export function InviteModal({
               <button
                 type="button"
                 onClick={() => void copyText(inviteUrl, setCopiedLink)}
-                className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-xl bg-blue-700 text-white text-xs font-medium hover:bg-blue-800 shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-xl bg-sky-600 text-white text-xs font-medium hover:bg-blue-800 shrink-0"
               >
                 {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copiedLink ? 'Copié' : 'Copier'}
@@ -329,7 +329,7 @@ export function InviteModal({
                             <div
                               className={`w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0 ${
                                 person.role === 'teacher'
-                                  ? 'bg-blue-700 text-white'
+                                  ? 'bg-sky-600 text-white'
                                   : 'bg-slate-200 text-slate-800'
                               }`}
                             >
@@ -363,7 +363,7 @@ export function InviteModal({
                       type="button"
                       disabled={sending}
                       onClick={() => void handleSendInAppInvites(false)}
-                      className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-700 text-white text-xs font-medium hover:bg-blue-800 disabled:opacity-50"
+                      className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-medium hover:bg-blue-800 disabled:opacity-50"
                     >
                       <Send className="w-4 h-4" />
                       Inviter {selectedIds.length} personne{selectedIds.length > 1 ? 's' : ''}

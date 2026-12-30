@@ -257,7 +257,7 @@ export function UserLocationsView({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-violet-400">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-sky-300">
             <Shield className="w-3.5 h-3.5" />
             {isAdmin
               ? t('Vue Administrateur · Tous les utilisateurs', 'Administrator View · All users')
@@ -278,7 +278,7 @@ export function UserLocationsView({
           <button
             type="button"
             onClick={() => setShowSharePanel((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] hover:border-blue-500 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] hover:border-blue-500 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
           >
             <Crosshair className="w-3.5 h-3.5" />
             {t('Ma localisation', 'My location')}
@@ -287,7 +287,7 @@ export function UserLocationsView({
             type="button"
             onClick={() => void loadLocations()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             {t('Actualiser', 'Refresh')}
@@ -322,8 +322,8 @@ export function UserLocationsView({
       {/* Main split: Map + Directory */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Interactive Map */}
-        <section className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#E3E6F0] dark:border-[#222B45] flex items-center justify-between gap-3">
+        <section className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#BAE6FD] dark:border-[#1E3A5F] flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <span className="w-2.5 h-2.5 rounded-full bg-blue-700" aria-hidden="true" />
@@ -339,7 +339,7 @@ export function UserLocationsView({
             <button
               type="button"
               onClick={handleRecenterAll}
-              className="text-xs font-semibold text-blue-700 dark:text-violet-400 hover:underline cursor-pointer"
+              className="text-xs font-semibold text-blue-700 dark:text-sky-300 hover:underline cursor-pointer"
             >
               {t('Recentrer', 'Recenter')}
             </button>
@@ -354,8 +354,8 @@ export function UserLocationsView({
             />
             {!loading && filtered.length === 0 && (
               <div className="absolute inset-0 z-10 pointer-events-none flex items-center justify-center p-6">
-                <div className="pointer-events-auto max-w-sm rounded-2xl bg-white/95 dark:bg-[#111626]/95 backdrop-blur-sm border border-[#E3E6F0] dark:border-[#222B45] p-5 text-center space-y-2 shadow-lg">
-                  <MapPin className="w-6 h-6 text-blue-700 dark:text-violet-400 mx-auto" />
+                <div className="pointer-events-auto max-w-sm rounded-2xl bg-white/95 dark:bg-[#0E2038]/95 backdrop-blur-sm border border-[#BAE6FD] dark:border-[#1E3A5F] p-5 text-center space-y-2 shadow-lg">
+                  <MapPin className="w-6 h-6 text-blue-700 dark:text-sky-300 mx-auto" />
                   <p className="font-display font-bold text-sm text-slate-900 dark:text-white">
                     {t('Aucune position partagée', 'No shared locations yet')}
                   </p>
@@ -372,8 +372,8 @@ export function UserLocationsView({
         </section>
 
         {/* Filterable Directory */}
-        <section className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] overflow-hidden flex flex-col max-h-[540px]">
-          <div className="p-4 border-b border-[#E3E6F0] dark:border-[#222B45] space-y-2.5">
+        <section className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] overflow-hidden flex flex-col max-h-[540px]">
+          <div className="p-4 border-b border-[#BAE6FD] dark:border-[#1E3A5F] space-y-2.5">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -382,7 +382,7 @@ export function UserLocationsView({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('Rechercher un nom, ville, quartier…', 'Search name, city, neighborhood…')}
                 aria-label={t('Rechercher une localisation', 'Search user locations')}
-                className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F6F7FB] dark:bg-[#0E1324] text-xs text-slate-900 dark:text-white"
+                className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F0F9FF] dark:bg-[#0E1324] text-xs text-slate-900 dark:text-white"
               />
             </div>
 
@@ -432,7 +432,7 @@ export function UserLocationsView({
                     className={`p-4 space-y-2 transition-colors ${
                       active
                         ? 'bg-blue-50/70 dark:bg-violet-950/40'
-                        : 'hover:bg-[#FAFBFD] dark:hover:bg-[#151C30]'
+                        : 'hover:bg-[#F8FCFF] dark:hover:bg-[#151C30]'
                     }`}
                   >
                     <button
@@ -469,7 +469,7 @@ export function UserLocationsView({
                     </button>
 
                     <div className="pl-12 flex flex-wrap items-center gap-3 text-[11px] font-semibold">
-                      <span className={loc.role === 'teacher' ? 'text-violet-700 dark:text-violet-400' : 'text-blue-700 dark:text-blue-400'}>
+                      <span className={loc.role === 'teacher' ? 'text-violet-700 dark:text-sky-300' : 'text-sky-600 dark:text-sky-300'}>
                         {loc.role === 'teacher' ? t('Enseignant', 'Teacher') : t('Élève', 'Student')}
                       </span>
                       {gmUrl && (
@@ -516,12 +516,12 @@ function StatTile({
   Icon: React.FC<{ className?: string }>;
 }) {
   return (
-    <div className="rounded-2xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] p-4 space-y-1">
+    <div className="rounded-2xl bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] p-4 space-y-1">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
           {label}
         </span>
-        <Icon className="w-4 h-4 text-blue-700 dark:text-violet-400 shrink-0" />
+        <Icon className="w-4 h-4 text-blue-700 dark:text-sky-300 shrink-0" />
       </div>
       <p className="font-display font-bold text-xl text-slate-900 dark:text-white tabular-nums">
         {value}

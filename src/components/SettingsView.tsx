@@ -262,7 +262,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 setPatternError(null);
                 setPatternSuccess(null);
               }}
-              className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium cursor-pointer transition-colors"
+              className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-sky-600 text-white text-xs font-medium cursor-pointer transition-colors"
             >
               {securityPattern?.patternHash ? 'Modifier le schéma' : 'Configurer un schéma'}
             </button>
@@ -302,7 +302,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Historique local Assistant IA & discussions */}
       <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400">
+          <div className="p-2.5 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-sky-300">
             <Bot className="w-5 h-5" />
           </div>
           <div>
@@ -536,7 +536,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="button"
               onClick={onOpenTeacherInvite}
-              className="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer transition-colors"
+              className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer transition-colors"
             >
               Saisir mon code
             </button>

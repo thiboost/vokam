@@ -314,10 +314,10 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
     return (
       <section
         aria-label={t('Résumés vocaux des cours', 'Lesson voice recaps')}
-        className="rounded-2xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        className="rounded-2xl bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-violet-950/50 text-blue-700 dark:text-violet-300 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-violet-950/50 text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0">
             <Headphones className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -335,7 +335,7 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
         <button
           type="button"
           onClick={() => onNavigate('video')}
-          className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#182036] hover:border-blue-500 dark:hover:border-violet-500 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#152D4A] hover:border-blue-500 dark:hover:border-violet-500 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <Video className="w-3.5 h-3.5" />
           {t('Rejoindre un cours', 'Join a lesson')}
@@ -351,12 +351,12 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
   return (
     <section
       aria-label={t('Lecteur rapide des résumés vocaux', 'Quick voice recap player')}
-      className="rounded-2xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] overflow-hidden"
+      className="rounded-2xl bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] overflow-hidden"
     >
       {/* Header bar */}
-      <div className="px-4 sm:px-6 pt-4 pb-3 border-b border-[#E3E6F0]/80 dark:border-[#222B45] flex flex-wrap items-center justify-between gap-2">
+      <div className="px-4 sm:px-6 pt-4 pb-3 border-b border-[#BAE6FD]/80 dark:border-[#1E3A5F] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-700 to-violet-700 text-white flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-cyan-600 text-white flex items-center justify-center shrink-0">
             <Headphones className="w-4 h-4" />
           </span>
           <div className="min-w-0">
@@ -375,7 +375,7 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
         <button
           type="button"
           onClick={() => setShowSheet((v) => !v)}
-          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-blue-700 dark:text-violet-300 hover:bg-blue-50 dark:hover:bg-violet-950/50 transition-colors cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-blue-700 dark:text-sky-300 hover:bg-blue-50 dark:hover:bg-violet-950/50 transition-colors cursor-pointer whitespace-nowrap"
         >
           <FileText className="w-3.5 h-3.5" />
           <span>{showSheet ? t('Masquer la fiche', 'Hide sheet') : t('Lire la fiche', 'Read sheet')}</span>
@@ -393,7 +393,7 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
                 aria-label={t('Résumé précédent', 'Previous recap')}
                 disabled={activeIndex === 0}
                 onClick={() => handleSelectTrack(activeIndex - 1, playbackState === 'playing')}
-                className="hidden sm:inline-flex w-8 h-8 items-center justify-center rounded-lg border border-[#E3E6F0] dark:border-[#222B45] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#182036] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                className="hidden sm:inline-flex w-8 h-8 items-center justify-center rounded-lg border border-[#BAE6FD] dark:border-[#1E3A5F] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#152D4A] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -408,7 +408,7 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
                   ? t('Mettre en pause le résumé vocal', 'Pause voice recap')
                   : t('Écouter le résumé vocal', 'Play voice recap')
               }
-              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-700 to-violet-700 hover:from-blue-800 hover:to-violet-800 disabled:opacity-45 text-white flex items-center justify-center shadow-sm transition-transform active:scale-95 cursor-pointer shrink-0"
+              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-600 hover:from-blue-800 hover:to-violet-800 disabled:opacity-45 text-white flex items-center justify-center shadow-sm transition-transform active:scale-95 cursor-pointer shrink-0"
             >
               {playbackState === 'playing' ? (
                 <Pause className="w-5 h-5" />
@@ -423,7 +423,7 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
                 aria-label={t('Résumé suivant', 'Next recap')}
                 disabled={activeIndex >= recaps.length - 1}
                 onClick={() => handleSelectTrack(activeIndex + 1, playbackState === 'playing')}
-                className="hidden sm:inline-flex w-8 h-8 items-center justify-center rounded-lg border border-[#E3E6F0] dark:border-[#222B45] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#182036] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                className="hidden sm:inline-flex w-8 h-8 items-center justify-center rounded-lg border border-[#BAE6FD] dark:border-[#1E3A5F] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#152D4A] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -461,7 +461,7 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
                 aria-valuenow={progressPct}
               >
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#0D1B32] via-[#163E8A] to-[#E5A93C] dark:from-[#163E8A] dark:to-[#E5A93C] transition-[width] duration-300"
+                  className="h-full rounded-full bg-gradient-to-r from-[#0284C7] via-[#163E8A] to-[#E5A93C] dark:from-[#163E8A] dark:to-[#E5A93C] transition-[width] duration-300"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
@@ -492,7 +492,7 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
               onClick={handleCycleSpeed}
               aria-label={t(`Vitesse de lecture ${rate}x`, `Playback speed ${rate}x`)}
               title={t('Changer la vitesse', 'Change playback speed')}
-              className="h-9 min-w-[46px] px-2 rounded-lg border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#182036] hover:border-blue-500 dark:hover:border-violet-500 text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums cursor-pointer"
+              className="h-9 min-w-[46px] px-2 rounded-lg border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#152D4A] hover:border-blue-500 dark:hover:border-violet-500 text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums cursor-pointer"
             >
               {rate}×
             </button>
@@ -503,7 +503,7 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
                 onClick={stopSpeech}
                 aria-label={t('Arrêter la lecture', 'Stop playback')}
                 title={t('Arrêter', 'Stop')}
-                className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#E3E6F0] dark:border-[#222B45] text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#BAE6FD] dark:border-[#1E3A5F] text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
               >
                 <Square className="w-3.5 h-3.5" />
               </button>
@@ -522,7 +522,7 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
 
         {/* Expandable short revision sheet */}
         {showSheet && (
-          <div className="rounded-xl bg-[#F6F7FB] dark:bg-[#0E1325] border border-[#E3E6F0] dark:border-[#222B45] p-4 space-y-2.5 animate-fade-in">
+          <div className="rounded-xl bg-[#F0F9FF] dark:bg-[#0B1B30] border border-[#BAE6FD] dark:border-[#1E3A5F] p-4 space-y-2.5 animate-fade-in">
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               {t('Fiche courte de révision', 'Short revision sheet')}
             </p>
@@ -530,7 +530,7 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
               {current.aiSummarySheet || current.aiAudioScript || current.topicCovered}
             </p>
             {current.homeworkText && (
-              <p className="text-xs text-blue-800 dark:text-violet-300 pt-2 border-t border-[#E3E6F0] dark:border-[#222B45]">
+              <p className="text-xs text-blue-800 dark:text-sky-300 pt-2 border-t border-[#BAE6FD] dark:border-[#1E3A5F]">
                 <strong>{t('Devoir :', 'Homework:')}</strong> {current.homeworkText}
                 {current.homeworkDueDate ? ` (${current.homeworkDueDate})` : ''}
               </p>
@@ -541,7 +541,7 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
 
       {/* Compact recent tracks selector */}
       {recentList.length > 1 && (
-        <div className="border-t border-[#E3E6F0] dark:border-[#222B45] divide-y divide-[#E3E6F0]/70 dark:divide-[#222B45]/80">
+        <div className="border-t border-[#BAE6FD] dark:border-[#1E3A5F] divide-y divide-[#E3E6F0]/70 dark:divide-[#222B45]/80">
           {recentList.map((item, idx) => {
             const isSelected = idx === activeIndex;
             const est = estimateDurationSeconds(
@@ -556,14 +556,14 @@ export function QuickAudioSummaryPlayer({ userId, onNavigate }: QuickAudioSummar
                 className={`w-full px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
                   isSelected
                     ? 'bg-blue-50/70 dark:bg-violet-950/35 text-blue-800 dark:text-violet-200'
-                    : 'hover:bg-[#F6F7FB] dark:hover:bg-[#182036]/70 text-slate-700 dark:text-slate-300'
+                    : 'hover:bg-[#F0F9FF] dark:hover:bg-[#152D4A]/70 text-slate-700 dark:text-slate-300'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
                       isSelected
-                        ? 'bg-blue-700 dark:bg-violet-600 text-white'
+                        ? 'bg-blue-700 dark:bg-sky-500 text-white'
                         : 'bg-slate-100 dark:bg-[#1C253D] text-slate-500 dark:text-slate-400'
                     }`}
                   >

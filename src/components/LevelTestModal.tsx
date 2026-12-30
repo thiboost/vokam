@@ -149,7 +149,7 @@ export const LevelTestModal: React.FC<LevelTestModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium cursor-pointer transition-colors"
+                className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-sky-600 text-white text-sm font-medium cursor-pointer transition-colors"
               >
                 Accéder à ma classe
               </button>

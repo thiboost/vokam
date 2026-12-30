@@ -94,9 +94,9 @@ export function ConcoursPrepView({ userId, onAskAiForConcours }: ConcoursPrepVie
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl overflow-hidden border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] grid grid-cols-1 md:grid-cols-12 items-stretch">
+      <div className="rounded-3xl overflow-hidden border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] grid grid-cols-1 md:grid-cols-12 items-stretch">
         <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center gap-2">
-          <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+          <p className="text-xs font-semibold text-violet-700 dark:text-sky-300">
             {t('Prépa concours Cameroun et ailleurs', 'Exam Prep Cameroon & Abroad')}
           </p>
           <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight text-slate-900 dark:text-white">
@@ -133,8 +133,8 @@ export function ConcoursPrepView({ userId, onAskAiForConcours }: ConcoursPrepVie
               }}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
                 active
-                  ? 'bg-blue-700 dark:bg-violet-600 text-white border-transparent'
-                  : 'bg-white dark:bg-[#111626] border-[#E3E6F0] dark:border-[#222B45] text-slate-700 dark:text-slate-300 hover:border-blue-400 dark:hover:border-violet-500'
+                  ? 'bg-blue-700 dark:bg-sky-500 text-white border-transparent'
+                  : 'bg-white dark:bg-[#0E2038] border-[#BAE6FD] dark:border-[#1E3A5F] text-slate-700 dark:text-slate-300 hover:border-blue-400 dark:hover:border-violet-500'
               }`}
             >
               {c.code}
@@ -146,23 +146,23 @@ export function ConcoursPrepView({ userId, onAskAiForConcours }: ConcoursPrepVie
       {selected && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 space-y-5">
-            <div className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-6 space-y-5">
+            <div className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-6 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1">
-                  <p className="text-xs font-semibold text-blue-700 dark:text-violet-400">
+                  <p className="text-xs font-semibold text-blue-700 dark:text-sky-300">
                     {lang === 'en' ? selected.countryEn : selected.countryFr}
                   </p>
                   <h2 className="text-xl sm:text-2xl font-bold font-display text-slate-900 dark:text-white">
                     {lang === 'en' ? selected.nameEn : selected.nameFr}
                   </h2>
                 </div>
-                <div className="inline-flex items-center gap-1.5 text-sm font-mono font-bold text-violet-700 dark:text-violet-300 tabular-nums">
+                <div className="inline-flex items-center gap-1.5 text-sm font-mono font-bold text-violet-700 dark:text-sky-300 tabular-nums">
                   <Clock className="w-4 h-4" />
                   J-{getDaysRemaining(selected.examDateIso)}
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#E3E6F0] dark:border-[#222B45]">
+              <div className="pt-4 border-t border-[#BAE6FD] dark:border-[#1E3A5F]">
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
                   {t('Matières des épreuves', 'Exam subjects')}
                 </p>
@@ -172,14 +172,14 @@ export function ConcoursPrepView({ userId, onAskAiForConcours }: ConcoursPrepVie
               </div>
 
               {selected.weeklyPlan.length > 0 && (
-                <div className="pt-4 border-t border-[#E3E6F0] dark:border-[#222B45]">
+                <div className="pt-4 border-t border-[#BAE6FD] dark:border-[#1E3A5F]">
                   <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
                     {t('Programme semaine par semaine', 'Week-by-week plan')}
                   </p>
                   <ul className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
                     {selected.weeklyPlan.map((line, i) => (
                       <li key={i} className="flex items-start gap-2.5">
-                        <Award className="w-4 h-4 text-blue-700 dark:text-violet-400 shrink-0 mt-0.5" />
+                        <Award className="w-4 h-4 text-blue-700 dark:text-sky-300 shrink-0 mt-0.5" />
                         <span>{line}</span>
                       </li>
                     ))}
@@ -196,7 +196,7 @@ export function ConcoursPrepView({ userId, onAskAiForConcours }: ConcoursPrepVie
                     setAnswers({});
                     setLastScore(null);
                   }}
-                  className="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <Timer className="w-4 h-4" />
                   {t('Lancer un examen blanc chronométré', 'Start timed mock exam')}
@@ -204,21 +204,21 @@ export function ConcoursPrepView({ userId, onAskAiForConcours }: ConcoursPrepVie
                 <button
                   type="button"
                   onClick={() => onAskAiForConcours(lang === 'en' ? selected.nameEn : selected.nameFr)}
-                  className="inline-flex items-center gap-2 h-11 px-5 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#182036] hover:border-blue-400 dark:hover:border-violet-500 text-slate-800 dark:text-slate-200 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-2 h-11 px-5 rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#152D4A] hover:border-blue-400 dark:hover:border-violet-500 text-slate-800 dark:text-slate-200 text-xs font-semibold cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4 text-violet-700 dark:text-violet-400" />
+                  <Sparkles className="w-4 h-4 text-violet-700 dark:text-sky-300" />
                   {t('Assistant IA spécial concours', 'Concours AI Assistant')}
                 </button>
               </div>
             </div>
 
             {mockActive && (
-              <div className="bg-white dark:bg-[#111626] border border-blue-600 dark:border-violet-500 rounded-2xl p-6 space-y-5">
-                <div className="flex items-center justify-between pb-3 border-b border-[#E3E6F0] dark:border-[#222B45]">
+              <div className="bg-white dark:bg-[#0E2038] border border-blue-600 dark:border-violet-500 rounded-2xl p-6 space-y-5">
+                <div className="flex items-center justify-between pb-3 border-b border-[#BAE6FD] dark:border-[#1E3A5F]">
                   <p className="text-sm font-display font-bold text-slate-900 dark:text-white">
                     {t('Examen blanc en cours', 'Timed mock in progress')}
                   </p>
-                  <span className="font-mono text-base font-bold text-blue-700 dark:text-violet-300 tabular-nums">
+                  <span className="font-mono text-base font-bold text-blue-700 dark:text-sky-300 tabular-nums">
                     {formatDurationMMSS(mockRemaining)}
                   </span>
                 </div>
@@ -233,8 +233,8 @@ export function ConcoursPrepView({ userId, onAskAiForConcours }: ConcoursPrepVie
                           onClick={() => setAnswers((p) => ({ ...p, [qi]: oi }))}
                           className={`px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                             answers[qi] === oi
-                              ? 'bg-blue-700 dark:bg-violet-600 text-white border-transparent'
-                              : 'border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#182036] text-slate-800 dark:text-slate-200'
+                              ? 'bg-blue-700 dark:bg-sky-500 text-white border-transparent'
+                              : 'border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#152D4A] text-slate-800 dark:text-slate-200'
                           }`}
                         >
                           {opt}
@@ -261,7 +261,7 @@ export function ConcoursPrepView({ userId, onAskAiForConcours }: ConcoursPrepVie
           </div>
 
           {/* Anonymous Leaderboard */}
-          <div className="lg:col-span-5 bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-6 space-y-4 h-fit">
+          <div className="lg:col-span-5 bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-6 space-y-4 h-fit">
             <h3 className="text-base font-display font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Trophy className="w-4 h-4 text-amber-500" />
               {t('Classement anonyme', 'Anonymous ranking')}
@@ -278,7 +278,7 @@ export function ConcoursPrepView({ userId, onAskAiForConcours }: ConcoursPrepVie
                       <span className="font-mono text-slate-400 mr-2">#{idx + 1}</span>
                       {a.alias}
                     </span>
-                    <span className="font-mono font-bold text-blue-700 dark:text-violet-300">
+                    <span className="font-mono font-bold text-blue-700 dark:text-sky-300">
                       {a.score}/{a.total}
                     </span>
                   </div>

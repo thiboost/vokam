@@ -60,7 +60,7 @@ export const BADGE_DEFS: BadgeDef[] = [
     id: 'flashcard_master',
     label: 'Maître Flashcards',
     description: 'Valider une session de révision IA',
-    colorClass: 'bg-violet-50 text-violet-800 border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800',
+    colorClass: 'bg-violet-50 text-violet-800 border-violet-200 dark:bg-violet-950/50 dark:text-sky-300 dark:border-violet-800',
   },
   {
     id: 'goal_reached',

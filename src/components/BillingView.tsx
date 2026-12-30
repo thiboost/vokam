@@ -38,6 +38,7 @@ import {
   resolveEffectivePlans,
 } from '../lib/billingPricing';
 import { getReadableError } from '../lib/validation';
+import { SasPayCheckoutButton } from './SasPayCheckoutButton';
 import type {
   BillingPlan,
   BillingTier,
@@ -68,7 +69,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
   const [checkoutPlan, setCheckoutPlan] = useState<BillingPlan | null>(null);
   const [checkoutQty, setCheckoutQty] = useState(1);
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
-  const [method, setMethod] = useState<PaymentMethod>('mtn_momo');
+  const [method, setMethod] = useState<PaymentMethod>('saspay');
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null);
   const [promoFeedback, setPromoFeedback] = useState<string | null>(null);
@@ -279,10 +280,10 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
         <div>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Formules d’accès · Mobile Money (MTN MoMo, Orange Money) · Carte bancaire
+            Formules d’accès · SasPay · Mobile Money (MTN MoMo, Orange Money) · Carte bancaire
           </p>
           <h2 className="text-2xl sm:text-3xl font-semibold font-display text-slate-900 dark:text-white tracking-tight mt-1 flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-blue-700 text-white flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
               <Wallet className="w-5 h-5" />
             </span>
             <span>Offres & Paiements</span>
@@ -301,7 +302,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
               onClick={() => setSection(tab.id)}
               className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
                 section === tab.id
-                  ? 'bg-blue-700 text-white border-blue-700'
+                  ? 'bg-sky-600 text-white border-blue-700'
                   : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
@@ -339,7 +340,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
           </div>
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
             <p className="text-xs text-slate-500 dark:text-slate-400">Codes promo actifs</p>
-            <p className="text-xl font-semibold font-display text-blue-700 dark:text-blue-400 mt-1 tabular-nums">
+            <p className="text-xl font-semibold font-display text-sky-600 dark:text-sky-300 mt-1 tabular-nums">
               {promoCodes.filter((c) => c.isActive).length}
             </p>
           </div>
@@ -362,7 +363,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
                     type="button"
                     disabled={submitting}
                     onClick={() => void handleSeedOffers()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Publier en base (+ VOKAM20)</span>
@@ -389,7 +390,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
                             {getTierLabel(plan.tier)}
                           </span>
                           {isRecommended && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-700 text-white">
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-sky-600 text-white">
                               Recommandé
                             </span>
                           )}
@@ -440,7 +441,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
                         }}
                         className={`w-full min-h-[42px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                           isRecommended
-                            ? 'bg-blue-700 hover:bg-blue-800 text-white'
+                            ? 'bg-sky-600 hover:bg-sky-700 text-white'
                             : 'bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900'
                         }`}
                       >
@@ -471,7 +472,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-medium text-blue-700 dark:text-blue-400">
+                <p className="text-xs font-medium text-sky-600 dark:text-sky-300">
                   Finaliser la commande
                 </p>
                 <h3 className="text-lg font-semibold font-display text-slate-900 dark:text-white">
@@ -587,8 +588,9 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
               <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
                 Mode de paiement
               </p>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {([
+                  { id: 'saspay', label: 'SasPay', Icon: ShieldCheck },
                   { id: 'mtn_momo', label: 'MTN MoMo', Icon: Smartphone },
                   { id: 'orange_money', label: 'Orange Money', Icon: Smartphone },
                   { id: 'card', label: 'Carte', Icon: CreditCard },
@@ -601,7 +603,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
                       onClick={() => setMethod(id)}
                       className={`p-3 rounded-xl border text-center flex flex-col items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors ${
                         active
-                          ? 'border-blue-700 bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-200'
+                          ? 'border-sky-600 bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-200'
                           : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
@@ -614,14 +616,28 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
             </div>
 
             {/* Instructions */}
-            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3.5 space-y-1 text-xs text-slate-700 dark:text-slate-300">
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3.5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
               <p className="font-semibold text-slate-900 dark:text-white">
                 Montant à régler :{' '}
-                <span className="text-blue-700 dark:text-blue-400 font-mono">
+                <span className="text-sky-600 dark:text-sky-300 font-mono">
                   {finalCheckoutAmount === 0 ? 'Gratuit' : formatXaf(finalCheckoutAmount)}
                 </span>
               </p>
-              {checkoutPlan.priceXaf > 0 && method !== 'card' && (
+              {checkoutPlan.priceXaf > 0 && method === 'saspay' && (
+                <div className="space-y-2">
+                  <p>
+                    Réglez en toute sécurité via <strong>SasPay</strong> (MTN MoMo, Orange Money ou
+                    carte bancaire), puis validez votre demande ci-dessous.
+                  </p>
+                  <SasPayCheckoutButton
+                    amountXaf={finalCheckoutAmount}
+                    label={`${checkoutPlan.name} · Vokam`}
+                    customerName={userName}
+                    onReferenceReady={(ref) => setPhoneOrRef(ref)}
+                  />
+                </div>
+              )}
+              {checkoutPlan.priceXaf > 0 && method !== 'card' && method !== 'saspay' && (
                 <p>
                   Effectuez le dépôt {getPaymentMethodLabel(method)} au{' '}
                   <strong className="font-mono">{MOBILE_MONEY_NUMBER}</strong> puis indiquez votre
@@ -638,9 +654,11 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
 
             <div className="space-y-1">
               <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                {method === 'card'
-                  ? 'Référence ou e-mail de paiement'
-                  : 'Votre numéro Mobile Money / ID de transaction'}
+                {method === 'saspay'
+                  ? 'Référence SasPay (remplie automatiquement après clic)'
+                  : method === 'card'
+                    ? 'Référence ou e-mail de paiement'
+                    : 'Votre numéro Mobile Money / ID de transaction'}
               </label>
               <input
                 type="text"
@@ -648,7 +666,13 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
                 minLength={3}
                 value={phoneOrRef}
                 onChange={(e) => setPhoneOrRef(e.target.value)}
-                placeholder={method === 'card' ? 'Ex: REF-CB-2027' : 'Ex: +237 6XX XX XX XX / TX12345'}
+                placeholder={
+                  method === 'saspay'
+                    ? 'Ex: SASPAY-...'
+                    : method === 'card'
+                      ? 'Ex: REF-CB-2027'
+                      : 'Ex: +237 6XX XX XX XX / TX12345'
+                }
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100"
               />
             </div>
@@ -656,7 +680,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[44px] rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+              className="w-full min-h-[44px] rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
             >
               {submitting ? 'Enregistrement…' : 'Confirmer et envoyer pour validation'}
             </button>
@@ -815,7 +839,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer"
               >
                 Ajouter l’offre
               </button>
@@ -901,7 +925,7 @@ export function BillingView({ userId, userName, isAdmin, courses }: BillingViewP
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer"
             >
               Enregistrer le code promo
             </button>

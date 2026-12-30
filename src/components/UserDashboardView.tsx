@@ -15,7 +15,6 @@ import {
   MessageSquare,
   MessageSquareShare,
   RefreshCw,
-  Settings,
   Shield,
   Sparkles,
   Trophy,
@@ -338,24 +337,24 @@ export function UserDashboardView({
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* 1. PERSONAL ACCOUNT HERO CARD */}
-      <section className="rounded-3xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <section className="rounded-3xl bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex items-start sm:items-center gap-4 min-w-0">
           {safeAvatarUrl ? (
             <img
               src={safeAvatarUrl}
               alt={userName}
               referrerPolicy="no-referrer"
-              className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-[#E3E6F0] dark:border-[#222B45] shrink-0"
+              className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-[#BAE6FD] dark:border-[#1E3A5F] shrink-0"
             />
           ) : (
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-blue-700 to-violet-700 text-white flex items-center justify-center font-display font-bold text-xl shrink-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-600 text-white flex items-center justify-center font-display font-bold text-xl shrink-0">
               {getInitials(userName)}
             </div>
           )}
 
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-violet-400">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-sky-300">
                 {isAdmin ? <Shield className="w-3.5 h-3.5" /> : <BadgeCheck className="w-3.5 h-3.5" />}
                 {roleBadgeLabel}
               </span>
@@ -392,7 +391,7 @@ export function UserDashboardView({
                 <button
                   type="submit"
                   disabled={savingName}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
                   <Check className="w-3.5 h-3.5" />
                   {t('Enregistrer', 'Save')}
@@ -410,8 +409,8 @@ export function UserDashboardView({
                 </button>
               </form>
             ) : (
-              <div className="flex items-center gap-2 min-w-0">
-                <h1 className="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white truncate">
+              <div className="flex items-start gap-2 min-w-0">
+                <h1 className="font-display font-bold text-xl sm:text-2xl lg:text-[26px] text-[#0C2340] dark:text-white leading-tight break-words">
                   {t('Bonjour', 'Hello')}, {userName}
                 </h1>
                 <button
@@ -423,7 +422,7 @@ export function UserDashboardView({
                   }}
                   title={t('Modifier mon nom', 'Edit my name')}
                   aria-label={t('Modifier mon nom', 'Edit my name')}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+                  className="p-1.5 mt-0.5 rounded-lg text-slate-400 hover:text-sky-700 dark:hover:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 cursor-pointer shrink-0"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                 </button>
@@ -431,7 +430,7 @@ export function UserDashboardView({
             )}
 
             {userEmail && (
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 break-all sm:break-normal">
                 {userEmail}
               </p>
             )}
@@ -447,32 +446,32 @@ export function UserDashboardView({
               </p>
             )}
             {activeChild && !isStaff && (
-              <p className="text-xs font-semibold text-blue-700 dark:text-violet-300 flex items-center gap-1.5 pt-0.5">
+              <p className="text-xs font-semibold text-sky-700 dark:text-sky-300 flex items-center gap-1.5 pt-0.5">
                 <UserCheck className="w-3.5 h-3.5 shrink-0" />
                 {t(`Profil enfant actif : ${formatChildSummary(activeChild)}`, `Active child profile: ${formatChildSummary(activeChild)}`)}
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-2 text-xs sm:text-sm tabular-nums">
               <button
                 type="button"
                 onClick={() => onNavigate('teachers')}
-                className="hover:text-blue-700 dark:hover:text-violet-300 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200/80 dark:border-sky-800/60 hover:border-sky-400 text-[#0C2340] dark:text-sky-100 cursor-pointer transition-colors"
               >
-                <span className="font-bold text-slate-900 dark:text-white">{socialStats.followersCount}</span>{' '}
-                {t('abonnés', 'followers')}
+                <span className="font-bold text-sky-700 dark:text-sky-300">{socialStats.followersCount}</span>
+                <span className="text-slate-600 dark:text-slate-300">{t('abonnés', 'followers')}</span>
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('teachers')}
-                className="hover:text-blue-700 dark:hover:text-violet-300 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200/80 dark:border-sky-800/60 hover:border-sky-400 text-[#0C2340] dark:text-sky-100 cursor-pointer transition-colors"
               >
-                <span className="font-bold text-slate-900 dark:text-white">{socialStats.followingCount}</span>{' '}
-                {t('suivis', 'following')}
+                <span className="font-bold text-sky-700 dark:text-sky-300">{socialStats.followingCount}</span>
+                <span className="text-slate-600 dark:text-slate-300">{t('suivis', 'following')}</span>
               </button>
-              <span className="inline-flex items-center gap-1">
-                <Heart className="w-3.5 h-3.5 text-rose-500" />
-                <span className="font-bold text-slate-900 dark:text-white">{socialStats.likesCount}</span>{' '}
-                {t('j’aime', 'likes')}
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900/50 text-[#0C2340] dark:text-rose-100">
+                <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500/20" />
+                <span className="font-bold text-rose-600 dark:text-rose-300">{socialStats.likesCount}</span>
+                <span className="text-slate-600 dark:text-slate-300">{t('j’aime', 'likes')}</span>
               </span>
             </div>
           </div>
@@ -483,7 +482,7 @@ export function UserDashboardView({
           <button
             type="button"
             onClick={() => onNavigate(isAdmin ? 'admin' : isStaff ? 'video' : myCourses.length > 0 ? 'video' : 'registration')}
-            className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 h-10 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             {isAdmin ? (
               <>
@@ -510,18 +509,9 @@ export function UserDashboardView({
 
           <button
             type="button"
-            onClick={() => onNavigate('settings')}
-            className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#182036] hover:border-blue-400 dark:hover:border-violet-500 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Settings className="w-3.5 h-3.5" />
-            {t('Paramètres', 'Settings')}
-          </button>
-
-          <button
-            type="button"
             onClick={onSwitchAccount}
             title={t('Changer de compte', 'Switch account')}
-            className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] hover:bg-slate-50 dark:hover:bg-[#182036] text-xs font-medium text-slate-600 dark:text-slate-300 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] hover:bg-slate-50 dark:hover:bg-[#152D4A] text-xs font-medium text-slate-600 dark:text-slate-300 transition-colors cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{t('Changer de compte', 'Switch account')}</span>
@@ -636,16 +626,16 @@ export function UserDashboardView({
         {/* Left column: Courses / Classes & Action items */}
         <div className="lg:col-span-7 space-y-6">
           {/* My Courses / Classes */}
-          <section className="rounded-2xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#E3E6F0] dark:border-[#222B45] flex items-center justify-between gap-3">
+          <section className="rounded-2xl bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#BAE6FD] dark:border-[#1E3A5F] flex items-center justify-between gap-3">
               <h2 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-blue-700 dark:text-violet-400" />
+                <BookOpen className="w-4 h-4 text-blue-700 dark:text-sky-300" />
                 {isStaff ? t('Mes classes', 'My classes') : t('Mes cours inscrits', 'My enrolled courses')}
               </h2>
               <button
                 type="button"
                 onClick={() => onNavigate(isStaff ? 'courses' : myCourses.length > 0 ? 'courses' : 'registration')}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-violet-400 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-sky-300 hover:underline cursor-pointer"
               >
                 {t('Tout voir', 'View all')}
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -665,7 +655,7 @@ export function UserDashboardView({
                       <button
                         type="button"
                         onClick={() => onNavigate('courses')}
-                        className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 text-white text-xs font-semibold cursor-pointer"
+                        className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 text-white text-xs font-semibold cursor-pointer"
                       >
                         {t('Créer une classe', 'Create a class')}
                       </button>
@@ -682,7 +672,7 @@ export function UserDashboardView({
                     <button
                       type="button"
                       onClick={() => onNavigate('registration')}
-                      className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 text-white text-xs font-semibold cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 text-white text-xs font-semibold cursor-pointer"
                     >
                       {t('Compléter mon inscription', 'Complete my enrollment')}
                     </button>
@@ -694,7 +684,7 @@ export function UserDashboardView({
                 {myCourses.slice(0, 5).map((course) => (
                   <div
                     key={course.id}
-                    className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAFBFD] dark:hover:bg-[#151C30] transition-colors"
+                    className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F8FCFF] dark:hover:bg-[#151C30] transition-colors"
                   >
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -725,7 +715,7 @@ export function UserDashboardView({
                       <button
                         type="button"
                         onClick={() => onSelectCourseAndOpen(course.id, 'video')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-violet-950/60 text-blue-700 dark:text-violet-300 text-xs font-semibold hover:bg-blue-100 dark:hover:bg-violet-900/60 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-violet-950/60 text-blue-700 dark:text-sky-300 text-xs font-semibold hover:bg-blue-100 dark:hover:bg-violet-900/60 cursor-pointer"
                       >
                         <Video className="w-3.5 h-3.5" />
                         {t('Visio', 'Live')}
@@ -746,8 +736,8 @@ export function UserDashboardView({
           </section>
 
           {/* Pending homework (Student) OR Pending grading (Teacher) */}
-          <section className="rounded-2xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#E3E6F0] dark:border-[#222B45] flex items-center justify-between gap-3">
+          <section className="rounded-2xl bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#BAE6FD] dark:border-[#1E3A5F] flex items-center justify-between gap-3">
               <h2 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
                 {isStaff ? (
                   <ClipboardCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
@@ -761,7 +751,7 @@ export function UserDashboardView({
               <button
                 type="button"
                 onClick={() => onNavigate('homework')}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-violet-400 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-sky-300 hover:underline cursor-pointer"
               >
                 {t('Ouvrir', 'Open')}
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -782,7 +772,7 @@ export function UserDashboardView({
                       key={sub.id}
                       type="button"
                       onClick={() => onNavigate('homework')}
-                      className="w-full text-left px-5 py-3.5 hover:bg-[#FAFBFD] dark:hover:bg-[#151C30] flex items-center justify-between gap-3 cursor-pointer"
+                      className="w-full text-left px-5 py-3.5 hover:bg-[#F8FCFF] dark:hover:bg-[#151C30] flex items-center justify-between gap-3 cursor-pointer"
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
@@ -810,7 +800,7 @@ export function UserDashboardView({
                     key={hw.id}
                     type="button"
                     onClick={() => onNavigate('homework')}
-                    className="w-full text-left px-5 py-3.5 hover:bg-[#FAFBFD] dark:hover:bg-[#151C30] flex items-center justify-between gap-3 cursor-pointer"
+                    className="w-full text-left px-5 py-3.5 hover:bg-[#F8FCFF] dark:hover:bg-[#151C30] flex items-center justify-between gap-3 cursor-pointer"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
@@ -837,16 +827,16 @@ export function UserDashboardView({
         {/* Right column: Upcoming sessions, bookings, quick links */}
         <div className="lg:col-span-5 space-y-6">
           {/* Upcoming Sessions */}
-          <section className="rounded-2xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#E3E6F0] dark:border-[#222B45] flex items-center justify-between gap-3">
+          <section className="rounded-2xl bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#BAE6FD] dark:border-[#1E3A5F] flex items-center justify-between gap-3">
               <h2 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-blue-700 dark:text-violet-400" />
+                <Calendar className="w-4 h-4 text-blue-700 dark:text-sky-300" />
                 {t('Prochaines séances', 'Upcoming sessions')}
               </h2>
               <button
                 type="button"
                 onClick={() => onNavigate('calendar')}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-violet-400 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-sky-300 hover:underline cursor-pointer"
               >
                 {t('Calendrier', 'Calendar')}
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -875,7 +865,7 @@ export function UserDashboardView({
                       <button
                         type="button"
                         onClick={() => onSelectCourseAndOpen(course.id, 'video')}
-                        className="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-violet-950/60 text-blue-700 dark:text-violet-300 text-xs font-semibold hover:bg-blue-100 cursor-pointer shrink-0"
+                        className="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-violet-950/60 text-blue-700 dark:text-sky-300 text-xs font-semibold hover:bg-blue-100 cursor-pointer shrink-0"
                       >
                         {t('Ouvrir', 'Join')}
                       </button>
@@ -887,16 +877,16 @@ export function UserDashboardView({
           </section>
 
           {/* Bookings summary */}
-          <section className="rounded-2xl bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#E3E6F0] dark:border-[#222B45] flex items-center justify-between gap-3">
+          <section className="rounded-2xl bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#BAE6FD] dark:border-[#1E3A5F] flex items-center justify-between gap-3">
               <h2 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-blue-700 dark:text-violet-400" />
+                <GraduationCap className="w-4 h-4 text-blue-700 dark:text-sky-300" />
                 {t('Mes réservations', 'My bookings')}
               </h2>
               <button
                 type="button"
                 onClick={() => onNavigate('tutoring')}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-violet-400 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-sky-300 hover:underline cursor-pointer"
               >
                 {t('Voir', 'View')}
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -929,7 +919,7 @@ export function UserDashboardView({
 
           {/* Student Progress quick callout */}
           {!isStaff && (
-            <section className="rounded-2xl bg-gradient-to-br from-blue-700 to-violet-700 text-white p-5 space-y-3">
+            <section className="rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-600 text-white p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-white/85 inline-flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
@@ -985,9 +975,9 @@ export function UserDashboardView({
               key={tab}
               type="button"
               onClick={() => onNavigate(tab)}
-              className="text-left rounded-2xl border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-4 hover:border-blue-500 dark:hover:border-violet-500 transition-colors cursor-pointer space-y-1.5"
+              className="text-left rounded-2xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] p-4 hover:border-blue-500 dark:hover:border-violet-500 transition-colors cursor-pointer space-y-1.5"
             >
-              <Icon className="w-4 h-4 text-blue-700 dark:text-violet-400" />
+              <Icon className="w-4 h-4 text-blue-700 dark:text-sky-300" />
               <p className="font-display font-semibold text-sm text-slate-900 dark:text-white">
                 {label}
               </p>
@@ -1019,17 +1009,17 @@ function KpiCard({
     <button
       type="button"
       onClick={onClick}
-      className={`text-left rounded-2xl border p-4 sm:p-5 bg-white dark:bg-[#111626] transition-colors cursor-pointer space-y-2 ${
+      className={`text-left rounded-2xl border p-4 sm:p-5 bg-white dark:bg-[#0E2038] transition-colors cursor-pointer space-y-2 ${
         highlight
           ? 'border-amber-300 dark:border-amber-700/70 hover:border-amber-500'
-          : 'border-[#E3E6F0] dark:border-[#222B45] hover:border-blue-500 dark:hover:border-violet-500'
+          : 'border-[#BAE6FD] dark:border-[#1E3A5F] hover:border-blue-500 dark:hover:border-violet-500'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
           {label}
         </span>
-        <Icon className="w-4 h-4 text-blue-700 dark:text-violet-400 shrink-0" />
+        <Icon className="w-4 h-4 text-blue-700 dark:text-sky-300 shrink-0" />
       </div>
       <p className="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tabular-nums truncate">
         {value}

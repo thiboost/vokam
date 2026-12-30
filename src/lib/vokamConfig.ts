@@ -59,7 +59,7 @@ export const PRACTICAL_CATEGORIES: VokamCategory[] = [
     labelEn: 'Artificial Intelligence',
     color: 'violet',
     bgClass: 'bg-violet-50 dark:bg-violet-950/50',
-    textClass: 'text-violet-700 dark:text-violet-300',
+    textClass: 'text-violet-700 dark:text-sky-300',
     borderClass: 'border-violet-200 dark:border-violet-800',
     iconKey: 'sparkles',
   },

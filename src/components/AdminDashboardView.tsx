@@ -564,7 +564,7 @@ export function AdminDashboardView({
                       <div
                         className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
                           person.role === 'teacher'
-                            ? 'bg-blue-700 text-white'
+                            ? 'bg-sky-600 text-white'
                             : 'bg-slate-200 text-slate-800'
                         }`}
                       >

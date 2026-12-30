@@ -13,6 +13,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
+import { PublicProfileModal, type PublicProfileData } from './PublicProfileModal';
 import { useLanguage } from '../contexts/LanguageContext';
 import {
   CAMEROON_CITIES,
@@ -86,6 +87,7 @@ export function TeachersDiscoveryView({
 
   // Quick rating & comment modal
   const [ratingTarget, setRatingTarget] = useState<TutorProfile | null>(null);
+  const [viewedProfile, setViewedProfile] = useState<PublicProfileData | null>(null);
   const [stars, setStars] = useState(5);
   const [reviewText, setReviewText] = useState('');
 
@@ -331,18 +333,18 @@ export function TeachersDiscoveryView({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl overflow-hidden border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] grid grid-cols-1 md:grid-cols-12 items-stretch">
+      <div className="rounded-3xl overflow-hidden border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] grid grid-cols-1 md:grid-cols-12 items-stretch">
         <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center gap-3">
-          <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+          <p className="text-xs font-semibold text-violet-700 dark:text-sky-300">
             {t('Profils & Communauté', 'Profiles & Community')}
           </p>
           <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight text-slate-900 dark:text-white">
             {t('Enseignants vérifiés & élèves', 'Verified teachers & students')}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
+          <p className="text-sm text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
             {t(
-              'Suivez vos enseignants et camarades, laissez des J’aime et des commentaires réels. Tous les compteurs d’abonnés et de suivis sont calculés en direct.',
-              'Follow teachers and peers, leave real likes and comments. All follower and following counts update live from real records.'
+              'Découvrez les profils de vos enseignants et camarades, suivez-les et échangez des J’aime ou des commentaires.',
+              'Explore teacher and peer profiles, follow them, and share likes or comments.'
             )}
           </p>
           <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
@@ -365,7 +367,7 @@ export function TeachersDiscoveryView({
               <button
                 type="button"
                 onClick={() => setShowEditor((v) => !v)}
-                className="h-10 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 {t('Mon profil & Vérification', 'My profile & Verification')}
               </button>
@@ -382,13 +384,13 @@ export function TeachersDiscoveryView({
       </div>
 
       {/* Directory Switcher */}
-      <div className="flex gap-1 p-1 bg-[#EFF1F8] dark:bg-[#182036] border border-[#E3E6F0] dark:border-[#222B45] rounded-xl w-fit">
+      <div className="flex gap-1 p-1 bg-[#E0F2FE] dark:bg-[#152D4A] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-xl w-fit">
         <button
           type="button"
           onClick={() => setDirectoryTab('teachers')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
             directoryTab === 'teachers'
-              ? 'bg-white dark:bg-[#0E1325] text-slate-900 dark:text-white shadow-xs'
+              ? 'bg-white dark:bg-[#0B1B30] text-slate-900 dark:text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -400,7 +402,7 @@ export function TeachersDiscoveryView({
           onClick={() => setDirectoryTab('students')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
             directoryTab === 'students'
-              ? 'bg-white dark:bg-[#0E1325] text-slate-900 dark:text-white shadow-xs'
+              ? 'bg-white dark:bg-[#0B1B30] text-slate-900 dark:text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -437,14 +439,14 @@ export function TeachersDiscoveryView({
               <input value={diplomaUrl} onChange={(e) => setDiplomaUrl(e.target.value)} placeholder={t('Lien diplôme (https://...)', 'Diploma link (https://...)')} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-xs" />
             </div>
           </div>
-          <button type="submit" className="min-h-[42px] px-5 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold cursor-pointer">
+          <button type="submit" className="min-h-[42px] px-5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">
             {t('Enregistrer', 'Save')}
           </button>
         </form>
       )}
 
       {/* Search & Filters */}
-      <div className={`bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-4 grid grid-cols-1 gap-3 ${directoryTab === 'teachers' ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-1'}`}>
+      <div className={`bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-4 grid grid-cols-1 gap-3 ${directoryTab === 'teachers' ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-1'}`}>
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -455,12 +457,12 @@ export function TeachersDiscoveryView({
                 ? t('Matière, nom, ville…', 'Subject, name, city…')
                 : t('Rechercher un élève par nom…', 'Search a student by name…')
             }
-            className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] text-sm text-slate-900 dark:text-white"
+            className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#0B1B30] text-sm text-slate-900 dark:text-white"
           />
         </div>
         {directoryTab === 'teachers' && (
           <>
-            <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] px-3 py-2.5 text-sm text-slate-900 dark:text-white">
+            <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#0B1B30] px-3 py-2.5 text-sm text-slate-900 dark:text-white">
               <option value="all">{t('Toutes les villes', 'All cities')}</option>
               {CAMEROON_CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
@@ -480,7 +482,7 @@ export function TeachersDiscoveryView({
       {directoryTab === 'teachers' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredTeachers.length === 0 ? (
-            <div className="col-span-full rounded-2xl border border-dashed border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="col-span-full rounded-2xl border border-dashed border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] p-10 text-center text-sm text-slate-500 dark:text-slate-400">
               {t('Aucun profil enseignant trouvé.', 'No tutor profiles found.')}
             </div>
           ) : (
@@ -500,7 +502,7 @@ export function TeachersDiscoveryView({
               return (
                 <div
                   key={tu.uid}
-                  className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-5 flex flex-col justify-between gap-4 vokam-card-lift"
+                  className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-5 flex flex-col justify-between gap-4 vokam-card-lift"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
@@ -520,7 +522,7 @@ export function TeachersDiscoveryView({
                       </span>
                     </div>
 
-                    <p className="text-xs text-violet-700 dark:text-violet-400 font-medium">
+                    <p className="text-xs text-violet-700 dark:text-sky-300 font-medium">
                       {tu.subjects.join(' · ')}
                     </p>
                     {tu.bio && (
@@ -544,11 +546,35 @@ export function TeachersDiscoveryView({
                         {t('j’aime', 'likes')}
                       </span>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setViewedProfile({
+                          uid: tu.uid,
+                          displayName: tu.displayName,
+                          role: 'teacher',
+                          bio: tu.bio,
+                          specialty: tu.subjects[0] || '',
+                          subjects: tu.subjects,
+                          city: tu.city,
+                          isVerified: tu.isVerified,
+                          followersCount: stats.followersCount,
+                          followingCount: stats.followingCount,
+                          likesCount: stats.likesCount,
+                          ratingAvg: tu.avgRating,
+                          ratingCount: tu.reviewCount,
+                          hourlyRateXaf: tu.hourlyRateXaf,
+                        })
+                      }
+                      className="text-xs font-semibold text-sky-600 dark:text-sky-300 hover:underline cursor-pointer"
+                    >
+                      {t('Voir le profil complet', 'View full profile')}
+                    </button>
                   </div>
 
-                  <div className="space-y-3 pt-3 border-t border-[#E3E6F0] dark:border-[#222B45]">
+                  <div className="space-y-3 pt-3 border-t border-[#BAE6FD] dark:border-[#1E3A5F]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-display font-extrabold text-blue-700 dark:text-violet-300 tabular-nums">
+                      <span className="text-sm font-display font-extrabold text-blue-700 dark:text-sky-300 tabular-nums">
                         {formatFcfa(tu.hourlyRateXaf, lang)}/h
                       </span>
                       {!isSelf && (
@@ -566,7 +592,7 @@ export function TeachersDiscoveryView({
                             className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-50 ${
                               stats.isFollowing
                                 ? 'bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200'
-                                : 'bg-blue-700 border-blue-700 text-white hover:bg-blue-800 dark:bg-violet-600 dark:border-violet-600 dark:hover:bg-violet-500'
+                                : 'bg-blue-700 border-blue-700 text-white hover:bg-blue-800 dark:bg-sky-500 dark:border-violet-600 dark:hover:bg-sky-400'
                             }`}
                           >
                             {stats.isFollowing ? (
@@ -621,7 +647,7 @@ export function TeachersDiscoveryView({
                       <button
                         type="button"
                         onClick={() => setRatingTarget(tu)}
-                        className="font-semibold text-blue-700 dark:text-violet-400 hover:underline cursor-pointer"
+                        className="font-semibold text-blue-700 dark:text-sky-300 hover:underline cursor-pointer"
                       >
                         {t('Noter & commenter', 'Rate & comment')}
                       </button>
@@ -637,7 +663,7 @@ export function TeachersDiscoveryView({
                           teacherComments.slice(0, 8).map((c) => (
                             <div
                               key={c.id}
-                              className="rounded-xl bg-[#F6F7FB] dark:bg-[#0E1325] p-2.5 text-xs space-y-1"
+                              className="rounded-xl bg-[#F0F9FF] dark:bg-[#0B1B30] p-2.5 text-xs space-y-1"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
@@ -683,7 +709,7 @@ export function TeachersDiscoveryView({
       {directoryTab === 'students' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {studentMembers.length === 0 ? (
-            <div className="col-span-full rounded-2xl border border-dashed border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="col-span-full rounded-2xl border border-dashed border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] p-10 text-center text-sm text-slate-500 dark:text-slate-400">
               {t('Aucun élève trouvé dans la communauté.', 'No students found in the community yet.')}
             </div>
           ) : (
@@ -698,16 +724,29 @@ export function TeachersDiscoveryView({
               return (
                 <div
                   key={member.uid}
-                  className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-4 flex flex-col justify-between gap-3"
+                  className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-violet-950/60 text-blue-800 dark:text-violet-200 font-bold text-xs flex items-center justify-center shrink-0">
                       {getInitials(member.displayName)}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setViewedProfile({
+                            uid: member.uid,
+                            displayName: member.displayName,
+                            role: 'student',
+                            followersCount: stats.followersCount,
+                            followingCount: stats.followingCount,
+                            likesCount: stats.likesCount,
+                          })
+                        }
+                        className="text-sm font-semibold text-[#0C2340] dark:text-white hover:text-sky-600 dark:hover:text-sky-300 truncate block text-left cursor-pointer"
+                      >
                         {member.displayName} {isSelf ? t('(Vous)', '(You)') : ''}
-                      </p>
+                      </button>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         {stats.followersCount} {t('abonnés', 'followers')} · {stats.followingCount} {t('suivis', 'following')}
                       </p>
@@ -715,7 +754,7 @@ export function TeachersDiscoveryView({
                   </div>
 
                   {!isSelf && (
-                    <div className="flex items-center gap-2 pt-2 border-t border-[#E3E6F0] dark:border-[#222B45]">
+                    <div className="flex items-center gap-2 pt-2 border-t border-[#BAE6FD] dark:border-[#1E3A5F]">
                       <button
                         type="button"
                         disabled={busySocialKey === `follow_${member.uid}`}
@@ -729,7 +768,7 @@ export function TeachersDiscoveryView({
                         className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-50 ${
                           stats.isFollowing
                             ? 'bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200'
-                            : 'bg-blue-700 border-blue-700 text-white hover:bg-blue-800 dark:bg-violet-600 dark:border-violet-600 dark:hover:bg-violet-500'
+                            : 'bg-blue-700 border-blue-700 text-white hover:bg-blue-800 dark:bg-sky-500 dark:border-violet-600 dark:hover:bg-sky-400'
                         }`}
                       >
                         {stats.isFollowing ? (
@@ -808,13 +847,54 @@ export function TeachersDiscoveryView({
               <button type="button" onClick={() => setRatingTarget(null)} className="px-3 py-2 text-xs font-medium cursor-pointer text-slate-600 dark:text-slate-300">
                 {t('Annuler', 'Cancel')}
               </button>
-              <button type="button" onClick={() => void handleSendReview()} className="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold cursor-pointer">
+              <button type="button" onClick={() => void handleSendReview()} className="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">
                 {t('Publier', 'Submit')}
               </button>
             </div>
           </div>
         </div>
       )}
+
+      <PublicProfileModal
+        profile={viewedProfile}
+        currentUserId={userId}
+        isFollowing={
+          viewedProfile
+            ? computeSocialStats({
+                targetUid: viewedProfile.uid,
+                viewerUid: userId,
+                follows,
+                likes,
+              }).isFollowing
+            : false
+        }
+        isLiked={
+          viewedProfile
+            ? computeSocialStats({
+                targetUid: viewedProfile.uid,
+                viewerUid: userId,
+                follows,
+                likes,
+              }).isLiked
+            : false
+        }
+        onToggleFollow={(uid) => {
+          if (!viewedProfile) return;
+          void handleToggleFollow({
+            uid,
+            name: viewedProfile.displayName,
+            role: viewedProfile.role === 'teacher' ? 'teacher' : 'student',
+          });
+        }}
+        onToggleLike={(uid) => {
+          if (!viewedProfile) return;
+          void handleToggleLike({
+            uid,
+            role: viewedProfile.role === 'teacher' ? 'teacher' : 'student',
+          });
+        }}
+        onClose={() => setViewedProfile(null)}
+      />
     </div>
   );
 }

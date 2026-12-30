@@ -60,6 +60,8 @@ export function getTierLabel(tier: BillingTier): string {
 
 export function getPaymentMethodLabel(method: PaymentMethod): string {
   switch (method) {
+    case 'saspay':
+      return 'SasPay (MoMo / OM / Carte)';
     case 'mtn_momo':
       return 'MTN MoMo';
     case 'orange_money':

@@ -222,7 +222,7 @@ export function InteractiveMessagesPanel({
                         msg.isAiGenerated
                           ? 'bg-violet-700 text-white'
                           : msg.role === 'teacher'
-                            ? 'bg-blue-700 text-white'
+                            ? 'bg-sky-600 text-white'
                             : 'bg-slate-200 text-slate-800'
                       }`}
                     >
@@ -486,7 +486,7 @@ export function InteractiveMessagesPanel({
             onClick={() => setComposeKind('poll')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors min-h-[34px] ${
               composeKind === 'poll'
-                ? 'bg-blue-700 text-white'
+                ? 'bg-sky-600 text-white'
                 : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
             }`}
           >

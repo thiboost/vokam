@@ -25,7 +25,7 @@ export function ResilientImage({
         role="img"
         aria-label={alt}
       >
-        <BookOpen className="w-7 h-7 text-blue-600/70 dark:text-violet-400/70 mb-2" />
+        <BookOpen className="w-7 h-7 text-blue-600/70 dark:text-sky-300/70 mb-2" />
         <span className="text-xs font-medium text-center text-slate-600 dark:text-slate-300 max-w-[200px]">
           {fallbackTitle || alt}
         </span>

@@ -241,14 +241,14 @@ export function PracticalCoursesView({
   };
 
   const inputCls =
-    'rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] text-slate-900 dark:text-white px-3.5 py-2.5 text-sm placeholder:text-slate-400';
+    'rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#0B1B30] text-slate-900 dark:text-white px-3.5 py-2.5 text-sm placeholder:text-slate-400';
 
   return (
     <div className="space-y-8">
       {/* Editorial Header Split */}
-      <div className="rounded-3xl overflow-hidden border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] grid grid-cols-1 md:grid-cols-12 items-stretch">
+      <div className="rounded-3xl overflow-hidden border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] grid grid-cols-1 md:grid-cols-12 items-stretch">
         <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center gap-3">
-          <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+          <p className="text-xs font-semibold text-violet-700 dark:text-sky-300">
             {t('Formations pratiques', 'Practical Trainings')}
           </p>
           <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight text-slate-900 dark:text-white">
@@ -265,7 +265,7 @@ export function PracticalCoursesView({
               <button
                 type="button"
                 onClick={() => setShowNewTraining((v) => !v)}
-                className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 {t('Publier une formation', 'Publish a training')}
@@ -293,7 +293,7 @@ export function PracticalCoursesView({
             <button
               type="button"
               onClick={() => setCatFilter('all')}
-              className="text-xs font-semibold text-blue-700 dark:text-violet-400 hover:underline cursor-pointer whitespace-nowrap"
+              className="text-xs font-semibold text-blue-700 dark:text-sky-300 hover:underline cursor-pointer whitespace-nowrap"
             >
               {t('Afficher toutes les catégories', 'Show all categories')}
             </button>
@@ -313,7 +313,7 @@ export function PracticalCoursesView({
                 className={`group relative aspect-[4/3] rounded-xl overflow-hidden text-left cursor-pointer border transition-all duration-150 ${
                   active
                     ? 'border-blue-700 dark:border-violet-400 ring-2 ring-blue-600/30 dark:ring-violet-400/30 scale-[1.02]'
-                    : 'border-[#E3E6F0] dark:border-[#222B45] opacity-90 hover:opacity-100'
+                    : 'border-[#BAE6FD] dark:border-[#1E3A5F] opacity-90 hover:opacity-100'
                 }`}
               >
                 <ResilientImage
@@ -344,7 +344,7 @@ export function PracticalCoursesView({
       )}
 
       {/* Segmented Sub-tabs */}
-      <div className="flex gap-1 p-1 bg-[#EFF1F8] dark:bg-[#182036] border border-[#E3E6F0] dark:border-[#222B45] rounded-xl w-fit overflow-x-auto max-w-full">
+      <div className="flex gap-1 p-1 bg-[#E0F2FE] dark:bg-[#152D4A] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-xl w-fit overflow-x-auto max-w-full">
         {[
           { id: 'catalog', label: t('Catalogue', 'Catalog') },
           { id: 'workshops', label: t('Ateliers en groupe', 'Workshops') },
@@ -357,7 +357,7 @@ export function PracticalCoursesView({
             onClick={() => setSubTab(tab.id as typeof subTab)}
             className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               subTab === tab.id
-                ? 'bg-white dark:bg-[#0E1325] text-slate-900 dark:text-white shadow-xs'
+                ? 'bg-white dark:bg-[#0B1B30] text-slate-900 dark:text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -367,7 +367,7 @@ export function PracticalCoursesView({
       </div>
 
       {showNewTraining && (
-        <form onSubmit={(e) => void handleCreateTraining(e)} className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-6 space-y-4">
+        <form onSubmit={(e) => void handleCreateTraining(e)} className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-6 space-y-4">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
             {t('Nouvelle formation pratique', 'New practical training')}
           </h3>
@@ -394,10 +394,10 @@ export function PracticalCoursesView({
           </div>
           <textarea value={trDesc} onChange={(e) => setTrDesc(e.target.value)} rows={2} placeholder={t('Description courte…', 'Short description…')} className={`w-full ${inputCls}`} />
           <div className="flex items-center gap-2">
-            <button type="submit" className="h-10 px-5 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer">
+            <button type="submit" className="h-10 px-5 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold cursor-pointer">
               {t('Publier', 'Publish')}
             </button>
-            <button type="button" onClick={() => setShowNewTraining(false)} className="h-10 px-4 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+            <button type="button" onClick={() => setShowNewTraining(false)} className="h-10 px-4 rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
               {t('Annuler', 'Cancel')}
             </button>
           </div>
@@ -407,7 +407,7 @@ export function PracticalCoursesView({
       {subTab === 'catalog' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredTrainings.length === 0 ? (
-            <div className="col-span-full rounded-2xl border border-dashed border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] p-12 text-center space-y-2">
+            <div className="col-span-full rounded-2xl border border-dashed border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] p-12 text-center space-y-2">
               <p className="font-display font-bold text-base text-slate-900 dark:text-white">
                 {t('Aucune formation publiée dans cette catégorie', 'No trainings in this category yet')}
               </p>
@@ -421,7 +421,7 @@ export function PracticalCoursesView({
               return (
                 <div
                   key={tr.id}
-                  className="group bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl overflow-hidden flex flex-col vokam-card-lift"
+                  className="group bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl overflow-hidden flex flex-col vokam-card-lift"
                 >
                   <div className="aspect-[16/10] w-full overflow-hidden bg-slate-900">
                     <ResilientImage
@@ -446,9 +446,9 @@ export function PracticalCoursesView({
                         <span className="font-semibold text-slate-800 dark:text-slate-200">{tr.finalGoal}</span>
                       </p>
                     </div>
-                    <div className="space-y-2.5 pt-3 border-t border-[#E3E6F0] dark:border-[#222B45] flex flex-col">
+                    <div className="space-y-2.5 pt-3 border-t border-[#BAE6FD] dark:border-[#1E3A5F] flex flex-col">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-base font-display font-extrabold text-blue-700 dark:text-violet-300 tabular-nums">
+                        <p className="text-base font-display font-extrabold text-blue-700 dark:text-sky-300 tabular-nums">
                           {formatFcfa(tr.priceFullXaf, lang)}
                         </p>
                         <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -466,7 +466,7 @@ export function PracticalCoursesView({
                       <button
                         type="button"
                         onClick={() => void handleClaimSampleCert(tr)}
-                        className="w-full h-10 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                        className="w-full h-10 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold transition-colors cursor-pointer"
                       >
                         {t('Obtenir mon certificat', 'Claim certificate')}
                       </button>
@@ -482,11 +482,11 @@ export function PracticalCoursesView({
       {subTab === 'workshops' && (
         <div className="space-y-5">
           {effectiveRole === 'teacher' && (
-            <form onSubmit={(e) => void handleCreateWorkshop(e)} className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <form onSubmit={(e) => void handleCreateWorkshop(e)} className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <input required value={wTitle} onChange={(e) => setWTitle(e.target.value)} placeholder={t("Titre de l'atelier", 'Workshop title')} className={inputCls} />
               <input type="datetime-local" value={wDate} onChange={(e) => setWDate(e.target.value)} className={inputCls} />
               <input type="number" min={2} max={100} value={wSeats} onChange={(e) => setWSeats(Number(e.target.value))} className={`${inputCls} tabular-nums`} />
-              <button type="submit" className="h-10 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer">
+              <button type="submit" className="h-10 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold cursor-pointer">
                 {t('Créer atelier', 'Create workshop')}
               </button>
             </form>
@@ -501,7 +501,7 @@ export function PracticalCoursesView({
                 const signed = w.registeredIds.includes(userId);
                 const left = Math.max(0, w.maxSeats - w.registeredIds.length);
                 return (
-                  <div key={w.id} className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-5 flex items-center justify-between gap-4">
+                  <div key={w.id} className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-5 flex items-center justify-between gap-4">
                     <div className="min-w-0 space-y-1">
                       <h3 className="text-base font-display font-bold text-slate-900 dark:text-white truncate">{w.title}</h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5 tabular-nums">
@@ -510,7 +510,7 @@ export function PracticalCoursesView({
                         <span aria-hidden="true">·</span>
                         <span>{left}/{w.maxSeats} {t('places', 'seats')}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-blue-700 dark:text-violet-300">{formatFcfa(w.priceXaf, lang)}</span>
+                        <span className="font-semibold text-blue-700 dark:text-sky-300">{formatFcfa(w.priceXaf, lang)}</span>
                       </p>
                     </div>
                     <button
@@ -527,7 +527,7 @@ export function PracticalCoursesView({
                       className={`h-10 px-4 rounded-xl text-xs font-semibold shrink-0 cursor-pointer whitespace-nowrap transition-colors ${
                         signed
                           ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60'
-                          : 'bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white'
+                          : 'bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white'
                       }`}
                     >
                       {signed ? t('Inscrit', 'Joined') : t('S’inscrire', 'Join')}
@@ -542,7 +542,7 @@ export function PracticalCoursesView({
 
       {subTab === 'portfolio' && (
         <div className="space-y-5">
-          <form onSubmit={(e) => void handleCreateProject(e)} className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <form onSubmit={(e) => void handleCreateProject(e)} className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <input required value={pTitle} onChange={(e) => setPTitle(e.target.value)} placeholder={t('Titre du projet', 'Project title')} className={inputCls} />
             <select value={pKind} onChange={(e) => setPKind(e.target.value as StudentProject['kind'])} className={inputCls}>
               <option value="code">Code</option>
@@ -552,7 +552,7 @@ export function PracticalCoursesView({
               <option value="text">{t('Texte', 'Text')}</option>
             </select>
             <input value={pLink} onChange={(e) => setPLink(e.target.value)} placeholder="https://..." className={inputCls} />
-            <button type="submit" className="h-10 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer">
+            <button type="submit" className="h-10 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold cursor-pointer">
               {t('Publier mon projet', 'Publish project')}
             </button>
             <input value={pDesc} onChange={(e) => setPDesc(e.target.value)} placeholder={t('Description du projet…', 'Project description…')} className={`sm:col-span-2 lg:col-span-4 ${inputCls}`} />
@@ -560,10 +560,10 @@ export function PracticalCoursesView({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {projects.map((p) => (
-              <div key={p.id} className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-5 space-y-2.5">
+              <div key={p.id} className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-5 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-xs font-medium text-violet-700 dark:text-violet-400">
+                    <p className="text-xs font-medium text-violet-700 dark:text-sky-300">
                       {p.kind}
                       <span className="mx-1.5" aria-hidden="true">·</span>
                       {p.studentName}
@@ -592,9 +592,9 @@ export function PracticalCoursesView({
 
       {subTab === 'certs' && (
         <div className="space-y-5">
-          <div className="rounded-3xl overflow-hidden border border-[#E3E6F0] dark:border-[#222B45] bg-white dark:bg-[#111626] grid grid-cols-1 md:grid-cols-12 items-stretch">
+          <div className="rounded-3xl overflow-hidden border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] grid grid-cols-1 md:grid-cols-12 items-stretch">
             <div className="md:col-span-6 p-6 sm:p-8 flex flex-col justify-center gap-2">
-              <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+              <p className="text-xs font-semibold text-violet-700 dark:text-sky-300">
                 {t('Preuve vérifiable', 'Verifiable proof')}
               </p>
               <h3 className="font-display font-bold text-xl text-slate-900 dark:text-white">
@@ -620,20 +620,20 @@ export function PracticalCoursesView({
               </p>
             ) : (
               certs.map((c) => (
-                <div key={c.code} className="bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-5 space-y-4">
+                <div key={c.code} className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-5 space-y-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
-                      <p className="text-xs font-mono font-semibold text-violet-700 dark:text-violet-300">{c.code}</p>
+                      <p className="text-xs font-mono font-semibold text-violet-700 dark:text-sky-300">{c.code}</p>
                       <h3 className="text-base font-display font-bold text-slate-900 dark:text-white">{c.trainingTitle}</h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400">{c.issuedDateIso} · {c.status}</p>
                     </div>
-                    <Award className="w-6 h-6 text-blue-700 dark:text-violet-400 shrink-0" />
+                    <Award className="w-6 h-6 text-blue-700 dark:text-sky-300 shrink-0" />
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => downloadCertificatePng(c, lang)}
-                      className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold cursor-pointer"
                     >
                       <Download className="w-4 h-4" />
                       {t('Télécharger PNG', 'Download PNG')}
@@ -665,10 +665,10 @@ export function PracticalCoursesView({
             if (e.target === e.currentTarget) setSelectedTraining(null);
           }}
         >
-          <div className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white dark:bg-[#111626] border border-[#E3E6F0] dark:border-[#222B45] rounded-2xl p-6 space-y-5">
+          <div className="w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-6 space-y-5">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+                <p className="text-xs font-semibold text-violet-700 dark:text-sky-300">
                   {levelLabel(selectedTraining.level)} · {equipLabel(selectedTraining.equipment)} · {selectedTraining.teacherName}
                 </p>
                 <h3 className="font-display font-bold text-xl text-slate-900 dark:text-white">
@@ -700,7 +700,7 @@ export function PracticalCoursesView({
               {selectedTraining.modules.map((mod, idx) => (
                 <div
                   key={mod.id}
-                  className="rounded-xl border border-[#E3E6F0] dark:border-[#222B45] bg-[#F6F7FB] dark:bg-[#0E1325] p-4 space-y-1.5"
+                  className="rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#0B1B30] p-4 space-y-1.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -712,7 +712,7 @@ export function PracticalCoursesView({
                     </span>
                   </div>
                   {mod.objective && (
-                    <p className="text-xs font-medium text-blue-700 dark:text-violet-300">
+                    <p className="text-xs font-medium text-blue-700 dark:text-sky-300">
                       {t(`Objectif ${idx + 1} :`, `Goal ${idx + 1}:`)} {mod.objective}
                     </p>
                   )}
@@ -725,9 +725,9 @@ export function PracticalCoursesView({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E3E6F0] dark:border-[#222B45]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#BAE6FD] dark:border-[#1E3A5F]">
               <div>
-                <p className="text-lg font-display font-extrabold text-blue-700 dark:text-violet-300 tabular-nums">
+                <p className="text-lg font-display font-extrabold text-blue-700 dark:text-sky-300 tabular-nums">
                   {formatFcfa(selectedTraining.priceFullXaf, lang)}
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -738,7 +738,7 @@ export function PracticalCoursesView({
                 <button
                   type="button"
                   onClick={() => setSelectedTraining(null)}
-                  className="px-4 h-10 rounded-xl border border-[#E3E6F0] dark:border-[#222B45] text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                  className="px-4 h-10 rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                   {t('Fermer', 'Close')}
                 </button>
@@ -749,7 +749,7 @@ export function PracticalCoursesView({
                     setSelectedTraining(null);
                     void handleClaimSampleCert(target);
                   }}
-                  className="px-4 h-10 rounded-xl bg-blue-700 hover:bg-blue-800 dark:bg-violet-600 dark:hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer"
+                  className="px-4 h-10 rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white text-xs font-semibold cursor-pointer"
                 >
                   {t('Obtenir mon certificat', 'Claim certificate')}
                 </button>
