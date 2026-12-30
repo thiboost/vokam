@@ -68,8 +68,9 @@ test('getProfileSyncNotice never emits the old generic dead-end message', () => 
   assert.ok(!offline.message.includes('Impossible de charger votre profil'));
 
   const unverified = getProfileSyncNotice('permission', { emailVerified: false });
-  assert.equal(unverified.tone, 'error');
-  assert.ok(unverified.message.toLowerCase().includes('vérifiée'));
+  assert.equal(unverified.tone, 'info');
+  assert.ok(!unverified.message.toLowerCase().includes('pas encore vérifiée'));
+  assert.ok(unverified.message.includes('Réessayer'));
 
   const permVerified = getProfileSyncNotice('permission', { emailVerified: true });
   assert.equal(permVerified.tone, 'info');

@@ -97,15 +97,27 @@ export function formatShortTime(ts?: unknown): string {
   return '—';
 }
 
+function localizeErrorMessage(raw: string): string {
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes('missing or insufficient permissions') ||
+    lower.includes('permission-denied') ||
+    lower.includes('permission_denied')
+  ) {
+    return 'Accès insuffisant pour cette action. Rechargez la page ou reconnectez-vous.';
+  }
+  return raw;
+}
+
 export function getReadableError(err: unknown): string {
   if (err instanceof Error) {
     try {
       const parsed = JSON.parse(err.message) as { error?: string };
-      if (parsed && parsed.error) return parsed.error;
+      if (parsed && parsed.error) return localizeErrorMessage(parsed.error);
     } catch {
-      return err.message;
+      return localizeErrorMessage(err.message);
     }
-    return err.message;
+    return localizeErrorMessage(err.message);
   }
   return 'Une erreur inattendue est survenue.';
 }

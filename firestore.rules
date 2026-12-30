@@ -15,17 +15,23 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn()
+        && (request.auth.token.get('email_verified', false) == true
+          || request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com');
     }
 
-    // First administrator bootstrapped by email; additional admins stored in /admins/{uid}
+    // First administrator bootstrapped by verified email; additional admins stored in /admins/{uid}
     function isPrimaryAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'paulgoliath79@gmail.com';
+      return isSignedIn()
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') == 'paulgoliath79@gmail.com';
     }
 
     function isAdmin() {
       return isPrimaryAdmin()
-        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+        || (isSignedIn()
+          && request.auth.token.get('email_verified', false) == true
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
     function isValidId(id) {

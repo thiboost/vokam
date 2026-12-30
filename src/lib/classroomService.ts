@@ -66,6 +66,22 @@ export async function fetchCourses(userId: string, isTeacher: boolean, isAdmin: 
 
     return items;
   } catch (error) {
+    const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+    const code = String((error as { code?: unknown } | null)?.code ?? '').toLowerCase();
+    if (
+      (isAdmin || isTeacher) &&
+      (code.includes('permission-denied') || msg.includes('missing or insufficient permissions'))
+    ) {
+      console.warn('Elevated courses query denied; falling back to published courses.');
+      try {
+        const fallbackSnap = await getDocs(
+          query(collection(db, path), where('isPublished', '==', true), limit(40))
+        );
+        return fallbackSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Course, 'id'>) }));
+      } catch (fallbackErr) {
+        handleFirestoreError(fallbackErr, OperationType.LIST, path);
+      }
+    }
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }

@@ -4,6 +4,7 @@ import {
   browserLocalPersistence,
   inMemoryPersistence,
   onAuthStateChanged,
+  reload,
   setPersistence,
   signInWithPopup,
   signOut,
@@ -92,31 +93,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const syncUserProfile = useCallback(async (firebaseUser: User) => {
-    const userRef = doc(db, 'users', firebaseUser.uid);
-    const privateRef = doc(db, 'users', firebaseUser.uid, 'private', 'info');
-    const isAdminUser = Boolean(firebaseUser.emailVerified && firebaseUser.email === INITIAL_ADMIN_EMAIL);
-    const cachedProfile = readCachedUserProfile(firebaseUser.uid);
+    let activeUser = firebaseUser;
+    if (!activeUser.emailVerified) {
+      try {
+        await reload(activeUser);
+        if (auth.currentUser && auth.currentUser.uid === firebaseUser.uid) {
+          activeUser = auth.currentUser;
+        }
+        await activeUser.getIdToken(true);
+      } catch {
+        // non-blocking token refresh (e.g. offline)
+      }
+    }
+
+    const userRef = doc(db, 'users', activeUser.uid);
+    const privateRef = doc(db, 'users', activeUser.uid, 'private', 'info');
+    const isAdminUser = Boolean(activeUser.emailVerified && activeUser.email === INITIAL_ADMIN_EMAIL);
+    const cachedProfile = readCachedUserProfile(activeUser.uid);
     const fallbackProfile = buildFallbackUserProfile({
-      uid: firebaseUser.uid,
-      displayName: firebaseUser.displayName,
-      email: firebaseUser.email,
+      uid: activeUser.uid,
+      displayName: activeUser.displayName,
+      email: activeUser.email,
       isAdmin: isAdminUser,
     });
     const safeName = fallbackProfile.displayName;
 
     // Immediately show cached or fallback profile so the workspace is usable offline or on slow links
     setProfile((prev) => {
-      if (prev && prev.uid === firebaseUser.uid) return prev;
+      if (prev && prev.uid === activeUser.uid) return prev;
       return cachedProfile ?? fallbackProfile;
     });
 
-    // 1. Check/bootstrap admin status (non-blocking)
+    // 1. Check/bootstrap admin status (strictly aligned with firestore.rules email_verified requirement)
     if (!isAdminUser) {
-      try {
-        const adminSnap = await getDoc(doc(db, 'admins', firebaseUser.uid));
-        setIsDelegatedAdmin(adminSnap.exists());
-      } catch {
+      if (!activeUser.emailVerified) {
         setIsDelegatedAdmin(false);
+      } else {
+        try {
+          const adminSnap = await getDoc(doc(db, 'admins', activeUser.uid));
+          setIsDelegatedAdmin(adminSnap.exists());
+        } catch {
+          setIsDelegatedAdmin(false);
+        }
       }
     } else {
       setIsDelegatedAdmin(true);
@@ -154,15 +172,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
         setProfile(hydrated);
         writeCachedUserProfile(hydrated);
-      } else if (!firebaseUser.emailVerified) {
-        // Firestore rules require verified email to create /users/{uid}
-        const notice = getProfileSyncNotice('permission', {
-          emailVerified: false,
-          hasCachedProfile: Boolean(cachedProfile),
-        });
-        setAuthError(notice.message);
-        setAuthNoticeTone(notice.tone);
-        return;
       } else {
         let assignedRole: UserRole = isAdminUser ? 'teacher' : 'student';
         if (!isAdminUser) {
@@ -224,9 +233,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     // 3. Sync private email record (isolated, overwrite exact schema keys to avoid stale field denials)
-    if (firebaseUser.email && firebaseUser.emailVerified) {
+    if (activeUser.email && activeUser.emailVerified) {
       try {
-        const safeEmail = truncateText(firebaseUser.email, 254);
+        const safeEmail = truncateText(activeUser.email, 254);
         await setDoc(privateRef, { email: safeEmail, updatedAt: serverTimestamp() });
       } catch (error) {
         console.warn('Non-blocking private email sync skipped:', error);

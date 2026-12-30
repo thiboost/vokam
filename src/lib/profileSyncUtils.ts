@@ -159,13 +159,6 @@ export function getProfileSyncNotice(
   }
 
   if (kind === 'permission') {
-    if (options?.emailVerified === false) {
-      return {
-        tone: 'error',
-        message:
-          'Votre adresse e-mail Google n’est pas encore vérifiée. Vérifiez-la puis reconnectez-vous pour synchroniser votre profil.',
-      };
-    }
     return {
       tone: 'info',
       message:
