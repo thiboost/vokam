@@ -156,8 +156,8 @@ export function LiveKitInteractiveStage({
         setStatusMessage(
           data.error ||
             t(
-              'Le service LiveKit sera activé dès l’ajout des identifiants sur votre hébergement.',
-              'LiveKit will activate as soon as credentials are added on your host.'
+              'La visioconférence HD sera disponible dans un instant. Vous pouvez utiliser la salle collaborative ci-dessous.',
+              'HD video conferencing will be available shortly. You can use the collaborative room below.'
             )
         );
         return;
@@ -201,7 +201,7 @@ export function LiveKitInteractiveStage({
       setStatusMessage(
         err instanceof Error
           ? err.message
-          : t('Connexion LiveKit impossible pour le moment.', 'Could not connect to LiveKit right now.')
+          : t('Connexion à la visioconférence impossible pour le moment.', 'Could not connect to the video room right now.')
       );
     }
   };
@@ -269,7 +269,7 @@ export function LiveKitInteractiveStage({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-300">
-              {t('Visioconférence HD · LiveKit', 'HD Video Conference · LiveKit')}
+              {t('Visioconférence HD en direct', 'Live HD Video Conference')}
             </p>
             <h3 className="font-display font-bold text-base sm:text-lg text-white">
               {courseTitle}
@@ -367,7 +367,7 @@ export function LiveKitInteractiveStage({
             <Video className="w-10 h-10 text-sky-300" />
             <p className="text-sm font-semibold text-white">
               {status === 'connecting'
-                ? t('Connexion à la salle LiveKit…', 'Connecting to LiveKit room…')
+                ? t('Connexion à la salle vidéo…', 'Connecting to video room…')
                 : t('Prêt à rejoindre la visioconférence interactive', 'Ready to join the interactive video room')}
             </p>
             {statusMessage && (
@@ -387,7 +387,7 @@ export function LiveKitInteractiveStage({
                 <Video className="w-4 h-4" />
               )}
               {role === 'teacher'
-                ? t('Lancer le cours LiveKit', 'Start LiveKit class')
+                ? t('Lancer le cours en visio', 'Start video class')
                 : t('Rejoindre en direct', 'Join live')}
             </button>
           </div>

@@ -34,9 +34,10 @@ const app = initializeApp(resolvedFirebase.config);
 
 function createFirestoreInstance(): Firestore {
   const settings = {
-    // Automatically falls back from streaming WebChannel to long-polling inside
-    // iframes, proxies, and restricted/mobile networks to avoid 10s timeouts.
-    experimentalAutoDetectLongPolling: true,
+    // Force HTTP long-polling so Firestore connects reliably inside iframes,
+    // reverse proxies, and mobile networks without 10s WebChannel stream stalls.
+    experimentalForceLongPolling: true,
+    experimentalLongPollingOptions: { timeoutSeconds: 15 },
     ignoreUndefinedProperties: true,
   };
   try {

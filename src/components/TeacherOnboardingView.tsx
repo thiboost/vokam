@@ -208,7 +208,7 @@ export function TeacherOnboardingView({
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
           {isEn
-            ? 'Anyone can apply to teach! Provide your national ID (CNI) number and photo for verification. Launch tutoring groups via LiveKit video and earn money after each taught session.'
+            ? 'Anyone can apply to teach! Provide your national ID (CNI) number and photo for verification. Launch tutoring groups via live HD video and earn money after each taught session.'
             : 'Tout le monde peut s’inscrire comme enseignant ! Ajoutez simplement votre numéro et la photo de votre CNI. Vous pourrez ensuite créer vos groupes de répétition en visio et recevoir vos revenus après chaque cours.'}
         </p>
       </div>
@@ -401,7 +401,7 @@ export function TeacherOnboardingView({
               {!isCloudinaryConfigured() && (
                 <span className="text-[11px] text-amber-700 dark:text-amber-300">
                   {isEn
-                    ? 'Media storage pending setup — you can send the photo to Admin on WhatsApp.'
+                    ? 'You can also send your ID photo directly to Admin on WhatsApp.'
                     : 'Vous pourrez aussi transmettre votre photo directement sur WhatsApp à l’admin.'}
                 </span>
               )}

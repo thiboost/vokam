@@ -4,6 +4,8 @@ export interface UserProfile {
   uid: string;
   displayName: string;
   role: UserRole;
+  photoUrl?: string;
+  bio?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

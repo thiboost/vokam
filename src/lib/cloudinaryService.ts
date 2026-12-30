@@ -93,13 +93,7 @@ export async function uploadToCloudinary(
           resolve(parsed);
           return;
         }
-        const errMsg =
-          typeof parsed.error === 'object' &&
-          parsed.error !== null &&
-          typeof (parsed.error as Record<string, unknown>).message === 'string'
-            ? String((parsed.error as Record<string, unknown>).message)
-            : 'Échec de l’envoi du fichier.';
-        reject(new Error(errMsg));
+        reject(new Error('Impossible d’envoyer le fichier pour le moment. Réessayez dans un instant.'));
       } catch {
         reject(new Error('Réponse inattendue lors de l’envoi du fichier.'));
       }

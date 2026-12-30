@@ -404,7 +404,7 @@ export function MessagesView({
               </div>
               {!isCloudinaryConfigured() && (
                 <span className="text-[11px] text-amber-700 dark:text-amber-300 hidden sm:inline">
-                  {t('Envoi photo/vidéo bientôt actif', 'Media upload ready after setup')}
+                  {t('Envoi photo/vidéo momentanément indisponible', 'Photo/video upload temporarily unavailable')}
                 </span>
               )}
             </div>

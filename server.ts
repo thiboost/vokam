@@ -399,14 +399,32 @@ async function startServer(): Promise<void> {
     });
 
     try {
-      const interaction = await geminiClient.interactions.create({
-        model: 'gemini-helium',
-        input: inputTurns,
-        system_instruction: systemInstruction,
-        generation_config: { thinking_level: 'low' },
-        ...(useWebSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
-        store: false,
-      });
+      let interaction;
+      let webSearchFallback = false;
+      try {
+        interaction = await geminiClient.interactions.create({
+          model: 'gemini-helium',
+          input: inputTurns,
+          system_instruction: systemInstruction,
+          generation_config: { thinking_level: 'low' },
+          ...(useWebSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
+          store: false,
+        });
+      } catch (firstErr) {
+        const msg = firstErr instanceof Error ? firstErr.message : '';
+        if (useWebSearch && (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429'))) {
+          webSearchFallback = true;
+          interaction = await geminiClient.interactions.create({
+            model: 'gemini-helium',
+            input: inputTurns,
+            system_instruction: systemInstruction,
+            generation_config: { thinking_level: 'low' },
+            store: false,
+          });
+        } else {
+          throw firstErr;
+        }
+      }
 
       const { text: reply, sources } = extractInteractionTextAndSources(
         interaction as Parameters<typeof extractInteractionTextAndSources>[0]
@@ -417,24 +435,25 @@ async function startServer(): Promise<void> {
         return;
       }
 
-      res.json({ reply, sources });
+      res.json({ reply, sources, ...(webSearchFallback ? { webSearchFallback: true } : {}) });
     } catch (err) {
-      console.error('Assistant IA Vokam error:', err);
       const rawMsg = err instanceof Error ? err.message : '';
-      if (rawMsg.includes('API_KEY_INVALID') || rawMsg.includes('PERMISSION_DENIED') || rawMsg.includes('403')) {
-        res.status(403).json({
-          error:
-            'Clé API Gemini invalide ou non autorisée. Vérifiez la configuration dans Settings > Secrets.',
-        });
-        return;
-      }
       if (rawMsg.includes('RESOURCE_EXHAUSTED') || rawMsg.includes('429')) {
+        console.warn('Assistant IA Vokam rate-limited (429).');
         res.status(429).json({
           error:
             'Limite de requêtes atteinte pour Assistant IA Vokam. Patientez quelques instants.',
         });
         return;
       }
+      if (rawMsg.includes('API_KEY_INVALID') || rawMsg.includes('PERMISSION_DENIED') || rawMsg.includes('403')) {
+        console.warn('Assistant IA Vokam key/permission error (403).');
+        res.status(403).json({
+          error: 'Service IA momentanément indisponible. Réessayez plus tard.',
+        });
+        return;
+      }
+      console.error('Assistant IA Vokam error:', rawMsg || 'unknown error');
       res.status(500).json({
         error: 'Impossible de contacter Assistant IA Vokam pour le moment. Réessayez dans un instant.',
       });
@@ -484,14 +503,32 @@ async function startServer(): Promise<void> {
       .join(' ');
 
     try {
-      const interaction = await geminiClient.interactions.create({
-        model: 'gemini-helium',
-        input: `Recherche complète (Web + IA) sur : ${queryText}`,
-        system_instruction: systemInstruction,
-        tools: [{ type: 'google_search' as const }],
-        generation_config: { thinking_level: 'low' },
-        store: false,
-      });
+      let interaction;
+      let fallbackMode = false;
+      try {
+        interaction = await geminiClient.interactions.create({
+          model: 'gemini-helium',
+          input: `Recherche complète (Web + IA) sur : ${queryText}`,
+          system_instruction: systemInstruction,
+          tools: [{ type: 'google_search' as const }],
+          generation_config: { thinking_level: 'low' },
+          store: false,
+        });
+      } catch (firstErr) {
+        const msg = firstErr instanceof Error ? firstErr.message : '';
+        if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429')) {
+          fallbackMode = true;
+          interaction = await geminiClient.interactions.create({
+            model: 'gemini-helium',
+            input: `Explique clairement et de façon structurée : ${queryText}`,
+            system_instruction: systemInstruction,
+            generation_config: { thinking_level: 'low' },
+            store: false,
+          });
+        } else {
+          throw firstErr;
+        }
+      }
 
       const { text: answer, sources } = extractInteractionTextAndSources(
         interaction as Parameters<typeof extractInteractionTextAndSources>[0]
@@ -502,22 +539,24 @@ async function startServer(): Promise<void> {
         return;
       }
 
-      res.json({ answer, sources });
+      res.json({ answer, sources, ...(fallbackMode ? { fallbackMode: true } : {}) });
     } catch (err) {
-      console.error('Vokam AI web search error:', err);
       const rawMsg = err instanceof Error ? err.message : '';
-      if (rawMsg.includes('API_KEY_INVALID') || rawMsg.includes('PERMISSION_DENIED') || rawMsg.includes('403')) {
-        res.status(403).json({
-          error: 'Clé API Gemini invalide ou non autorisée. Vérifiez Settings > Secrets.',
-        });
-        return;
-      }
       if (rawMsg.includes('RESOURCE_EXHAUSTED') || rawMsg.includes('429')) {
+        console.warn('Vokam AI web search rate-limited (429).');
         res.status(429).json({
           error: 'Limite de requêtes atteinte. Patientez quelques instants avant de relancer la recherche.',
         });
         return;
       }
+      if (rawMsg.includes('API_KEY_INVALID') || rawMsg.includes('PERMISSION_DENIED') || rawMsg.includes('403')) {
+        console.warn('Vokam AI web search key/permission error (403).');
+        res.status(403).json({
+          error: 'Service de recherche momentanément indisponible. Réessayez plus tard.',
+        });
+        return;
+      }
+      console.error('Vokam AI web search error:', rawMsg || 'unknown error');
       res.status(500).json({
         error: 'La recherche Web & IA est momentanément indisponible. Réessayez.',
       });

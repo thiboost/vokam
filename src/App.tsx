@@ -197,6 +197,7 @@ function ClassroomShell() {
     logout,
     refreshProfile,
     updateDisplayName,
+    updatePhotoUrl,
     saveUserLanguage,
     userLanguage,
     authError,
@@ -1080,9 +1081,9 @@ function ClassroomShell() {
               onClick={() => handleNavigate('overview')}
               className="flex items-center gap-2.5 min-w-0 text-left hover:opacity-90 cursor-pointer flex-1"
             >
-              {isSafeHttpsPhotoUrl(user.photoURL) ? (
+              {isSafeHttpsPhotoUrl(profile?.photoUrl || user.photoURL) ? (
                 <img
-                  src={isSafeHttpsPhotoUrl(user.photoURL)!}
+                  src={isSafeHttpsPhotoUrl(profile?.photoUrl || user.photoURL)!}
                   alt={displayName}
                   referrerPolicy="no-referrer"
                   className="w-8 h-8 rounded-lg object-cover border border-[#BAE6FD] dark:border-[#1E3A5F] shrink-0"
@@ -1339,7 +1340,7 @@ function ClassroomShell() {
             <UserDashboardView
               userId={user.uid}
               userEmail={user.email || ''}
-              userPhotoUrl={user.photoURL || null}
+              userPhotoUrl={profile?.photoUrl || user.photoURL || null}
               userName={displayName}
               effectiveRole={effectiveRole}
               accountRole={profile?.role === 'teacher' ? 'teacher' : 'student'}
@@ -1714,6 +1715,8 @@ function ClassroomShell() {
               onOpenTeacherInvite={
                 !isTeacherAccount && !isAdmin ? () => setShowTeacherInviteForm(true) : undefined
               }
+              photoUrl={profile?.photoUrl || user.photoURL || null}
+              onUpdatePhotoUrl={updatePhotoUrl}
             />
           ) : (
             <AssignmentsView

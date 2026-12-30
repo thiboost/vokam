@@ -1966,7 +1966,7 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     match /conversations/{convId} {
       allow get: if isSignedIn() && isValidId(convId)
-        && (isAdmin() || request.auth.uid in resource.data.participantIds);
+        && (resource == null || isAdmin() || request.auth.uid in resource.data.participantIds);
       allow list: if isSignedIn()
         && (isAdmin() || request.auth.uid in resource.data.participantIds);
       allow create: if isSignedIn() && isValidId(convId)

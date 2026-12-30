@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bot,
+  Camera,
   CheckCircle2,
   GitMerge,
   KeyRound,
+  Loader2,
   Lock,
   LogOut,
   Moon,
@@ -29,6 +31,7 @@ import {
   clearLocalConversationsForUser,
   countLocalConversationsForUser,
 } from '../lib/localChatStore';
+import { isCloudinaryConfigured, uploadToCloudinary } from '../lib/cloudinaryService';
 
 interface SettingsViewProps {
   userId: string;
@@ -46,6 +49,8 @@ interface SettingsViewProps {
   rememberSession?: boolean;
   onToggleRememberSession?: (value: boolean) => void;
   onOpenTeacherInvite?: () => void;
+  photoUrl?: string | null;
+  onUpdatePhotoUrl?: (nextUrl: string) => Promise<void>;
 }
 
 export function getLocalAiHistoryKey(userId: string): string {
@@ -68,8 +73,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   rememberSession = false,
   onToggleRememberSession,
   onOpenTeacherInvite,
+  photoUrl = null,
+  onUpdatePhotoUrl,
 }) => {
   const { theme } = useTheme();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoProgress, setPhotoProgress] = useState(0);
+  const [photoFeedback, setPhotoFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [showPatternSetup, setShowPatternSetup] = useState(false);
   const [setupStage, setSetupStage] = useState<'draw' | 'confirm'>('draw');
   const [draftPattern, setDraftPattern] = useState<number[]>([]);
@@ -183,6 +194,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setCourseMsg('Erreur lors de la mise à jour de la classe.');
     } finally {
       setSavingCourseId(null);
+    }
+  };
+
+  const handleProfilePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !onUpdatePhotoUrl) return;
+    if (!isCloudinaryConfigured()) {
+      setPhotoFeedback({
+        tone: 'err',
+        text: "L'envoi de photo n'est pas encore activé pour le moment.",
+      });
+      return;
+    }
+    setPhotoBusy(true);
+    setPhotoProgress(0);
+    setPhotoFeedback(null);
+    try {
+      const uploaded = await uploadToCloudinary(file, {
+        folder: 'vokam/avatars',
+        allowVideo: false,
+        onProgress: (pct) => setPhotoProgress(pct),
+      });
+      await onUpdatePhotoUrl(uploaded.url);
+      setPhotoFeedback({ tone: 'ok', text: 'Photo de profil mise à jour.' });
+    } catch (err) {
+      setPhotoFeedback({
+        tone: 'err',
+        text: err instanceof Error ? err.message : "Impossible d'envoyer la photo.",
+      });
+    } finally {
+      setPhotoBusy(false);
+      setPhotoProgress(0);
     }
   };
 
@@ -458,17 +502,65 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Compte & sécurité des clés */}
       <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-              <UserIcon className="w-5 h-5" />
+          <div className="flex items-center gap-3.5">
+            <div className="relative shrink-0">
+              {photoUrl && photoUrl.startsWith('https://') ? (
+                <img
+                  src={photoUrl}
+                  alt={displayName}
+                  referrerPolicy="no-referrer"
+                  className="w-14 h-14 rounded-2xl object-cover border border-sky-200 dark:border-sky-800"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-2xl bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 flex items-center justify-center border border-sky-200 dark:border-sky-800">
+                  <UserIcon className="w-6 h-6" />
+                </div>
+              )}
+              {onUpdatePhotoUrl && (
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => void handleProfilePhotoSelect(e)}
+                  />
+                  <button
+                    type="button"
+                    disabled={photoBusy}
+                    onClick={() => fileInputRef.current?.click()}
+                    title="Changer la photo de profil"
+                    aria-label="Changer la photo de profil"
+                    className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white flex items-center justify-center shadow border-2 border-white dark:border-slate-900 cursor-pointer disabled:opacity-60"
+                  >
+                    {photoBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+                  </button>
+                </>
+              )}
             </div>
-            <div>
+            <div className="space-y-0.5">
               <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 {displayName}
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 {userEmail} · <span className="font-medium text-slate-700 dark:text-slate-200">{roleLabel}</span>
               </p>
+              {photoBusy && (
+                <p className="text-[11px] text-sky-600 dark:text-sky-300 font-medium">
+                  Envoi en cours… {photoProgress}%
+                </p>
+              )}
+              {photoFeedback && (
+                <p
+                  className={`text-[11px] font-medium ${
+                    photoFeedback.tone === 'ok'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  {photoFeedback.text}
+                </p>
+              )}
             </div>
           </div>
 

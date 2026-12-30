@@ -59,6 +59,7 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   updateDisplayName: (nextName: string) => Promise<void>;
+  updatePhotoUrl: (nextUrl: string) => Promise<void>;
   saveUserLanguage: (lang: 'fr' | 'en') => Promise<void>;
   userLanguage: 'fr' | 'en' | null;
   authError: string | null;
@@ -343,16 +344,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return null;
     }
     if (code === 'auth/popup-blocked') {
-      return 'La fenêtre de connexion a été bloquée par votre navigateur. Autorisez les pop-ups puis réessayez.';
+      return 'La fenêtre de connexion Google a été bloquée par votre navigateur. Autorisez les pop-ups puis réessayez.';
     }
     if (code === 'auth/unauthorized-domain') {
-      return 'Ce domaine n’est pas encore autorisé pour la connexion Google dans la console Firebase.';
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      return host
+        ? `Le domaine « ${host} » n’est pas encore autorisé pour la connexion Google. Ajoutez-le dans Firebase Console → Authentication → Settings → Authorized domains.`
+        : 'Ce domaine n’est pas encore autorisé pour la connexion Google dans la console Firebase.';
+    }
+    if (code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported') {
+      return 'Ce navigateur bloque le stockage nécessaire à la connexion Google. Ouvrez l’application directement dans Chrome ou Safari (hors navigation privée).';
     }
     if (code === 'auth/network-request-failed') {
       return 'Problème de connexion réseau. Vérifiez votre accès Internet puis réessayez.';
     }
     if (code === 'auth/account-exists-with-different-credential') {
       return 'Un compte existe déjà avec cette adresse e-mail via une autre méthode de connexion.';
+    }
+    if (code === 'auth/user-disabled') {
+      return 'Ce compte a été désactivé. Contactez l’administrateur Vokam.';
+    }
+    if (code === 'auth/too-many-requests') {
+      return 'Trop de tentatives de connexion. Patientez quelques instants avant de réessayer.';
+    }
+    if (code === 'auth/invalid-api-key' || code === 'auth/configuration-not-found') {
+      return 'Configuration de connexion Google incomplète sur cet hébergement. Vérifiez les paramètres Firebase.';
+    }
+    if (code === 'auth/internal-error') {
+      return 'Erreur temporaire de la fenêtre Google. Rechargez la page puis réessayez.';
     }
     return fallback;
   };
@@ -474,6 +493,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const updatePhotoUrl = useCallback(async (nextUrl: string) => {
+    if (!auth.currentUser) throw new Error('Vous devez être connecté.');
+    const cleaned = nextUrl.trim();
+    if (!cleaned.startsWith('https://') || cleaned.length > 500) {
+      throw new Error('URL de photo invalide.');
+    }
+    const uid = auth.currentUser.uid;
+    try {
+      await updateDoc(doc(db, 'users', uid), {
+        photoUrl: cleaned,
+        updatedAt: serverTimestamp(),
+      });
+      // Best-effort sync for teachers' public card so everyone sees the new avatar immediately
+      try {
+        const tutorRef = doc(db, 'tutorProfiles', uid);
+        const tutorSnap = await getDoc(tutorRef);
+        if (tutorSnap.exists()) {
+          await updateDoc(tutorRef, {
+            photoUrl: cleaned,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      } catch {
+        // Non-blocking: directory still falls back to users/{uid}.photoUrl
+      }
+      setProfile((prev) => {
+        if (!prev) return prev;
+        const next = { ...prev, photoUrl: cleaned };
+        writeCachedUserProfile(next);
+        return next;
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
+    }
+  }, []);
+
   const saveUserLanguage = useCallback(async (nextLang: 'fr' | 'en') => {
     setUserLanguage(nextLang);
     if (!auth.currentUser) return;
@@ -513,6 +568,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         logout,
         refreshProfile,
         updateDisplayName,
+        updatePhotoUrl,
         saveUserLanguage,
         userLanguage,
         authError,

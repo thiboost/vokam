@@ -494,5 +494,7 @@ export interface SocialProfileSummary {
   uid: string;
   displayName: string;
   role: 'teacher' | 'student';
+  photoUrl?: string;
+  bio?: string;
 }
 

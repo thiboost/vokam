@@ -42,11 +42,13 @@ export async function fetchSocialSnapshot(): Promise<SocialSnapshot> {
     ...(d.data() as Omit<TutorReview, 'id'>),
   }));
   const directory: SocialProfileSummary[] = usersSnap.docs.map((d) => {
-    const data = d.data() as { uid?: string; displayName?: string; role?: string };
+    const data = d.data() as { uid?: string; displayName?: string; role?: string; photoUrl?: string; bio?: string };
     return {
       uid: data.uid || d.id,
       displayName: data.displayName || 'Participant',
       role: data.role === 'teacher' ? 'teacher' : 'student',
+      photoUrl: typeof data.photoUrl === 'string' && data.photoUrl.startsWith('https://') ? data.photoUrl : undefined,
+      bio: typeof data.bio === 'string' ? data.bio : undefined,
     };
   });
 

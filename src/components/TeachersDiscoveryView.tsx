@@ -162,6 +162,14 @@ export function TeachersDiscoveryView({
     });
   }, [directory, tutors, search]);
 
+  const userMetaByUid = useMemo(() => {
+    const map = new Map<string, { photoUrl?: string; bio?: string }>();
+    for (const member of directory) {
+      map.set(member.uid, { photoUrl: member.photoUrl, bio: member.bio });
+    }
+    return map;
+  }, [directory]);
+
   const handleToggleFollow = async (target: {
     uid: string;
     name: string;
@@ -234,7 +242,7 @@ export function TeachersDiscoveryView({
       await upsertTutorProfile({
         uid: userId,
         displayName: userName,
-        photoUrl: '',
+        photoUrl: userMetaByUid.get(userId)?.photoUrl || existing?.photoUrl || '',
         pillars: ['tutoring', 'training', 'concours'],
         subjects: mySubjects.split(',').map((s) => s.trim()).filter(Boolean),
         classesOrLevels: ['3e', 'Terminale', 'Débutant'],
@@ -506,15 +514,34 @@ export function TeachersDiscoveryView({
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-base font-display font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                          <span className="truncate">{tu.displayName}</span>
-                          {tu.isVerified && <BadgeCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
-                        </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
-                          <MapPin className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate">{tu.city}{tu.neighborhood ? ` · ${tu.neighborhood}` : ''}</span>
-                        </p>
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        {(() => {
+                          const avatarUrl =
+                            (tu.photoUrl && tu.photoUrl.startsWith('https://') ? tu.photoUrl : undefined) ||
+                            userMetaByUid.get(tu.uid)?.photoUrl;
+                          return avatarUrl ? (
+                            <img
+                              src={avatarUrl}
+                              alt={tu.displayName}
+                              referrerPolicy="no-referrer"
+                              className="w-10 h-10 rounded-full object-cover border border-sky-200 dark:border-sky-800 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 font-bold text-xs flex items-center justify-center shrink-0">
+                              {getInitials(tu.displayName)}
+                            </div>
+                          );
+                        })()}
+                        <div className="min-w-0">
+                          <p className="text-base font-display font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <span className="truncate">{tu.displayName}</span>
+                            {tu.isVerified && <BadgeCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
+                            <MapPin className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">{tu.city}{tu.neighborhood ? ` · ${tu.neighborhood}` : ''}</span>
+                          </p>
+                        </div>
                       </div>
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
                         <Star className="w-3.5 h-3.5 fill-amber-500" />
@@ -553,7 +580,10 @@ export function TeachersDiscoveryView({
                           uid: tu.uid,
                           displayName: tu.displayName,
                           role: 'teacher',
-                          bio: tu.bio,
+                          photoUrl:
+                            (tu.photoUrl && tu.photoUrl.startsWith('https://') ? tu.photoUrl : undefined) ||
+                            userMetaByUid.get(tu.uid)?.photoUrl,
+                          bio: tu.bio || userMetaByUid.get(tu.uid)?.bio,
                           specialty: tu.subjects[0] || '',
                           subjects: tu.subjects,
                           city: tu.city,
@@ -727,9 +757,18 @@ export function TeachersDiscoveryView({
                   className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-violet-950/60 text-blue-800 dark:text-violet-200 font-bold text-xs flex items-center justify-center shrink-0">
-                      {getInitials(member.displayName)}
-                    </div>
+                    {member.photoUrl ? (
+                      <img
+                        src={member.photoUrl}
+                        alt={member.displayName}
+                        referrerPolicy="no-referrer"
+                        className="w-10 h-10 rounded-full object-cover border border-sky-200 dark:border-sky-800 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 font-bold text-xs flex items-center justify-center shrink-0">
+                        {getInitials(member.displayName)}
+                      </div>
+                    )}
                     <div className="min-w-0">
                       <button
                         type="button"
@@ -738,6 +777,8 @@ export function TeachersDiscoveryView({
                             uid: member.uid,
                             displayName: member.displayName,
                             role: 'student',
+                            photoUrl: member.photoUrl,
+                            bio: member.bio,
                             followersCount: stats.followersCount,
                             followingCount: stats.followingCount,
                             likesCount: stats.likesCount,

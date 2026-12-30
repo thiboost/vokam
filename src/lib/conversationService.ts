@@ -62,8 +62,14 @@ export async function openOrCreateDirectConversation(params: {
 }): Promise<string> {
   const convId = buildDirectConversationId(params.myUid, params.peerUid);
   const ref = doc(db, 'conversations', convId);
-  const existing = await getDoc(ref);
-  if (existing.exists()) return convId;
+  let exists = false;
+  try {
+    const existing = await getDoc(ref);
+    exists = existing.exists();
+  } catch {
+    exists = false;
+  }
+  if (exists) return convId;
 
   const now = Date.now();
   await setDoc(ref, {
@@ -98,9 +104,14 @@ export async function ensureCourseConversation(params: {
 }): Promise<string> {
   const convId = `course_${params.courseId}`.slice(0, 120);
   const ref = doc(db, 'conversations', convId);
-  const existing = await getDoc(ref);
+  let existing: Awaited<ReturnType<typeof getDoc>> | null = null;
+  try {
+    existing = await getDoc(ref);
+  } catch {
+    existing = null;
+  }
   const now = Date.now();
-  if (!existing.exists()) {
+  if (!existing || !existing.exists()) {
     const participantIds = Array.from(
       new Set([params.myUid, ...(params.teacherId ? [params.teacherId] : [])])
     );
