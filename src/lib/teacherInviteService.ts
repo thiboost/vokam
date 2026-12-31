@@ -177,6 +177,10 @@ export async function completeTeacherOnboarding(input: {
   if (!input.invite && !input.existingRecord && safeCniNumber.length < 5) {
     throw new Error('Veuillez renseigner votre numéro de CNI (au moins 5 caractères).');
   }
+  if (!input.invite && !input.existingRecord && !safeCniPhotoUrl) {
+    throw new Error('Veuillez envoyer la photo de votre CNI pour vérifier automatiquement votre compte.');
+  }
+  const hasCniVerification = safeCniNumber.length >= 5 && safeCniPhotoUrl.startsWith('https://');
 
   const batch = writeBatch(db);
   const teacherRef = doc(db, 'teachers', input.uid);
@@ -217,26 +221,32 @@ export async function completeTeacherOnboarding(input: {
     batch.update(userRef, {
       displayName: safeName,
       role: 'teacher',
+      ...(hasCniVerification ? { identityVerified: true } : {}),
       updatedAt: serverTimestamp(),
     });
   } else if (input.existingRecord) {
+    const nextCniNum = safeCniNumber || input.existingRecord.cniNumber || '';
+    const nextCniPhoto = safeCniPhotoUrl || input.existingRecord.cniPhotoUrl || '';
+    const nextVerified = nextCniNum.length >= 5 && nextCniPhoto.startsWith('https://');
     batch.update(teacherRef, {
       displayName: safeName,
       specialty: safeSpecialty,
       bio: safeBio,
       whatsapp: safeWhatsapp,
-      cniNumber: safeCniNumber || input.existingRecord.cniNumber || '',
-      cniPhotoUrl: safeCniPhotoUrl || input.existingRecord.cniPhotoUrl || '',
+      cniNumber: nextCniNum,
+      cniPhotoUrl: nextCniPhoto,
+      ...(nextVerified ? { approvalStatus: 'approved' } : {}),
       onboardingCompleted: true,
       updatedAt: serverTimestamp(),
     });
 
     batch.update(userRef, {
       displayName: safeName,
+      ...(nextVerified ? { identityVerified: true } : {}),
       updatedAt: serverTimestamp(),
     });
   } else {
-    // Open teacher onboarding with CNI number + CNI photo (pending admin certification)
+    // Self-verified open teacher onboarding with CNI number + CNI photo (no admin waiting)
     batch.set(teacherRef, {
       uid: input.uid,
       displayName: safeName,
@@ -247,8 +257,8 @@ export async function completeTeacherOnboarding(input: {
       whatsapp: safeWhatsapp,
       cniNumber: safeCniNumber,
       cniPhotoUrl: safeCniPhotoUrl,
-      approvalStatus: 'pending',
-      certificationStatus: 'pending',
+      approvalStatus: hasCniVerification ? 'approved' : 'pending',
+      certificationStatus: hasCniVerification ? 'active' : 'pending',
       certificationPaid: false,
       annualFeeXaf: 2000,
       onboardingCompleted: true,
@@ -261,6 +271,7 @@ export async function completeTeacherOnboarding(input: {
     batch.update(userRef, {
       displayName: safeName,
       role: 'teacher',
+      identityVerified: hasCniVerification,
       updatedAt: serverTimestamp(),
     });
   }
@@ -277,8 +288,9 @@ export async function completeTeacherOnboarding(input: {
       whatsapp: safeWhatsapp,
       cniNumber: safeCniNumber || input.existingRecord?.cniNumber || '',
       cniPhotoUrl: safeCniPhotoUrl || input.existingRecord?.cniPhotoUrl || '',
-      approvalStatus: input.invite ? 'approved' : input.existingRecord?.approvalStatus || 'pending',
-      certificationStatus: input.existingRecord?.certificationStatus || (input.invite ? 'none' : 'pending'),
+      approvalStatus: input.invite || hasCniVerification ? 'approved' : input.existingRecord?.approvalStatus || 'pending',
+      certificationStatus:
+        input.existingRecord?.certificationStatus || (hasCniVerification ? 'active' : 'none'),
       certificationPaid: Boolean(input.existingRecord?.certificationPaid),
       annualFeeXaf: 2000,
       onboardingCompleted: true,

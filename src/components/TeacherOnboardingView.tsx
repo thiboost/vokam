@@ -156,7 +156,16 @@ export function TeacherOnboardingView({
       setError(
         isEn
           ? 'Please enter your national ID (CNI) number.'
-          : 'Veuillez renseigner votre numéro de CNI pour être accepté comme enseignant.'
+          : 'Veuillez renseigner votre numéro de CNI pour vérifier votre compte enseignant.'
+      );
+      return;
+    }
+
+    if (!invite && !existingRecord && !cniPhotoUrl.trim()) {
+      setError(
+        isEn
+          ? 'Please upload a photo of your national ID (CNI) for automatic verification.'
+          : 'Veuillez envoyer la photo de votre CNI pour activer votre compte automatiquement.'
       );
       return;
     }
@@ -208,8 +217,8 @@ export function TeacherOnboardingView({
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
           {isEn
-            ? 'Anyone can apply to teach! Provide your national ID (CNI) number and photo for verification. Launch tutoring groups via live HD video and earn money after each taught session.'
-            : 'Tout le monde peut s’inscrire comme enseignant ! Ajoutez simplement votre numéro et la photo de votre CNI. Vous pourrez ensuite créer vos groupes de répétition en visio et recevoir vos revenus après chaque cours.'}
+            ? 'No admin approval wait! Provide your national ID (CNI) number and photo to verify your teacher account instantly and launch live video tutoring groups.'
+            : 'Aucune attente de validation admin ! Ajoutez simplement votre numéro et la photo de votre CNI pour vérifier votre compte enseignant instantanément et lancer vos cours en visio.'}
         </p>
       </div>
 
@@ -401,8 +410,8 @@ export function TeacherOnboardingView({
               {!isCloudinaryConfigured() && (
                 <span className="text-[11px] text-amber-700 dark:text-amber-300">
                   {isEn
-                    ? 'You can also send your ID photo directly to Admin on WhatsApp.'
-                    : 'Vous pourrez aussi transmettre votre photo directement sur WhatsApp à l’admin.'}
+                    ? 'Photo uploads require configuration by the administrator.'
+                    : 'L’envoi de photo est momentanément indisponible sur cet environnement.'}
                 </span>
               )}
             </div>

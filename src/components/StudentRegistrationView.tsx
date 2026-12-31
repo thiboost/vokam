@@ -2,15 +2,19 @@ import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   Briefcase,
+  Camera,
   Check,
   CheckCircle2,
   Eye,
   EyeOff,
+  IdCard,
+  Loader2,
   Lock,
   Phone,
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Upload,
   User,
   Wallet,
 } from 'lucide-react';
@@ -21,6 +25,7 @@ import {
   TEACHING_DOMAINS,
   saveStudentRegistration,
 } from '../lib/registrationService';
+import { uploadToCloudinary } from '../lib/cloudinaryService';
 import {
   MOBILE_MONEY_NUMBER,
   fetchBillingPlans,
@@ -106,6 +111,14 @@ export function StudentRegistrationView({
     if (preselectedCourseId) base.add(preselectedCourseId);
     return Array.from(base);
   });
+  const [cniNumber, setCniNumber] = useState(existingRegistration?.cniNumber || '');
+  const [cniPhotoUrl, setCniPhotoUrl] = useState(existingRegistration?.cniPhotoUrl || '');
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState(existingRegistration?.profilePhotoUrl || '');
+  const [uploadingCni, setUploadingCni] = useState(false);
+  const [cniProgress, setCniProgress] = useState(0);
+  const [uploadingProfile, setUploadingProfile] = useState(false);
+  const [profileProgress, setProfileProgress] = useState(0);
+
   const [plainPassword, setPlainPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -163,6 +176,9 @@ export function StudentRegistrationView({
       setWhatsapp(existingRegistration.whatsapp || '');
       setEmploymentStatus(existingRegistration.employmentStatus || 'etudiant');
       setJobTitle(existingRegistration.jobTitle || '');
+      setCniNumber(existingRegistration.cniNumber || '');
+      setCniPhotoUrl(existingRegistration.cniPhotoUrl || '');
+      setProfilePhotoUrl(existingRegistration.profilePhotoUrl || '');
       setSelectedDomains(existingRegistration.selectedDomains || []);
       const nextSet = new Set(
         existingRegistration.selectedCourseIds?.length
@@ -177,6 +193,41 @@ export function StudentRegistrationView({
       );
     }
   }, [existingRegistration, enrolledCourseIds, preselectedCourseId, defaultDisplayName]);
+
+  const handlePhotoUpload = async (
+    file: File | undefined,
+    target: 'cni' | 'profile'
+  ) => {
+    if (!file) return;
+    setError(null);
+    if (target === 'cni') {
+      setUploadingCni(true);
+      setCniProgress(0);
+    } else {
+      setUploadingProfile(true);
+      setProfileProgress(0);
+    }
+    try {
+      const res = await uploadToCloudinary(file, {
+        folder: target === 'cni' ? 'vokam/cni' : 'vokam/avatars',
+        allowVideo: false,
+        onProgress: target === 'cni' ? setCniProgress : setProfileProgress,
+      });
+      if (target === 'cni') {
+        setCniPhotoUrl(res.url);
+      } else {
+        setProfilePhotoUrl(res.url);
+      }
+    } catch (err) {
+      setError(getReadableError(err));
+    } finally {
+      if (target === 'cni') {
+        setUploadingCni(false);
+      } else {
+        setUploadingProfile(false);
+      }
+    }
+  };
 
   const toggleDomain = (domain: string) => {
     setSelectedDomains((prev) =>
@@ -212,6 +263,16 @@ export function StudentRegistrationView({
       return;
     }
 
+    if (cniNumber.trim().length < 5) {
+      setError('Veuillez saisir votre numéro de CNI (au moins 5 caractères) pour vérifier votre compte.');
+      return;
+    }
+
+    if (!cniPhotoUrl.trim()) {
+      setError('Veuillez envoyer la photo de votre CNI pour vérifier automatiquement votre identité.');
+      return;
+    }
+
     setSaving(true);
     try {
       const result = await saveStudentRegistration({
@@ -224,6 +285,9 @@ export function StudentRegistrationView({
         jobTitle,
         selectedDomains,
         selectedCourseIds,
+        cniNumber: cniNumber.trim(),
+        cniPhotoUrl: cniPhotoUrl.trim(),
+        profilePhotoUrl: profilePhotoUrl.trim(),
         plainPassword,
         existingRegistration,
         availableCourses,
@@ -265,22 +329,22 @@ export function StudentRegistrationView({
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-sky-600 dark:text-sky-300 mb-2">
               <ShieldCheck className="w-4 h-4" />
-              <span>Inscription Vokam · Finalisation 100% gratuite</span>
+              <span>Inscription Vokam · Vérification instantanée par CNI</span>
             </div>
             <h2 className="font-display text-2xl sm:text-[26px] font-semibold text-[#0C2340] dark:text-slate-100 leading-tight">
-              {existingRegistration ? 'Mon dossier d’inscription' : 'Finalisez votre inscription gratuitement'}
+              {existingRegistration ? 'Mon dossier d’inscription' : 'Inscrivez-vous et vérifiez votre compte'}
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
-              La finalisation de votre inscription est gratuite. Renseignez vos informations et choisissez vos cours : les offres payantes (<strong>200 FCFA/h</strong>, jour, semaine, <strong>4 000 FCFA/mois</strong>) sont accessibles à tout moment.
+              Aucune attente d’administrateur : ajoutez votre <strong>photo de profil</strong>, votre <strong>numéro de CNI</strong> et la <strong>photo de votre CNI</strong>. Vous pourrez ensuite parcourir les annonces et cours en cours, payer via SasPay et rejoindre les cours de votre choix.
             </p>
           </div>
           {existingRegistration && (
             <button
               type="button"
               onClick={onGoToCourses}
-              className="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-sky-600 text-white text-sm font-medium hover:bg-slate-800 dark:hover:bg-blue-600 transition-colors whitespace-nowrap shrink-0"
+              className="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-sky-600 text-white text-sm font-medium hover:bg-slate-800 dark:hover:bg-blue-600 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Accéder à mes cours ({enrolledCourseIds.length})
+              Voir les cours ({enrolledCourseIds.length})
             </button>
           )}
         </div>
@@ -294,23 +358,11 @@ export function StudentRegistrationView({
         {!notice && !existingRegistration && (
           <div
             role="status"
-            className="mt-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800/70 px-4 py-3 text-sm text-amber-950 dark:text-amber-200"
+            className="mt-4 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/70 px-4 py-3 text-sm text-sky-950 dark:text-sky-100"
           >
-            <p className="font-semibold">Inscription en attente de finalisation</p>
+            <p className="font-semibold">Vérification automatique à l’inscription</p>
             <p className="text-xs mt-0.5 leading-relaxed opacity-90">
-              Remplissez vos informations personnelles, votre numéro WhatsApp, votre mot de passe et sélectionnez au moins un cours puis cliquez sur « Enregistrer » pour activer pleinement votre compte.
-            </p>
-          </div>
-        )}
-
-        {!notice && existingRegistration && enrolledCourseIds.length === 0 && (
-          <div
-            role="status"
-            className="mt-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800/70 px-4 py-3 text-sm text-amber-950 dark:text-amber-200"
-          >
-            <p className="font-semibold">Dernière étape : choisissez vos cours</p>
-            <p className="text-xs mt-0.5 leading-relaxed opacity-90">
-              Votre dossier est bien enregistré, mais vous n’êtes inscrit(e) à aucun cours pour le moment. Sélectionnez au moins un cours ci-dessous pour débloquer les classes, visioconférences et devoirs.
+              Renseignez vos informations, votre photo de profil, votre numéro et la photo de votre CNI. Le choix des cours est facultatif maintenant : vous pourrez rejoindre vos cours après avoir vu les annonces et cours en cours.
             </p>
           </div>
         )}
@@ -319,14 +371,14 @@ export function StudentRegistrationView({
           <div className="mt-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm text-emerald-900 dark:text-emerald-200">
             <span className="inline-flex items-center gap-2 font-medium">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              Votre inscription et vos cours sélectionnés ont été enregistrés.
+              Votre compte est vérifié et enregistré. Vous pouvez consulter les annonces et rejoindre vos cours.
             </span>
             <button
               type="button"
               onClick={onGoToCourses}
-              className="text-xs font-semibold underline hover:no-underline"
+              className="text-xs font-semibold underline hover:no-underline cursor-pointer"
             >
-              Ouvrir mes cours
+              Découvrir les cours
             </button>
           </div>
         )}
@@ -465,6 +517,141 @@ export function StudentRegistrationView({
             )}
           </div>
 
+          {/* Identity verification card (Profile photo + CNI number + CNI photo) */}
+          <div className="bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-100 dark:border-sky-900">
+              <div className="flex items-center gap-2">
+                <IdCard className="w-4 h-4 text-sky-600 dark:text-sky-300" />
+                <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                  Vérification d’identité (CNI & Photo)
+                </h3>
+              </div>
+              {existingRegistration?.identityVerified && (
+                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Vérifié
+                </span>
+              )}
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              Votre numéro et la photo de votre CNI restent strictement privés et servent à valider automatiquement votre compte sans attente d’un administrateur.
+            </p>
+
+            {/* Profile photo upload */}
+            <div className="flex flex-wrap items-center gap-4">
+              {profilePhotoUrl ? (
+                <img
+                  src={profilePhotoUrl}
+                  alt="Votre photo de profil"
+                  referrerPolicy="no-referrer"
+                  className="w-16 h-16 rounded-2xl object-cover border-2 border-sky-200 dark:border-sky-700 bg-sky-50"
+                />
+              ) : (
+                <div className="w-16 h-16 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border border-dashed border-sky-300 dark:border-sky-700 flex items-center justify-center text-sky-600 dark:text-sky-300">
+                  <Camera className="w-6 h-6" />
+                </div>
+              )}
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  Photo de profil
+                </p>
+                <label className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-300 dark:border-sky-700 hover:border-sky-500 text-xs font-semibold text-sky-700 dark:text-sky-300 cursor-pointer transition-colors">
+                  {uploadingProfile ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4" />
+                  )}
+                  <span>
+                    {uploadingProfile
+                      ? `Envoi ${profileProgress}%…`
+                      : profilePhotoUrl
+                        ? 'Changer la photo'
+                        : 'Envoyer ma photo'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingProfile}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      void handlePhotoUpload(f, 'profile');
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* CNI number */}
+            <div>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                Numéro de CNI *
+              </label>
+              <input
+                type="text"
+                required
+                minLength={5}
+                maxLength={60}
+                value={cniNumber}
+                onChange={(e) => setCniNumber(e.target.value)}
+                placeholder="Ex. 1029384756"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm font-mono text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-sky-600 focus:outline-none"
+              />
+            </div>
+
+            {/* CNI photo upload */}
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Photo de votre CNI (recto) *
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer transition-colors">
+                  {uploadingCni ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4" />
+                  )}
+                  <span>
+                    {uploadingCni
+                      ? `Envoi ${cniProgress}%…`
+                      : cniPhotoUrl
+                        ? 'Remplacer la photo CNI'
+                        : 'Envoyer la photo CNI'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingCni}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      void handlePhotoUpload(f, 'cni');
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+                {cniPhotoUrl && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="w-4 h-4" />
+                    Photo CNI prête
+                  </span>
+                )}
+              </div>
+              {cniPhotoUrl && (
+                <div className="mt-2 rounded-xl overflow-hidden border border-sky-200 dark:border-sky-800 max-w-xs bg-white">
+                  <img
+                    src={cniPhotoUrl}
+                    alt="Aperçu de la CNI"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-32 object-cover"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
@@ -568,7 +755,7 @@ export function StudentRegistrationView({
               <div className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-sky-600 dark:text-sky-300" />
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Leçons & cours sélectionnés
+                  Cours (facultatif maintenant)
                 </h3>
               </div>
               <span className="text-xs font-mono font-medium text-sky-600 dark:text-sky-300">
@@ -576,9 +763,13 @@ export function StudentRegistrationView({
               </span>
             </div>
 
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              Vous n’êtes pas obligé(e) de choisir un cours pour valider votre inscription : vous pourrez consulter les annonces et cours en cours, payer via SasPay et rejoindre les cours ensuite.
+            </p>
+
             {publishedCourses.length === 0 ? (
               <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 p-5 text-sm text-slate-600 dark:text-slate-400">
-                Aucun cours n’est encore publié. Enregistrez déjà votre dossier : dès qu’un enseignant publiera un cours, vous pourrez l’ajouter ici.
+                Aucun cours n’est encore publié. Enregistrez déjà votre compte : dès qu’un cours sera en ligne, vous pourrez le rejoindre.
               </div>
             ) : (
               <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
@@ -842,16 +1033,16 @@ export function StudentRegistrationView({
 
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploadingCni || uploadingProfile}
               className="w-full mt-2 px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
             >
               {saving
                 ? 'Enregistrement sécurisé…'
                 : mustSubmitPayment
-                  ? `Valider & activer l’offre · ${formatXaf(computedTotal.amountXaf)}`
+                  ? `Valider & payer via SasPay · ${formatXaf(computedTotal.amountXaf)}`
                   : existingRegistration
-                    ? 'Mettre à jour mon inscription et mes cours'
-                    : 'Finaliser mon inscription (gratuit)'}
+                    ? 'Mettre à jour mon compte vérifié'
+                    : 'Valider et vérifier mon compte'}
             </button>
           </div>
         </div>

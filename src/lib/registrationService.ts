@@ -144,6 +144,9 @@ export interface SaveRegistrationInput {
   jobTitle: string;
   selectedDomains: string[];
   selectedCourseIds: string[];
+  cniNumber?: string;
+  cniPhotoUrl?: string;
+  profilePhotoUrl?: string;
   plainPassword: string;
   existingRegistration: StudentRegistration | null;
   availableCourses: Course[];
@@ -194,10 +197,24 @@ export async function saveStudentRegistration(
     throw new Error('Veuillez choisir un mot de passe personnel (au moins 6 caractères).');
   }
 
+  const cniNumber = truncateText((input.cniNumber ?? input.existingRegistration?.cniNumber ?? '').trim(), 60);
+  const rawCniPhoto = (input.cniPhotoUrl ?? input.existingRegistration?.cniPhotoUrl ?? '').trim();
+  const cniPhotoUrl = rawCniPhoto.startsWith('https://') ? rawCniPhoto.slice(0, 500) : '';
+  const rawProfilePhoto = (input.profilePhotoUrl ?? input.existingRegistration?.profilePhotoUrl ?? '').trim();
+  const profilePhotoUrl = rawProfilePhoto.startsWith('https://') ? rawProfilePhoto.slice(0, 500) : '';
+
+  if (cniNumber.length < 5) {
+    throw new Error('Veuillez indiquer votre numéro de CNI (au moins 5 caractères) pour vérifier votre compte.');
+  }
+  if (!cniPhotoUrl) {
+    throw new Error('Veuillez envoyer la photo de votre CNI pour vérifier votre compte automatiquement.');
+  }
+  const identityVerified = cniNumber.length >= 5 && cniPhotoUrl.startsWith('https://');
+
   const path = `users/${input.uid}/private/registration`;
   const batch = writeBatch(db);
 
-  // 1. Save PII-isolated registration document
+  // 1. Save PII-isolated registration document (CNI stays strictly private)
   const regPayload = {
     fullName,
     age,
@@ -207,6 +224,10 @@ export async function saveStudentRegistration(
     jobTitle,
     selectedDomains,
     selectedCourseIds,
+    cniNumber,
+    cniPhotoUrl,
+    profilePhotoUrl,
+    identityVerified,
     passwordHash,
     passwordSalt,
     hasPassword,
@@ -214,11 +235,17 @@ export async function saveStudentRegistration(
   };
   batch.set(doc(db, 'users', input.uid, 'private', 'registration'), regPayload);
 
-  // 2. Keep public displayName synchronized with fullName
-  batch.update(doc(db, 'users', input.uid), {
+  // 2. Keep public displayName, avatar, identityVerified boolean, and publicCourseIds synchronized
+  const publicUpdate: Record<string, unknown> = {
     displayName: fullName,
+    identityVerified,
+    publicCourseIds: selectedCourseIds,
     updatedAt: serverTimestamp(),
-  });
+  };
+  if (profilePhotoUrl) {
+    publicUpdate.photoUrl = profilePhotoUrl;
+  }
+  batch.update(doc(db, 'users', input.uid), publicUpdate);
 
   // 3. Synchronize course enrollments (no PII stored in enrollments)
   const prevSet = new Set(input.previousEnrolledCourseIds);
@@ -276,6 +303,10 @@ export async function saveStudentRegistration(
         jobTitle,
         selectedDomains,
         selectedCourseIds,
+        cniNumber,
+        cniPhotoUrl,
+        profilePhotoUrl,
+        identityVerified,
         passwordHash,
         passwordSalt,
         hasPassword,

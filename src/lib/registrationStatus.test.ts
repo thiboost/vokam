@@ -39,7 +39,7 @@ test('returns incomplete_profile banner when student dossier is missing', () => 
   assert.equal(shouldShowEnrollmentBanner(state, 'registration'), false);
 });
 
-test('returns missing_courses banner when dossier exists without enrolled courses', () => {
+test('returns null once student dossier exists even before selecting a course', () => {
   const state = getEnrollmentBannerState({
     isStaffView: false,
     registrationLoaded: true,
@@ -47,10 +47,8 @@ test('returns missing_courses banner when dossier exists without enrolled course
     enrolledCount: 0,
   });
 
-  assert.ok(state);
-  assert.equal(state.kind, 'missing_courses');
-  assert.equal(state.ctaFr, 'Choisir mes cours');
-  assert.equal(shouldShowEnrollmentBanner(state, 'courses'), true);
+  assert.equal(state, null);
+  assert.equal(shouldShowEnrollmentBanner(state, 'courses'), false);
 });
 
 test('returns null once student has both profile and at least one course', () => {

@@ -99,13 +99,15 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     function isValidUserPublic(data, userId) {
       return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'role', 'photoUrl', 'bio', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'photoUrl', 'bio', 'identityVerified', 'publicCourseIds', 'createdAt', 'updatedAt'])
         && isValidId(data.uid)
         && data.uid == userId
         && isValidString(data.displayName, 1, 80)
         && (data.role == 'student' || data.role == 'teacher')
         && (!('photoUrl' in data) || isValidString(data.photoUrl, 0, 500))
         && (!('bio' in data) || isValidString(data.bio, 0, 500))
+        && (!('identityVerified' in data) || data.identityVerified is bool)
+        && (!('publicCourseIds' in data) || isValidBoundedStringList(data.publicCourseIds, 50))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -126,6 +128,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'fullName', 'age', 'maritalStatus', 'whatsapp', 'employmentStatus',
           'jobTitle', 'selectedDomains', 'selectedCourseIds',
+          'cniNumber', 'cniPhotoUrl', 'profilePhotoUrl', 'identityVerified',
           'passwordHash', 'passwordSalt', 'hasPassword', 'updatedAt'
         ])
         && isValidString(data.fullName, 2, 80)
@@ -137,6 +140,10 @@ service cloud.firestore {
         && isValidString(data.jobTitle, 0, 80)
         && isValidBoundedStringList(data.selectedDomains, 12)
         && isValidBoundedStringList(data.selectedCourseIds, 50)
+        && (!('cniNumber' in data) || isValidString(data.cniNumber, 0, 60))
+        && (!('cniPhotoUrl' in data) || isOptionalHttpsUrl(data.cniPhotoUrl, 500))
+        && (!('profilePhotoUrl' in data) || isOptionalHttpsUrl(data.profilePhotoUrl, 500))
+        && (!('identityVerified' in data) || data.identityVerified is bool)
         && isValidString(data.passwordHash, 0, 128)
         && isValidString(data.passwordSalt, 0, 64)
         && data.hasPassword is bool
@@ -695,15 +702,15 @@ service cloud.firestore {
         && (
           (isOwner(userId)
             && incoming().role == existing().role
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'bio', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'bio', 'identityVerified', 'publicCourseIds', 'updatedAt']))
           || (isOwner(userId)
             && existing().role == 'student'
             && incoming().role == 'teacher'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'bio', 'role', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'bio', 'identityVerified', 'publicCourseIds', 'role', 'updatedAt'])
             && existsAfter(/databases/$(database)/documents/teachers/$(userId))
             && getAfter(/databases/$(database)/documents/teachers/$(userId)).data.uid == userId)
           || (isAdmin()
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'bio', 'role', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'bio', 'identityVerified', 'publicCourseIds', 'role', 'updatedAt']))
         );
 
       allow delete: if isAdmin() && isValidId(userId);
@@ -796,9 +803,14 @@ service cloud.firestore {
           || (isVerifiedUser()
             && isOwner(userId)
             && incoming().grantedBy == userId
-            && (!('approvalStatus' in incoming()) || incoming().approvalStatus == 'pending')
+            && (
+              (!('approvalStatus' in incoming()) || incoming().approvalStatus == 'pending')
+              || (incoming().approvalStatus == 'approved'
+                && ('cniNumber' in incoming()) && isValidString(incoming().cniNumber, 5, 60)
+                && ('cniPhotoUrl' in incoming()) && incoming().cniPhotoUrl.matches('^https://.*'))
+            )
             && (!('certificationPaid' in incoming()) || incoming().certificationPaid == false)
-            && (!('certificationStatus' in incoming()) || incoming().certificationStatus == 'none' || incoming().certificationStatus == 'pending'))
+            && (!('certificationStatus' in incoming()) || incoming().certificationStatus == 'none' || incoming().certificationStatus == 'pending' || incoming().certificationStatus == 'active'))
         );
 
       allow update: if isValidId(userId)
@@ -812,8 +824,13 @@ service cloud.firestore {
             && isOwner(userId)
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'specialty', 'bio', 'whatsapp',
-              'cniNumber', 'cniPhotoUrl', 'onboardingCompleted', 'updatedAt'
-            ]))
+              'cniNumber', 'cniPhotoUrl', 'approvalStatus', 'onboardingCompleted', 'updatedAt'
+            ])
+            && (!('approvalStatus' in incoming())
+              || incoming().approvalStatus == existing().get('approvalStatus', '')
+              || (incoming().approvalStatus == 'approved'
+                && ('cniNumber' in incoming()) && isValidString(incoming().cniNumber, 5, 60)
+                && ('cniPhotoUrl' in incoming()) && incoming().cniPhotoUrl.matches('^https://.*'))))
         );
 
       allow delete: if isAdmin() && isValidId(userId);
@@ -1416,7 +1433,7 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
-    // VOKAM: /verificationDocs/{userId} (PRIVATE — never readable by students)
+    // VOKAM: /verificationDocs/{userId} (PRIVATE — never readable by other users)
     // -------------------------------------------------------------------------
     match /verificationDocs/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -1425,22 +1442,29 @@ service cloud.firestore {
         && isValidId(userId)
         && isOwner(userId)
         && incoming().uid == userId
-        && incoming().status == 'pending';
+        && (
+          incoming().status == 'pending'
+          || (incoming().status == 'approved'
+            && ('idCardUrl' in incoming()) && incoming().idCardUrl is string && incoming().idCardUrl.matches('^https://.*'))
+        );
       allow update: if isValidId(userId)
         && (
           isAdmin()
           || (isVerifiedUser()
             && isOwner(userId)
             && incoming().uid == userId
-            && incoming().status == 'pending'
-            && incoming().reviewedBy == ''
+            && (
+              incoming().status == 'pending'
+              || (incoming().status == 'approved'
+                && ('idCardUrl' in incoming()) && incoming().idCardUrl is string && incoming().idCardUrl.matches('^https://.*'))
+            )
             && incoming().rejectionReason == '')
         );
       allow delete: if isAdmin() && isValidId(userId);
     }
 
     // -------------------------------------------------------------------------
-    // VOKAM: /tutorProfiles/{userId} (public discovery, protected verified flag)
+    // VOKAM: /tutorProfiles/{userId} (public discovery, self-verified via CNI)
     // -------------------------------------------------------------------------
     match /tutorProfiles/{userId} {
       allow get, list: if isSignedIn();
@@ -1450,7 +1474,12 @@ service cloud.firestore {
           || (isVerifiedUser()
             && isOwner(userId)
             && incoming().uid == userId
-            && incoming().isVerified == false
+            && (
+              incoming().isVerified == false
+              || (incoming().isVerified == true
+                && existsAfter(/databases/$(database)/documents/users/$(userId))
+                && getAfter(/databases/$(database)/documents/users/$(userId)).data.get('identityVerified', false) == true)
+            )
             && (!('isSuspended' in incoming()) || incoming().isSuspended == false)
             && incoming().avgRating is number && incoming().avgRating >= 0 && incoming().avgRating <= 5
             && incoming().reviewCount is int && incoming().reviewCount >= 0 && incoming().reviewCount <= 100000
@@ -1462,8 +1491,14 @@ service cloud.firestore {
           || (isVerifiedUser()
             && isOwner(userId)
             && incoming().uid == existing().uid
-            && incoming().isVerified == existing().isVerified
-            && incoming().verificationStatus == existing().verificationStatus
+            && (
+              (incoming().isVerified == existing().isVerified
+                && incoming().verificationStatus == existing().verificationStatus)
+              || (incoming().isVerified == true
+                && incoming().verificationStatus == 'approved'
+                && existsAfter(/databases/$(database)/documents/users/$(userId))
+                && getAfter(/databases/$(database)/documents/users/$(userId)).data.get('identityVerified', false) == true)
+            )
             && (!('isSuspended' in existing()) || incoming().isSuspended == existing().isSuspended)
             && (('isSuspended' in existing()) || !('isSuspended' in incoming()) || incoming().isSuspended == false)
             && (!('avgRating' in incoming()) || (incoming().avgRating is number && incoming().avgRating >= 0 && incoming().avgRating <= 5))

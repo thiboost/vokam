@@ -2,13 +2,16 @@ import React, { useEffect, useMemo, useState } from 'react';
 import teachersImg from '../assets/images/vokam_teachers_1798350721099.jpg';
 import {
   BadgeCheck,
+  BookOpen,
   Heart,
+  Loader2,
   MapPin,
   MessageSquare,
   Search,
   ShieldCheck,
   Star,
   Trash2,
+  Upload,
   UserCheck,
   UserPlus,
   Users,
@@ -31,12 +34,14 @@ import {
   toggleFollowUser,
   toggleLikeUser,
 } from '../lib/socialService';
+import { uploadToCloudinary } from '../lib/cloudinaryService';
 import {
   computeSocialStats,
   sanitizeCommentText,
   sortCommentsNewest,
 } from '../lib/socialLogic';
-import { getInitials } from '../lib/validation';
+import { getInitials, getReadableError } from '../lib/validation';
+import type { Course } from '../types';
 import type {
   SocialProfileSummary,
   TutorProfile,
@@ -50,6 +55,9 @@ interface TeachersDiscoveryViewProps {
   userName: string;
   effectiveRole: 'teacher' | 'student';
   isAdmin?: boolean;
+  courses?: Course[];
+  enrolledCourseIds?: string[];
+  onJoinCourse?: (courseId: string) => void;
 }
 
 export function TeachersDiscoveryView({
@@ -57,9 +65,12 @@ export function TeachersDiscoveryView({
   userName,
   effectiveRole,
   isAdmin = false,
+  courses = [],
+  enrolledCourseIds = [],
+  onJoinCourse,
 }: TeachersDiscoveryViewProps) {
   const { lang, t } = useLanguage();
-  const [directoryTab, setDirectoryTab] = useState<'teachers' | 'students'>('teachers');
+  const [directoryTab, setDirectoryTab] = useState<'all' | 'teachers' | 'students'>('all');
   const [tutors, setTutors] = useState<TutorProfile[]>([]);
   const [directory, setDirectory] = useState<SocialProfileSummary[]>([]);
   const [follows, setFollows] = useState<UserFollow[]>([]);
@@ -84,6 +95,8 @@ export function TeachersDiscoveryView({
   const [myPhone, setMyPhone] = useState('+237 6');
   const [idCardUrl, setIdCardUrl] = useState('');
   const [diplomaUrl, setDiplomaUrl] = useState('');
+  const [uploadingDoc, setUploadingDoc] = useState<'id' | 'diploma' | null>(null);
+  const [docProgress, setDocProgress] = useState(0);
 
   // Quick rating & comment modal
   const [ratingTarget, setRatingTarget] = useState<TutorProfile | null>(null);
@@ -162,13 +175,65 @@ export function TeachersDiscoveryView({
     });
   }, [directory, tutors, search]);
 
+  const publishedCoursesById = useMemo(() => {
+    const map = new Map<string, Course>();
+    for (const c of courses) {
+      if (c.isPublished) map.set(c.id, c);
+    }
+    return map;
+  }, [courses]);
+
   const userMetaByUid = useMemo(() => {
-    const map = new Map<string, { photoUrl?: string; bio?: string }>();
+    const map = new Map<
+      string,
+      { photoUrl?: string; bio?: string; identityVerified?: boolean; publicCourseIds?: string[] }
+    >();
     for (const member of directory) {
-      map.set(member.uid, { photoUrl: member.photoUrl, bio: member.bio });
+      map.set(member.uid, {
+        photoUrl: member.photoUrl,
+        bio: member.bio,
+        identityVerified: member.identityVerified,
+        publicCourseIds: member.publicCourseIds,
+      });
     }
     return map;
   }, [directory]);
+
+  const getTeacherCourses = (teacherUid: string): Course[] =>
+    courses.filter((c) => c.isPublished && c.teacherId === teacherUid);
+
+  const getMemberCourses = (member: SocialProfileSummary): Course[] =>
+    (member.publicCourseIds || [])
+      .map((id) => publishedCoursesById.get(id))
+      .filter((c): c is Course => Boolean(c));
+
+  const handleUploadDoc = async (file: File | undefined, kind: 'id' | 'diploma') => {
+    if (!file) return;
+    setNotice(null);
+    setUploadingDoc(kind);
+    setDocProgress(0);
+    try {
+      const res = await uploadToCloudinary(file, {
+        folder: kind === 'id' ? 'vokam/cni' : 'vokam/diplomas',
+        allowVideo: false,
+        onProgress: setDocProgress,
+      });
+      if (kind === 'id') {
+        setIdCardUrl(res.url);
+      } else {
+        setDiplomaUrl(res.url);
+      }
+      setNotice(
+        kind === 'id'
+          ? t('Photo de votre pièce d’identité enregistrée.', 'ID photo uploaded successfully.')
+          : t('Photo de votre diplôme enregistrée.', 'Diploma photo uploaded successfully.')
+      );
+    } catch (err) {
+      setNotice(getReadableError(err));
+    } finally {
+      setUploadingDoc(null);
+    }
+  };
 
   const handleToggleFollow = async (target: {
     uid: string;
@@ -275,8 +340,8 @@ export function TeachersDiscoveryView({
       setShowEditor(false);
       setNotice(
         t(
-          'Profil enregistré. Documents transmis uniquement à l’admin.',
-          'Profile saved. Documents sent privately to admin only.'
+          'Profil enregistré et vérifié automatiquement.',
+          'Profile saved and verified automatically.'
         )
       );
       await loadAll();
@@ -347,12 +412,12 @@ export function TeachersDiscoveryView({
             {t('Profils & Communauté', 'Profiles & Community')}
           </p>
           <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight text-slate-900 dark:text-white">
-            {t('Enseignants vérifiés & élèves', 'Verified teachers & students')}
+            {t('Rechercher enseignants & élèves', 'Search teachers & students')}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
             {t(
-              'Découvrez les profils de vos enseignants et camarades, suivez-les et échangez des J’aime ou des commentaires.',
-              'Explore teacher and peer profiles, follow them, and share likes or comments.'
+              'Retrouvez d’autres enseignants et élèves, suivez-les et rejoignez les mêmes cours qu’eux.',
+              'Find other teachers and students, follow them, and join the same courses.'
             )}
           </p>
           <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
@@ -392,7 +457,19 @@ export function TeachersDiscoveryView({
       </div>
 
       {/* Directory Switcher */}
-      <div className="flex gap-1 p-1 bg-[#E0F2FE] dark:bg-[#152D4A] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-xl w-fit">
+      <div className="flex flex-wrap gap-1 p-1 bg-[#E0F2FE] dark:bg-[#152D4A] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-xl w-fit">
+        <button
+          type="button"
+          onClick={() => setDirectoryTab('all')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+            directoryTab === 'all'
+              ? 'bg-white dark:bg-[#0B1B30] text-slate-900 dark:text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          <Search className="w-3.5 h-3.5" />
+          {t(`Tous (${tutors.length + studentMembers.length})`, `All (${tutors.length + studentMembers.length})`)}
+        </button>
         <button
           type="button"
           onClick={() => setDirectoryTab('teachers')}
@@ -437,38 +514,89 @@ export function TeachersDiscoveryView({
             <input value={myPhone} onChange={(e) => setMyPhone(e.target.value)} placeholder="+237 6XX XX XX XX" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm font-mono" />
           </div>
           <textarea rows={2} value={myBio} onChange={(e) => setMyBio(e.target.value)} placeholder={t('Présentation courte…', 'Short bio…')} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm" />
-          <div className="p-3 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 space-y-2">
-            <p className="text-xs font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
+          <div className="p-3.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/35 border border-sky-200/80 dark:border-sky-800 space-y-2.5">
+            <p className="text-xs font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4" />
-              {t('Documents de vérification (privés — visibles uniquement par l’admin)', 'Verification documents (private — admin only)')}
+              {t('Photos de vérification (CNI & diplôme — strictement privées)', 'Verification photos (ID & diploma — strictly private)')}
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input value={idCardUrl} onChange={(e) => setIdCardUrl(e.target.value)} placeholder={t('Lien pièce d’identité (https://...)', 'ID document link (https://...)')} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-xs" />
-              <input value={diplomaUrl} onChange={(e) => setDiplomaUrl(e.target.value)} placeholder={t('Lien diplôme (https://...)', 'Diploma link (https://...)')} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-3 py-2 text-xs" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label className="inline-flex items-center justify-center gap-2 min-h-[42px] px-3 rounded-xl border border-sky-300 dark:border-sky-700 bg-white dark:bg-slate-950 text-xs font-semibold text-sky-700 dark:text-sky-300 cursor-pointer hover:border-sky-500 transition-colors">
+                {uploadingDoc === 'id' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4" />
+                )}
+                <span>
+                  {uploadingDoc === 'id'
+                    ? `${docProgress}%…`
+                    : idCardUrl
+                      ? t('CNI ajoutée ✓ (changer)', 'ID uploaded ✓ (replace)')
+                      : t('Envoyer photo CNI', 'Upload ID photo')}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={uploadingDoc !== null}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    void handleUploadDoc(f, 'id');
+                  }}
+                  className="sr-only"
+                />
+              </label>
+
+              <label className="inline-flex items-center justify-center gap-2 min-h-[42px] px-3 rounded-xl border border-sky-300 dark:border-sky-700 bg-white dark:bg-slate-950 text-xs font-semibold text-sky-700 dark:text-sky-300 cursor-pointer hover:border-sky-500 transition-colors">
+                {uploadingDoc === 'diploma' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4" />
+                )}
+                <span>
+                  {uploadingDoc === 'diploma'
+                    ? `${docProgress}%…`
+                    : diplomaUrl
+                      ? t('Diplôme ajouté ✓ (changer)', 'Diploma uploaded ✓ (replace)')
+                      : t('Envoyer photo diplôme', 'Upload diploma photo')}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={uploadingDoc !== null}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    void handleUploadDoc(f, 'diploma');
+                  }}
+                  className="sr-only"
+                />
+              </label>
             </div>
           </div>
-          <button type="submit" className="min-h-[42px] px-5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer">
+          <button type="submit" disabled={uploadingDoc !== null} className="min-h-[42px] px-5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer disabled:opacity-50">
             {t('Enregistrer', 'Save')}
           </button>
         </form>
       )}
 
       {/* Search & Filters */}
-      <div className={`bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-4 grid grid-cols-1 gap-3 ${directoryTab === 'teachers' ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-1'}`}>
+      <div className={`bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-4 grid grid-cols-1 gap-3 ${directoryTab !== 'students' ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-1'}`}>
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
-              directoryTab === 'teachers'
-                ? t('Matière, nom, ville…', 'Subject, name, city…')
-                : t('Rechercher un élève par nom…', 'Search a student by name…')
+              directoryTab === 'all'
+                ? t('Nom, matière, ville…', 'Name, subject, city…')
+                : directoryTab === 'teachers'
+                  ? t('Matière, nom, ville…', 'Subject, name, city…')
+                  : t('Rechercher un élève par nom…', 'Search a student by name…')
             }
             className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#0B1B30] text-sm text-slate-900 dark:text-white"
           />
         </div>
-        {directoryTab === 'teachers' && (
+        {directoryTab !== 'students' && (
           <>
             <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="rounded-xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#F0F9FF] dark:bg-[#0B1B30] px-3 py-2.5 text-sm text-slate-900 dark:text-white">
               <option value="all">{t('Toutes les villes', 'All cities')}</option>
@@ -487,7 +615,7 @@ export function TeachersDiscoveryView({
       </div>
 
       {/* Teachers Grid */}
-      {directoryTab === 'teachers' && (
+      {(directoryTab === 'all' || directoryTab === 'teachers') && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredTeachers.length === 0 ? (
             <div className="col-span-full rounded-2xl border border-dashed border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] p-10 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -558,6 +686,30 @@ export function TeachersDiscoveryView({
                       </p>
                     )}
 
+                    {/* Teacher's courses (follow the same courses) */}
+                    {getTeacherCourses(tu.uid).length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {getTeacherCourses(tu.uid).slice(0, 2).map((course) => {
+                          const joined = enrolledCourseIds.includes(course.id);
+                          return (
+                            <button
+                              key={course.id}
+                              type="button"
+                              onClick={() => onJoinCourse?.(course.id)}
+                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                                joined
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                  : 'bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-950/50 dark:text-sky-300'
+                              }`}
+                            >
+                              <BookOpen className="w-3 h-3 shrink-0" />
+                              <span className="truncate max-w-[140px]">{course.title}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
                     {/* Real counters */}
                     <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                       <span>
@@ -587,13 +739,18 @@ export function TeachersDiscoveryView({
                           specialty: tu.subjects[0] || '',
                           subjects: tu.subjects,
                           city: tu.city,
-                          isVerified: tu.isVerified,
+                          isVerified: tu.isVerified || Boolean(userMetaByUid.get(tu.uid)?.identityVerified),
                           followersCount: stats.followersCount,
                           followingCount: stats.followingCount,
                           likesCount: stats.likesCount,
                           ratingAvg: tu.avgRating,
                           ratingCount: tu.reviewCount,
                           hourlyRateXaf: tu.hourlyRateXaf,
+                          courses: getTeacherCourses(tu.uid).map((c) => ({
+                            id: c.id,
+                            title: c.title,
+                            subject: c.subject,
+                          })),
                         })
                       }
                       className="text-xs font-semibold text-sky-600 dark:text-sky-300 hover:underline cursor-pointer"
@@ -736,8 +893,15 @@ export function TeachersDiscoveryView({
       )}
 
       {/* Students Community Grid */}
-      {directoryTab === 'students' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {(directoryTab === 'all' || directoryTab === 'students') && (
+        <div className="space-y-3">
+          {directoryTab === 'all' && studentMembers.length > 0 && (
+            <h2 className="text-sm font-bold font-display text-[#0C2340] dark:text-white flex items-center gap-2 pt-2">
+              <Users className="w-4 h-4 text-sky-600 dark:text-sky-300" />
+              {t('Élèves de la communauté', 'Community students')}
+            </h2>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {studentMembers.length === 0 ? (
             <div className="col-span-full rounded-2xl border border-dashed border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] p-10 text-center text-sm text-slate-500 dark:text-slate-400">
               {t('Aucun élève trouvé dans la communauté.', 'No students found in the community yet.')}
@@ -751,47 +915,82 @@ export function TeachersDiscoveryView({
                 likes,
               });
               const isSelf = member.uid === userId;
+              const memberCourses = getMemberCourses(member);
               return (
                 <div
                   key={member.uid}
                   className="bg-white dark:bg-[#0E2038] border border-[#BAE6FD] dark:border-[#1E3A5F] rounded-2xl p-4 flex flex-col justify-between gap-3"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {member.photoUrl ? (
-                      <img
-                        src={member.photoUrl}
-                        alt={member.displayName}
-                        referrerPolicy="no-referrer"
-                        className="w-10 h-10 rounded-full object-cover border border-sky-200 dark:border-sky-800 shrink-0"
-                      />
-                    ) : (
-                      <div className="w-10 h-10 rounded-full bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 font-bold text-xs flex items-center justify-center shrink-0">
-                        {getInitials(member.displayName)}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {member.photoUrl ? (
+                        <img
+                          src={member.photoUrl}
+                          alt={member.displayName}
+                          referrerPolicy="no-referrer"
+                          className="w-10 h-10 rounded-full object-cover border border-sky-200 dark:border-sky-800 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 font-bold text-xs flex items-center justify-center shrink-0">
+                          {getInitials(member.displayName)}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setViewedProfile({
+                              uid: member.uid,
+                              displayName: member.displayName,
+                              role: 'student',
+                              photoUrl: member.photoUrl,
+                              bio: member.bio,
+                              isVerified: member.identityVerified,
+                              followersCount: stats.followersCount,
+                              followingCount: stats.followingCount,
+                              likesCount: stats.likesCount,
+                              courses: memberCourses.map((c) => ({
+                                id: c.id,
+                                title: c.title,
+                                subject: c.subject,
+                              })),
+                            })
+                          }
+                          className="text-sm font-semibold text-[#0C2340] dark:text-white hover:text-sky-600 dark:hover:text-sky-300 flex items-center gap-1 text-left cursor-pointer"
+                        >
+                          <span className="truncate">{member.displayName} {isSelf ? t('(Vous)', '(You)') : ''}</span>
+                          {member.identityVerified && (
+                            <BadgeCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          )}
+                        </button>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                          {stats.followersCount} {t('abonnés', 'followers')} · {stats.followingCount} {t('suivis', 'following')}
+                        </p>
+                      </div>
+                    </div>
+
+                    {memberCourses.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {memberCourses.slice(0, 2).map((course) => {
+                          const joined = enrolledCourseIds.includes(course.id);
+                          return (
+                            <button
+                              key={course.id}
+                              type="button"
+                              onClick={() => onJoinCourse?.(course.id)}
+                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                                joined
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                  : 'bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-950/50 dark:text-sky-300'
+                              }`}
+                            >
+                              <BookOpen className="w-3 h-3 shrink-0" />
+                              <span className="truncate max-w-[140px]">{course.title}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
-                    <div className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setViewedProfile({
-                            uid: member.uid,
-                            displayName: member.displayName,
-                            role: 'student',
-                            photoUrl: member.photoUrl,
-                            bio: member.bio,
-                            followersCount: stats.followersCount,
-                            followingCount: stats.followingCount,
-                            likesCount: stats.likesCount,
-                          })
-                        }
-                        className="text-sm font-semibold text-[#0C2340] dark:text-white hover:text-sky-600 dark:hover:text-sky-300 truncate block text-left cursor-pointer"
-                      >
-                        {member.displayName} {isSelf ? t('(Vous)', '(You)') : ''}
-                      </button>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                        {stats.followersCount} {t('abonnés', 'followers')} · {stats.followingCount} {t('suivis', 'following')}
-                      </p>
-                    </div>
                   </div>
 
                   {!isSelf && (
@@ -850,6 +1049,7 @@ export function TeachersDiscoveryView({
               );
             })
           )}
+          </div>
         </div>
       )}
 
@@ -899,6 +1099,8 @@ export function TeachersDiscoveryView({
       <PublicProfileModal
         profile={viewedProfile}
         currentUserId={userId}
+        enrolledCourseIds={enrolledCourseIds}
+        onJoinCourse={onJoinCourse}
         isFollowing={
           viewedProfile
             ? computeSocialStats({

@@ -6,6 +6,8 @@ export interface UserProfile {
   role: UserRole;
   photoUrl?: string;
   bio?: string;
+  identityVerified?: boolean;
+  publicCourseIds?: string[];
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -82,6 +84,10 @@ export interface StudentRegistration {
   jobTitle: string;
   selectedDomains: string[];
   selectedCourseIds: string[];
+  cniNumber?: string;
+  cniPhotoUrl?: string;
+  profilePhotoUrl?: string;
+  identityVerified?: boolean;
   passwordHash: string;
   passwordSalt: string;
   hasPassword: boolean;

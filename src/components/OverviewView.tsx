@@ -3,11 +3,14 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
+  BookOpen,
+  Megaphone,
   Video,
 } from 'lucide-react';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { ResilientImage } from './ResilientImage';
 import { QuickAudioSummaryPlayer } from './QuickAudioSummaryPlayer';
+import { SasPayCheckoutButton } from './SasPayCheckoutButton';
 import { useLanguage } from '../contexts/LanguageContext';
 import {
   VOKAM_EDITORIAL_IMAGES,
@@ -20,12 +23,19 @@ import {
   formatVokamDate,
 } from '../lib/vokamConfig';
 import {
+  fetchAnnouncements,
   fetchPracticalTrainings,
   fetchTutorProfiles,
   fetchWorkshops,
 } from '../lib/vokamService';
+import { getCourseImageUrl } from '../lib/validation';
 import type { Course, NavTab, UserRole } from '../types';
-import type { PracticalTraining, TutorProfile, WorkshopEvent } from '../types/vokam';
+import type {
+  PracticalTraining,
+  TutorProfile,
+  VokamAnnouncement,
+  WorkshopEvent,
+} from '../types/vokam';
 
 interface OverviewViewProps {
   isAuthenticated: boolean;
@@ -65,22 +75,27 @@ export function OverviewView({
   userId,
   userName,
   effectiveRole,
+  courses,
   onNavigate,
   onSelectCategory,
+  onSelectCourseAndOpen,
   onLogin,
   rememberSession = false,
   onToggleRememberSession,
+  enrolledCourseIds = [],
 }: OverviewViewProps) {
   const { lang, t } = useLanguage();
   const [trainings, setTrainings] = useState<PracticalTraining[]>([]);
   const [workshops, setWorkshops] = useState<WorkshopEvent[]>([]);
   const [teachers, setTeachers] = useState<TutorProfile[]>([]);
+  const [announcements, setAnnouncements] = useState<VokamAnnouncement[]>([]);
 
   useEffect(() => {
     if (!isAuthenticated) {
       setTrainings([]);
       setWorkshops([]);
       setTeachers([]);
+      setAnnouncements([]);
       return;
     }
     let cancelled = false;
@@ -88,23 +103,29 @@ export function OverviewView({
       fetchPracticalTrainings(),
       fetchWorkshops(),
       fetchTutorProfiles(),
+      fetchAnnouncements(),
     ])
-      .then(([tr, ws, tu]) => {
+      .then(([tr, ws, tu, ann]) => {
         if (cancelled) return;
         setTrainings(tr.filter((x) => !x.isHidden).slice(0, 4));
         setWorkshops(ws.filter((x) => !x.isHidden).slice(0, 3));
         setTeachers(tu.filter((x) => x.isVerified && !x.isSuspended).slice(0, 4));
+        const activeAnn = ann.filter((a) => a.isActive);
+        setAnnouncements(activeAnn.slice(0, 3));
       })
       .catch(() => {
         if (cancelled) return;
         setTrainings([]);
         setWorkshops([]);
         setTeachers([]);
+        setAnnouncements([]);
       });
     return () => {
       cancelled = true;
     };
   }, [isAuthenticated]);
+
+  const ongoingCourses = courses.filter((c) => c.isPublished).slice(0, 6);
 
   const levelLabel = (lvl: string) => {
     if (lvl === 'beginner') return t('Débutant', 'Beginner');
@@ -482,6 +503,126 @@ export function OverviewView({
         </div>
       </section>
 
+      {/* 5b. ANNOUNCEMENTS & ONGOING COURSES (BROWSE BEFORE PAYING & JOINING) */}
+      {isAuthenticated && (announcements.length > 0 || ongoingCourses.length > 0) && (
+        <section className="space-y-8">
+          {announcements.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#0C2340] dark:text-[#F0F9FF] flex items-center gap-2.5">
+                  <Megaphone className="w-6 h-6 text-[#0284C7] dark:text-[#38BDF8] shrink-0" />
+                  {t('Annonces récentes', 'Latest announcements')}
+                </h2>
+              </div>
+              <div className="grid md:grid-cols-3 gap-4">
+                {announcements.map((ann) => (
+                  <article
+                    key={ann.id}
+                    className="rounded-2xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] p-5 space-y-2"
+                  >
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0284C7] dark:text-[#38BDF8]">
+                      {ann.audience === 'teachers'
+                        ? t('Enseignants', 'Teachers')
+                        : ann.audience === 'students'
+                          ? t('Élèves', 'Students')
+                          : t('Tous les membres', 'Everyone')}
+                    </p>
+                    <h3 className="font-display font-bold text-base text-[#0C2340] dark:text-[#F0F9FF]">
+                      {lang === 'en' ? ann.titleEn || ann.titleFr : ann.titleFr || ann.titleEn}
+                    </h3>
+                    <p className="text-xs text-[#476282] dark:text-[#93B4D8] leading-relaxed line-clamp-3">
+                      {lang === 'en' ? ann.bodyEn || ann.bodyFr : ann.bodyFr || ann.bodyEn}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {ongoingCourses.length > 0 && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="space-y-1">
+                  <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-[#0C2340] dark:text-[#F0F9FF] flex items-center gap-2.5">
+                    <BookOpen className="w-6 h-6 text-[#0284C7] dark:text-[#38BDF8] shrink-0" />
+                    {t('Cours en cours', 'Ongoing courses')}
+                  </h2>
+                  <p className="text-sm text-[#476282] dark:text-[#93B4D8]">
+                    {t(
+                      'Consultez les cours ouverts, payez via SasPay et rejoignez celui qui vous convient quand vous êtes prêt(e).',
+                      'Browse open courses, pay via SasPay, and join whenever you are ready.'
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('courses')}
+                  className="text-sm font-semibold text-[#0284C7] dark:text-[#38BDF8] hover:underline cursor-pointer whitespace-nowrap"
+                >
+                  {t('Tout voir', 'View all')}
+                </button>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {ongoingCourses.map((course) => {
+                  const joined = enrolledCourseIds.includes(course.id);
+                  return (
+                    <div
+                      key={course.id}
+                      className="rounded-2xl border border-[#BAE6FD] dark:border-[#1E3A5F] bg-white dark:bg-[#0E2038] overflow-hidden flex flex-col justify-between vokam-card-lift"
+                    >
+                      <div>
+                        <div className="aspect-[16/9] w-full overflow-hidden bg-[#E0F2FE] dark:bg-[#152D4A]">
+                          <ResilientImage
+                            src={getCourseImageUrl(course.imageKey)}
+                            alt={course.title}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="p-4 space-y-1.5">
+                          <p className="text-[11px] font-semibold text-[#0284C7] dark:text-[#38BDF8]">
+                            {course.subject} · {course.level}
+                          </p>
+                          <h3 className="font-display font-bold text-base text-[#0C2340] dark:text-[#F0F9FF] line-clamp-2">
+                            {course.title}
+                          </h3>
+                          <p className="text-xs text-[#476282] dark:text-[#93B4D8]">
+                            {course.teacherName}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="px-4 pb-4 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onSelectCourseAndOpen(course.id, 'courses')}
+                          className={`flex-1 min-h-[40px] px-3.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                            joined
+                              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                              : 'bg-[#0284C7] hover:bg-[#0369A1] text-white'
+                          }`}
+                        >
+                          {joined
+                            ? t('Continuer le cours', 'Continue course')
+                            : t('Voir & rejoindre', 'View & join')}
+                        </button>
+                        {!joined && (
+                          <SasPayCheckoutButton
+                            amountXaf={4000}
+                            label={`Accès cours · ${course.title}`}
+                            customerName={userName}
+                            buttonLabel={t('Payer (SasPay)', 'Pay (SasPay)')}
+                            compact
+                          />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* 6. POPULAR TRAININGS (DYNAMIC) */}
       {trainings.length > 0 && (
         <section className="space-y-6">
@@ -611,8 +752,8 @@ export function OverviewView({
               </h3>
               <p className="text-sm text-[#476282] dark:text-[#93B4D8] max-w-lg leading-relaxed">
                 {t(
-                  'Chaque diplôme et pièce d’identité est contrôlé en privé par l’administration avant d’afficher le badge vérifié.',
-                  'Every diploma and ID card is privately reviewed by admins before a teacher receives the verified badge.'
+                  'Chaque compte est vérifié automatiquement à l’inscription grâce à la photo et au numéro de CNI (gardés strictement privés).',
+                  'Every account is verified automatically at signup with an ID photo and number (kept strictly private).'
                 )}
               </p>
               <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0284C7] dark:text-[#38BDF8] pt-1">

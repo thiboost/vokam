@@ -31,6 +31,7 @@ export interface PublicProfileData {
   ratingAvg?: number;
   ratingCount?: number;
   hourlyRateXaf?: number;
+  courses?: Array<{ id: string; title: string; subject: string }>;
 }
 
 interface PublicProfileModalProps {
@@ -38,6 +39,8 @@ interface PublicProfileModalProps {
   currentUserId: string;
   isFollowing: boolean;
   isLiked: boolean;
+  enrolledCourseIds?: string[];
+  onJoinCourse?: (courseId: string) => void;
   onToggleFollow?: (uid: string) => void;
   onToggleLike?: (uid: string) => void;
   onStartMessage?: (profile: PublicProfileData) => void;
@@ -49,6 +52,8 @@ export function PublicProfileModal({
   currentUserId,
   isFollowing,
   isLiked,
+  enrolledCourseIds = [],
+  onJoinCourse,
   onToggleFollow,
   onToggleLike,
   onStartMessage,
@@ -232,6 +237,53 @@ export function PublicProfileModal({
                     {sub}
                   </span>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {profile.courses && profile.courses.length > 0 && (
+            <div className="mt-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1">
+                <BookOpen className="w-3.5 h-3.5 text-sky-600" />
+                {profile.role === 'teacher'
+                  ? t('Cours enseignés', 'Courses taught')
+                  : t('Cours suivis', 'Courses followed')}
+              </p>
+              <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                {profile.courses.map((course) => {
+                  const alreadyJoined = enrolledCourseIds.includes(course.id);
+                  return (
+                    <div
+                      key={course.id}
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-sky-50/70 dark:bg-sky-950/40 border border-sky-100 dark:border-sky-900"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[#0C2340] dark:text-white truncate">
+                          {course.title}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {course.subject}
+                        </p>
+                      </div>
+                      {onJoinCourse && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onJoinCourse(course.id);
+                            onClose();
+                          }}
+                          className={`shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                            alreadyJoined
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              : 'bg-sky-600 hover:bg-sky-700 text-white'
+                          }`}
+                        >
+                          {alreadyJoined ? t('Ouvrir', 'Open') : t('Suivre ce cours', 'Join course')}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

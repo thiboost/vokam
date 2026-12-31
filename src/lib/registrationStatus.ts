@@ -1,6 +1,6 @@
 import type { NavTab } from '../types';
 
-export type EnrollmentBannerKind = 'incomplete_profile' | 'missing_courses';
+export type EnrollmentBannerKind = 'incomplete_profile';
 
 export interface EnrollmentBannerState {
   kind: EnrollmentBannerKind;
@@ -25,28 +25,14 @@ export function getEnrollmentBannerState(input: {
   if (!input.hasRegistration) {
     return {
       kind: 'incomplete_profile',
-      titleFr: 'Inscription non finalisée',
-      titleEn: 'Registration incomplete',
+      titleFr: 'Vérifiez votre compte pour commencer',
+      titleEn: 'Verify your account to get started',
       messageFr:
-        'Complétez votre dossier (informations personnelles, numéro WhatsApp, mot de passe et choix des cours) pour accéder pleinement aux classes, visioconférences et suivis personnalisés.',
+        'Finalisez votre inscription avec votre photo, votre numéro et la photo de votre CNI (sans attente d’admin). Vous pourrez ensuite consulter les annonces, les cours en cours et rejoindre ceux de votre choix.',
       messageEn:
-        'Complete your profile (personal details, WhatsApp number, password, and course selection) to unlock full access to classes, live sessions, and personalized tracking.',
+        'Complete your registration with your photo, national ID (CNI) number, and ID photo (no admin approval needed). You can then browse announcements, ongoing courses, and join anytime.',
       ctaFr: 'Finaliser mon inscription',
       ctaEn: 'Complete registration',
-    };
-  }
-
-  if (input.enrolledCount <= 0) {
-    return {
-      kind: 'missing_courses',
-      titleFr: 'Aucun cours sélectionné',
-      titleEn: 'No courses selected yet',
-      messageFr:
-        'Votre profil est enregistré, mais il vous reste à choisir au moins un cours pour accéder aux leçons, visioconférences, discussions et devoirs.',
-      messageEn:
-        'Your profile is saved, but please choose at least one course to access lessons, live sessions, discussions, and homework.',
-      ctaFr: 'Choisir mes cours',
-      ctaEn: 'Choose my courses',
     };
   }
 

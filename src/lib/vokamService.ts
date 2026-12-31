@@ -62,13 +62,20 @@ export async function upsertTutorProfile(profile: TutorProfile): Promise<void> {
 }
 
 export async function submitVerificationDoc(docData: Omit<VerificationDoc, 'status' | 'rejectionReason' | 'reviewedBy'>): Promise<void> {
+  const hasIdPhoto = typeof docData.idCardUrl === 'string' && docData.idCardUrl.startsWith('https://');
   await setDoc(doc(db, 'verificationDocs', docData.uid), {
     ...docData,
-    status: 'pending',
+    status: hasIdPhoto ? 'approved' : 'pending',
     rejectionReason: '',
-    reviewedBy: '',
+    reviewedBy: hasIdPhoto ? 'auto-cni' : '',
     updatedAt: serverTimestamp(),
   });
+  if (hasIdPhoto) {
+    await updateDoc(doc(db, 'users', docData.uid), {
+      identityVerified: true,
+      updatedAt: serverTimestamp(),
+    });
+  }
 }
 
 export async function fetchAllVerificationDocs(): Promise<VerificationDoc[]> {

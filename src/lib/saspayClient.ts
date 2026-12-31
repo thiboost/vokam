@@ -37,28 +37,58 @@ export function generateSasPayRef(prefix = 'SASPAY'): string {
   return `${prefix}-${Date.now().toString(36).toUpperCase()}-${rand}`;
 }
 
+function getPublicSasPayLink(): string {
+  const raw = (import.meta.env.VITE_SASPAY_PAYMENT_LINK as string | undefined)?.trim() || '';
+  return isSafePaymentUrl(raw) ? raw : '';
+}
+
+function buildFallbackSasPayUrl(baseUrl: string, input: SasPayCheckoutInput, reference: string): string {
+  try {
+    const parsed = new URL(baseUrl);
+    if (input.amountXaf > 0) parsed.searchParams.set('amount', String(Math.round(input.amountXaf)));
+    if (reference) parsed.searchParams.set('reference', reference);
+    if (input.label) parsed.searchParams.set('description', input.label.slice(0, 100));
+    if (input.customerEmail) parsed.searchParams.set('email', input.customerEmail);
+    return parsed.toString();
+  } catch {
+    return baseUrl;
+  }
+}
+
 export async function fetchSasPayStatus(): Promise<SasPayStatus> {
+  const publicLink = getPublicSasPayLink();
   try {
     const res = await fetch('/api/payments/saspay/status');
     if (!res.ok) {
-      return { configured: false, hasApiKey: false, hasPaymentLink: false };
+      return {
+        configured: Boolean(publicLink),
+        hasApiKey: false,
+        hasPaymentLink: Boolean(publicLink),
+      };
     }
     const data = (await res.json()) as Partial<SasPayStatus>;
+    const hasLink = Boolean(data.hasPaymentLink || publicLink);
     return {
-      configured: Boolean(data.configured),
+      configured: Boolean(data.configured || hasLink),
       hasApiKey: Boolean(data.hasApiKey),
-      hasPaymentLink: Boolean(data.hasPaymentLink),
+      hasPaymentLink: hasLink,
     };
   } catch {
-    return { configured: false, hasApiKey: false, hasPaymentLink: false };
+    return {
+      configured: Boolean(publicLink),
+      hasApiKey: false,
+      hasPaymentLink: Boolean(publicLink),
+    };
   }
 }
 
 export async function createSasPayCheckout(
   input: SasPayCheckoutInput
 ): Promise<SasPayCheckoutResult> {
+  const reference = input.reference || generateSasPayRef();
+  const publicLink = getPublicSasPayLink();
+
   try {
-    const reference = input.reference || generateSasPayRef();
     const res = await fetch('/api/payments/saspay/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -75,6 +105,15 @@ export async function createSasPayCheckout(
 
     const data = (await res.json().catch(() => ({}))) as SasPayCheckoutResult;
     if (!res.ok) {
+      if (publicLink) {
+        return {
+          configured: true,
+          mode: 'link',
+          paymentUrl: buildFallbackSasPayUrl(publicLink, input, reference),
+          reference,
+          amountXaf: Math.round(input.amountXaf),
+        };
+      }
       return {
         configured: Boolean(data.configured),
         error:
@@ -84,6 +123,15 @@ export async function createSasPayCheckout(
     }
 
     if (!isSafePaymentUrl(data.paymentUrl)) {
+      if (publicLink) {
+        return {
+          configured: true,
+          mode: 'link',
+          paymentUrl: buildFallbackSasPayUrl(publicLink, input, reference),
+          reference,
+          amountXaf: Math.round(input.amountXaf),
+        };
+      }
       return {
         configured: true,
         error: 'L’URL de paiement retournée par SasPay est invalide.',
@@ -98,6 +146,15 @@ export async function createSasPayCheckout(
       amountXaf: data.amountXaf || Math.round(input.amountXaf),
     };
   } catch {
+    if (publicLink) {
+      return {
+        configured: true,
+        mode: 'link',
+        paymentUrl: buildFallbackSasPayUrl(publicLink, input, reference),
+        reference,
+        amountXaf: Math.round(input.amountXaf),
+      };
+    }
     return {
       configured: false,
       error: 'Impossible de contacter le serveur de paiement SasPay.',

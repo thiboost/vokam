@@ -496,5 +496,7 @@ export interface SocialProfileSummary {
   role: 'teacher' | 'student';
   photoUrl?: string;
   bio?: string;
+  identityVerified?: boolean;
+  publicCourseIds?: string[];
 }
 

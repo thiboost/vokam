@@ -15,7 +15,6 @@ import {
   Menu,
   MessageSquare,
   MessageSquareShare,
-  Plus,
   RefreshCw,
   Search,
   Settings,
@@ -147,7 +146,7 @@ const ALL_NAV_ITEMS: NavItemDef[] = [
   { id: 'tutoring', group: 'discover', label: 'Répétitions', labelEn: 'Tutoring', shortLabel: 'Répét.', shortLabelEn: 'Tutoring', Icon: GraduationCap },
   { id: 'trainings', group: 'discover', label: 'Formations', labelEn: 'Trainings', shortLabel: 'Pratique', shortLabelEn: 'Skills', Icon: Wrench },
   { id: 'concours', group: 'discover', label: 'Prépa concours', labelEn: 'Exam prep', shortLabel: 'Concours', shortLabelEn: 'Exams', Icon: Award },
-  { id: 'teachers', group: 'discover', label: 'Enseignants', labelEn: 'Teachers', shortLabel: 'Profs', shortLabelEn: 'Tutors', Icon: BadgeCheck },
+  { id: 'teachers', group: 'discover', label: 'Profs & Élèves', labelEn: 'Community', shortLabel: 'Réseau', shortLabelEn: 'People', Icon: BadgeCheck },
 
   { id: 'courses', group: 'study', label: 'Mes cours', labelEn: 'My courses', shortLabel: 'Cours', shortLabelEn: 'Courses', Icon: BookOpen },
   { id: 'video', group: 'study', label: 'Visio en direct', labelEn: 'Live video', shortLabel: 'Visio', shortLabelEn: 'Live', Icon: Video },
@@ -662,6 +661,18 @@ function ClassroomShell() {
     }
   };
 
+  const scrollToFeedTop = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
+  }, []);
+
+  useEffect(() => {
+    scrollToFeedTop();
+  }, [activeTab, scrollToFeedTop]);
+
   const handleNavigate = (tab: NavTab, courseId?: string) => {
     if (tab !== 'overview' && !user) {
       savePostLoginIntent({ tab, category: pendingCategoryRef.current });
@@ -674,20 +685,25 @@ function ClassroomShell() {
     }
     setActiveTab(tab);
     setMobileMoreOpen(false);
+    scrollToFeedTop();
   };
 
   const handleSelectCourseAndOpen = (
     courseId: string,
     target: 'courses' | 'video' | 'messages' | 'assignments'
   ) => {
-    if (!isStaffView && !enrolledCourseIds.includes(courseId)) {
+    if (!isStaffView && !registration && !enrolledCourseIds.includes(courseId)) {
       setPreselectedCourseId(courseId);
       setActiveTab('registration');
-      setInviteNotice('Inscrivez-vous à ce cours pour y participer.');
+      setInviteNotice(
+        'Vérifiez votre compte avec votre photo et votre CNI pour rejoindre ce cours.'
+      );
+      scrollToFeedTop();
       return;
     }
     setSelectedCourseId(courseId);
     setActiveTab(target);
+    scrollToFeedTop();
   };
 
   if (publicCertCode) {
@@ -1175,17 +1191,27 @@ function ClassroomShell() {
               />
               <button
                 type="button"
-                onClick={() => setMobileMoreOpen(true)}
-                aria-label={t('Plus d’options', 'More options')}
-                title={t('Plus', 'More')}
-                className={`inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-lg border cursor-pointer shrink-0 transition-colors ${
-                  isSecondaryActive
-                    ? 'border-[#0284C7] dark:border-[#38BDF8] bg-[#E0F2FE] dark:bg-[#38BDF8]/15 text-[#0284C7] dark:text-[#38BDF8]'
-                    : 'border-[#BAE6FD] dark:border-[#1E3A5F] bg-[#0284C7] text-white hover:bg-[#0369A1]'
+                onClick={() => handleNavigate('settings')}
+                aria-label={t('Mon profil', 'My profile')}
+                title={displayName}
+                className={`relative w-9 h-9 rounded-full overflow-hidden flex items-center justify-center shrink-0 cursor-pointer ring-2 transition-all ${
+                  activeTab === 'settings'
+                    ? 'ring-[#0284C7] dark:ring-[#38BDF8]'
+                    : 'ring-[#BAE6FD] dark:ring-[#1E3A5F] hover:ring-[#0284C7]'
                 }`}
               >
-                <Plus className="w-4 h-4 shrink-0" />
-                <span className="hidden min-[380px]:inline text-xs font-semibold">{t('Plus', 'More')}</span>
+                {isSafeHttpsPhotoUrl(profile?.photoUrl || user.photoURL) ? (
+                  <img
+                    src={isSafeHttpsPhotoUrl(profile?.photoUrl || user.photoURL)!}
+                    alt={displayName}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="w-full h-full bg-[#0284C7] dark:bg-[#38BDF8] text-white dark:text-[#071324] flex items-center justify-center text-xs font-bold">
+                    {getInitials(displayName)}
+                  </span>
+                )}
               </button>
             </div>
             <div className="hidden lg:flex items-center">
@@ -1399,6 +1425,9 @@ function ClassroomShell() {
               userName={displayName}
               effectiveRole={effectiveRole}
               isAdmin={effectiveIsAdmin}
+              courses={courses}
+              enrolledCourseIds={enrolledCourseIds}
+              onJoinCourse={(courseId) => handleSelectCourseAndOpen(courseId, 'courses')}
             />
           ) : activeTab === 'homework' ? (
             <HomeworkAndExamsView
@@ -1768,25 +1797,44 @@ function ClassroomShell() {
         onOpenAiChat={() => handleNavigate('ai')}
       />
 
-      {/* MOBILE FIXED BOTTOM TAB BAR (64px) — 4 core views + Plus sheet */}
+      {/* MOBILE MODERN FLOATING BOTTOM DOCK */}
       <nav
         aria-label={t('Navigation mobile', 'Mobile navigation')}
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0E2038]/95 backdrop-blur-md border-t border-[#BAE6FD] dark:border-[#1E3A5F] pb-safe print:hidden"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 px-2.5 pb-2 pb-safe pointer-events-none print:hidden"
       >
-        <div className="grid grid-cols-5 h-16">
+        <div className="pointer-events-auto mx-auto max-w-md rounded-2xl bg-white/92 dark:bg-[#0B1B30]/92 backdrop-blur-xl border border-sky-200/80 dark:border-sky-800/70 shadow-lg shadow-sky-900/10 grid grid-cols-5 items-center h-[62px] px-1">
           {mobilePrimaryItems.map(({ id, shortLabel, shortLabelEn, Icon }) => {
             const active = activeTab === id;
+            const isAi = id === 'ai';
             return (
               <button
                 key={id}
                 type="button"
                 onClick={() => handleNavigate(id)}
-                className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors cursor-pointer ${
-                  active ? 'text-[#0C2340] dark:text-[#38BDF8] font-semibold' : 'text-[#476282] dark:text-[#93B4D8] hover:text-[#0C2340] dark:hover:text-[#F0F9FF]'
+                className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-xl transition-transform duration-150 active:scale-95 cursor-pointer ${
+                  active
+                    ? 'text-[#0284C7] dark:text-[#38BDF8] font-semibold'
+                    : 'text-[#476282] dark:text-[#93B4D8] hover:text-[#0C2340] dark:hover:text-[#F0F9FF]'
                 }`}
               >
-                <Icon className="w-5 h-5" />
-                <span className="text-[11px] tracking-tight leading-none whitespace-nowrap">
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0.5 w-6 h-[3px] rounded-full bg-[#0284C7] dark:bg-[#38BDF8]"
+                  />
+                )}
+                {isAi ? (
+                  <span
+                    className={`rounded-[9px] transition-transform duration-150 ${
+                      active ? 'scale-105 ring-2 ring-[#0284C7]/30 dark:ring-[#38BDF8]/35' : ''
+                    }`}
+                  >
+                    <VokamAiLogo size={24} />
+                  </span>
+                ) : (
+                  <Icon className="w-[20px] h-[20px]" />
+                )}
+                <span className="text-[10.5px] tracking-tight leading-none whitespace-nowrap mt-0.5">
                   {lang === 'en' ? shortLabelEn : shortLabel}
                 </span>
               </button>
@@ -1795,12 +1843,20 @@ function ClassroomShell() {
           <button
             type="button"
             onClick={() => setMobileMoreOpen(true)}
-            className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors cursor-pointer ${
-              isSecondaryActive ? 'text-[#0C2340] dark:text-[#38BDF8] font-semibold' : 'text-[#476282] dark:text-[#93B4D8] hover:text-[#0C2340] dark:hover:text-[#F0F9FF]'
+            className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-xl transition-transform duration-150 active:scale-95 cursor-pointer ${
+              isSecondaryActive
+                ? 'text-[#0284C7] dark:text-[#38BDF8] font-semibold'
+                : 'text-[#476282] dark:text-[#93B4D8] hover:text-[#0C2340] dark:hover:text-[#F0F9FF]'
             }`}
           >
-            <Menu className="w-5 h-5" />
-            <span className="text-[11px] tracking-tight leading-none">{t('Plus', 'More')}</span>
+            {isSecondaryActive && (
+              <span
+                aria-hidden="true"
+                className="absolute top-0.5 w-6 h-[3px] rounded-full bg-[#0284C7] dark:bg-[#38BDF8]"
+              />
+            )}
+            <Menu className="w-[20px] h-[20px]" strokeWidth={isSecondaryActive ? 2.4 : 2} />
+            <span className="text-[10.5px] tracking-tight leading-none mt-0.5">{t('Menu', 'Menu')}</span>
           </button>
         </div>
       </nav>
