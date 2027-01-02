@@ -155,7 +155,7 @@ function sanitizeRoomCode(raw: unknown): string | null {
   return cleaned;
 }
 
-async function startServer(): Promise<void> {
+export function createApiApp(): express.Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -1174,6 +1174,16 @@ async function startServer(): Promise<void> {
     });
   });
 
+  // Explicit JSON 404 for unknown API routes before SPA fallback
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'Route API introuvable.' });
+  });
+
+  return app;
+}
+
+async function startServer(): Promise<void> {
+  const app = createApiApp();
   const server = http.createServer(app);
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 128 * 1024 });
 
@@ -1731,11 +1741,6 @@ async function startServer(): Promise<void> {
   const isProd = process.env.NODE_ENV === 'production' || !fs.existsSync(path.resolve(__dirname, 'src/main.tsx'));
   const distDir = path.resolve(__dirname, 'dist');
 
-  // Explicit JSON 404 for unknown API routes before SPA fallback
-  app.all('/api/*', (_req, res) => {
-    res.status(404).json({ error: 'Route API introuvable.' });
-  });
-
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -1832,7 +1837,9 @@ async function startServer(): Promise<void> {
   process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
